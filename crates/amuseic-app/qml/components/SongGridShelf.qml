@@ -130,7 +130,11 @@ ColumnLayout {
                         Layout.fillWidth: true
                         height: 55
                         radius: 6
-                        color: rowMouse.containsMouse ? Theme.tracklistHoverColor : "transparent"
+                        color: songRowHover.hovered ? Theme.tracklistHoverColor : "transparent"
+
+                        HoverHandler {
+                            id: songRowHover
+                        }
 
                         Rectangle {
                             visible: index > 0
@@ -162,7 +166,7 @@ ColumnLayout {
                                 anchors.fill: parent
                                 radius: 5
                                 color: "#80000000"
-                                visible: rowMouse.containsMouse
+                                visible: songRowHover.hovered
 
                                 SvgIcon {
                                     anchors.centerIn: parent
@@ -235,7 +239,7 @@ ColumnLayout {
                             width: 24
                             height: 24
                             radius: 12
-                            visible: rowMouse.containsMouse || gridMoreMouse.containsMouse
+                            visible: songRowHover.hovered
                             color: gridMoreMouse.containsMouse ? Theme.systemQuaternary : "transparent"
 
                             SvgIcon {
