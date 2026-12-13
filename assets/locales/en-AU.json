@@ -1799,6 +1799,22 @@
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Allow using external services for pronunciation and translation when lyrics don’t include them"
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Tight Romanisation Spacing"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Only space words apart when their romanization is wider"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Romanise English Words"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Show English words in the romanization row too"
+  },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
     "value": "Local / Offline"

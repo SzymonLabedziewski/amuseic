@@ -208,6 +208,10 @@ Item {
     onShowPronunciationChanged: startAnnotationLayoutTrack()
     onShowTranslationChanged: startAnnotationLayoutTrack()
     onSwapPronunciationChanged: startAnnotationLayoutTrack()
+    readonly property bool compactPronunciation: appSettings.compactPronunciation
+    readonly property bool pronounceLatinWords: appSettings.pronounceLatinWords
+    onCompactPronunciationChanged: startAnnotationLayoutTrack()
+    onPronounceLatinWordsChanged: startAnnotationLayoutTrack()
 
     Component.onCompleted: {
         root.engine.lineDelay = (uiStyle === "tvos") ? 0.06 : 0.05
@@ -569,6 +573,8 @@ Item {
                             pronunciationProgress: lineItem.pronProgress
                             pronunciationAlpha: lineItem.pronAlpha
                             swapPronunciation: lineItem.swapped
+                            compactPronunciation: appSettings.compactPronunciation
+                            pronounceLatinWords: appSettings.pronounceLatinWords
                             animatePronunciation: appSettings.animatePronunciation
                             fontFamily: root.theme.fontFamily
                             arabicFontFamily: root.theme.arabicFontFamily

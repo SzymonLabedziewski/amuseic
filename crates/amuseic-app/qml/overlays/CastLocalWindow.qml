@@ -143,6 +143,8 @@ Window {
                 baseFontSize: Math.max(24, Math.min(64, Math.round(42 * Math.max(0.7, Math.min(1.4, win.width / 1280.0)))))
                 blurInactiveEnabled: Theme.lyricsBlurInactive
                 relaxScroll: Theme.lyricsRelaxScroll
+                compactPronunciation: Theme.lyricsCompactPronunciation
+                pronounceLatinWords: Theme.lyricsPronounceLatinWords
                 replaceWithRomanization: Theme.lyricsLargerTextMode === "romanization"
                 writtenByLabel: Strings.t("Amuseic.Lyrics.WrittenBy")
                 providedByLabel: Strings.t("Amuseic.Lyrics.ProvidedBy")

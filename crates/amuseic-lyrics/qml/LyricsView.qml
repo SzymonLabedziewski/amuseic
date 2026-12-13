@@ -14,6 +14,8 @@ Item {
     property color defaultLyricColor: "#ffffff"
     property bool blurInactiveEnabled: true
     property bool relaxScroll: false
+    property bool compactPronunciation: true
+    property bool pronounceLatinWords: true
     property bool replaceWithRomanization: false
     property string writtenByLabel: "Written by:"
     property string providedByLabel: "Lyrics provided by:"
@@ -96,6 +98,8 @@ Item {
             baseFontSize: root.baseFontSize
             blurInactiveEnabled: root.blurInactiveEnabled
             relaxScroll: root.relaxScroll
+            compactPronunciation: root.compactPronunciation
+            pronounceLatinWords: root.pronounceLatinWords
             replaceWithRomanization: root.replaceWithRomanization
             writtenByLabel: root.writtenByLabel
             providedByLabel: root.providedByLabel

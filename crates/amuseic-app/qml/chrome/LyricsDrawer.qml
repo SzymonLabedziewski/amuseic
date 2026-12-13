@@ -120,12 +120,31 @@ Item {
         }
     }
 
-    // The masked layer spans the full drawer width so line blur halos aren't
-    // cut off at the text's left/right edges by the layer texture bounds.
-    Item {
-        id: drawerLyricsLayer
+    LyricsView {
+        id: drawerYouLyView
+        rendererId: Theme.lyricsRenderer
         anchors.fill: parent
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
         anchors.topMargin: root.docked ? root.topWindowInset : 0
+        anchors.bottomMargin: 0
+        playerBridge: root.playerBridge
+        lyricsBridge: root.lyricsBridge
+        fullscreenMode: false
+        defaultLyricColor: root.effFg
+        active: root.visible
+        baseFontSize: Theme.lyricsFontSize
+        blurInactiveEnabled: Theme.lyricsBlurInactive
+        replaceWithRomanization: Theme.lyricsLargerTextMode === "romanization"
+        relaxScroll: true
+        compactPronunciation: Theme.lyricsCompactPronunciation
+        pronounceLatinWords: Theme.lyricsPronounceLatinWords
+        writtenByLabel: Strings.t("Amuseic.Lyrics.WrittenBy")
+        providedByLabel: Strings.t("Amuseic.Lyrics.ProvidedBy")
+        syncedByLabel: Strings.t("Amuseic.Lyrics.SyncedBy")
+        lyricsNotAvailableLabel: Strings.t("Amuseic.Lyrics.NotAvailable")
+        timingResetToastText: Strings.t("Amuseic.Lyrics.TimingReset")
+        timingOffsetToastTemplate: Strings.t("Amuseic.Lyrics.TimingOffset")
         layer.enabled: root.visible
         layer.smooth: true
         layer.textureSize: Qt.size(Math.max(1, Math.round(width * root.drawerDpr)), Math.max(1, Math.round(height * root.drawerDpr)))
@@ -135,33 +154,10 @@ Item {
             maskThresholdMin: 0.0
             maskSpreadAtMin: 1.0
         }
-
-        LyricsView {
-            id: drawerYouLyView
-            rendererId: Theme.lyricsRenderer
-            anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            playerBridge: root.playerBridge
-            lyricsBridge: root.lyricsBridge
-            fullscreenMode: false
-            defaultLyricColor: root.effFg
-            active: root.visible
-            baseFontSize: Theme.lyricsFontSize
-            blurInactiveEnabled: Theme.lyricsBlurInactive
-            replaceWithRomanization: Theme.lyricsLargerTextMode === "romanization"
-            relaxScroll: true
-            writtenByLabel: Strings.t("Amuseic.Lyrics.WrittenBy")
-            providedByLabel: Strings.t("Amuseic.Lyrics.ProvidedBy")
-            syncedByLabel: Strings.t("Amuseic.Lyrics.SyncedBy")
-            lyricsNotAvailableLabel: Strings.t("Amuseic.Lyrics.NotAvailable")
-            timingResetToastText: Strings.t("Amuseic.Lyrics.TimingReset")
-            timingOffsetToastTemplate: Strings.t("Amuseic.Lyrics.TimingOffset")
-            onSeekToMs: (ms) => {
-                root.langMenuOpen = false
-                root.optionsMenuOpen = false
-                if (root.playerBridge) root.playerBridge.seek_ms(ms)
-            }
+        onSeekToMs: (ms) => {
+            root.langMenuOpen = false
+            root.optionsMenuOpen = false
+            if (root.playerBridge) root.playerBridge.seek_ms(ms)
         }
     }
 

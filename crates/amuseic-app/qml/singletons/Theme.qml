@@ -46,6 +46,8 @@ QtObject {
     property bool lyricsRelaxScroll: false
     property string lyricsLargerTextMode: "lyrics"
     property bool lyricsOfflineRomanization: false
+    property bool lyricsCompactPronunciation: true
+    property bool lyricsPronounceLatinWords: true
     property bool lyricsExternalEnabled: true
     property bool lyricsPreferExternal: false
     property string lyricsPreferredProvider: "auto"
@@ -717,6 +719,8 @@ QtObject {
             if (typeof s.lyricsRelaxScroll === "boolean") lyricsRelaxScroll = s.lyricsRelaxScroll
             if (s.lyricsLargerTextMode === "lyrics" || s.lyricsLargerTextMode === "romanization") lyricsLargerTextMode = s.lyricsLargerTextMode
             if (typeof s.lyricsOfflineRomanization === "boolean") lyricsOfflineRomanization = s.lyricsOfflineRomanization
+            if (typeof s.lyricsCompactPronunciation === "boolean") lyricsCompactPronunciation = s.lyricsCompactPronunciation
+            if (typeof s.lyricsPronounceLatinWords === "boolean") lyricsPronounceLatinWords = s.lyricsPronounceLatinWords
             if (typeof s.lyricsExternalEnabled === "boolean") lyricsExternalEnabled = s.lyricsExternalEnabled
             if (typeof s.lyricsPreferExternal === "boolean") lyricsPreferExternal = s.lyricsPreferExternal
             if (typeof s.lyricsPreferredProvider === "string") lyricsPreferredProvider = s.lyricsPreferredProvider
@@ -853,6 +857,8 @@ QtObject {
             lyricsRelaxScroll: lyricsRelaxScroll,
             lyricsLargerTextMode: lyricsLargerTextMode,
             lyricsOfflineRomanization: lyricsOfflineRomanization,
+            lyricsCompactPronunciation: lyricsCompactPronunciation,
+            lyricsPronounceLatinWords: lyricsPronounceLatinWords,
             lyricsExternalEnabled: lyricsExternalEnabled,
             lyricsPreferExternal: lyricsPreferExternal,
             lyricsPreferredProvider: lyricsPreferredProvider,
@@ -980,6 +986,8 @@ QtObject {
         lyricsRelaxScroll = false
         lyricsLargerTextMode = "lyrics"
         lyricsOfflineRomanization = false
+        lyricsCompactPronunciation = true
+        lyricsPronounceLatinWords = true
         lyricsExternalEnabled = true
         lyricsPreferExternal = false
         lyricsPreferredProvider = "auto"

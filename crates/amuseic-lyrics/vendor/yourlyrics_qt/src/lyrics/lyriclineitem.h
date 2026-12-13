@@ -40,6 +40,8 @@ class LyricLineItem : public QQuickItem
     Q_PROPERTY(qreal pronunciationProgress READ pronunciationProgress WRITE setPronunciationProgress NOTIFY pronunciationProgressChanged)
     Q_PROPERTY(qreal pronunciationAlpha READ pronunciationAlpha WRITE setPronunciationAlpha NOTIFY pronunciationAlphaChanged)
     Q_PROPERTY(bool swapPronunciation READ swapPronunciation WRITE setSwapPronunciation NOTIFY layoutChanged)
+    Q_PROPERTY(bool compactPronunciation READ compactPronunciation WRITE setCompactPronunciation NOTIFY layoutChanged)
+    Q_PROPERTY(bool pronounceLatinWords READ pronounceLatinWords WRITE setPronounceLatinWords NOTIFY layoutChanged)
     Q_PROPERTY(bool animateMotion READ animateMotion WRITE setAnimateMotion NOTIFY animateMotionChanged)
     Q_PROPERTY(bool animatePronunciation READ animatePronunciation WRITE setAnimatePronunciation NOTIFY animatePronunciationChanged)
     Q_PROPERTY(bool wordPronunciationActive READ wordPronunciationActive NOTIFY wordPronunciationActiveChanged)
@@ -105,6 +107,10 @@ public:
 
     bool swapPronunciation() const { return m_swapPronunciation; }
     void setSwapPronunciation(bool s);
+    bool compactPronunciation() const { return m_compactPronunciation; }
+    void setCompactPronunciation(bool c);
+    bool pronounceLatinWords() const { return m_pronounceLatinWords; }
+    void setPronounceLatinWords(bool p);
 
     bool animateMotion() const { return m_animateMotion; }
     void setAnimateMotion(bool a);
@@ -245,6 +251,8 @@ private:
     qreal m_pronunciationProgress = 0.0;
     qreal m_pronunciationAlpha = 0.0;
     bool m_swapPronunciation = false;
+    bool m_compactPronunciation = true;
+    bool m_pronounceLatinWords = true;
     bool m_animateMotion = true;
     bool m_animatePronunciation = false;
     bool m_hasWordPronunciation = false;

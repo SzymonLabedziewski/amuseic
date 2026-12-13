@@ -205,6 +205,22 @@ ColumnLayout {
             checked: Theme.lyricsOfflineRomanization
             onToggled: (v) => Theme.lyricsOfflineRomanization = v
         }
+        SettingsRowSep { visible: Theme.lyricsRenderer === "yourLyrics" }
+        SettingsSwitchRow {
+            visible: Theme.lyricsRenderer === "yourLyrics"
+            title: Strings.t("Amuseic.Settings.Lyrics.CompactRomanization")
+            subtitle: Strings.t("Amuseic.Settings.Lyrics.CompactRomanizationDesc")
+            checked: Theme.lyricsCompactPronunciation
+            onToggled: (v) => Theme.lyricsCompactPronunciation = v
+        }
+        SettingsRowSep { visible: Theme.lyricsRenderer === "yourLyrics" }
+        SettingsSwitchRow {
+            visible: Theme.lyricsRenderer === "yourLyrics"
+            title: Strings.t("Amuseic.Settings.Lyrics.RomanizeLatinWords")
+            subtitle: Strings.t("Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc")
+            checked: Theme.lyricsPronounceLatinWords
+            onToggled: (v) => Theme.lyricsPronounceLatinWords = v
+        }
     }
 
     SettingsSectionTitle { text: Strings.t("Amuseic.Settings.Lyrics.SourcesSection"); topGap: 6 }

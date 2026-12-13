@@ -17,6 +17,8 @@ Item {
     property color defaultLyricColor: "#ffffff"
     property bool blurInactiveEnabled: true
     property bool relaxScroll: false
+    property bool compactPronunciation: true
+    property bool pronounceLatinWords: true
     property bool replaceWithRomanization: false
     property string writtenByLabel: "Written by:"
     property string providedByLabel: "Lyrics provided by:"
@@ -386,6 +388,8 @@ Item {
         property bool lineBlur: root.blurInactiveEnabled
         property bool swapPronunciation: root.replaceWithRomanization
         property bool animatePronunciation: false
+        property bool compactPronunciation: root.compactPronunciation
+        property bool pronounceLatinWords: root.pronounceLatinWords
         property real uiScale: 1.0
         property bool tapToSeek: true
         property int lyricsOffsetMs: Math.round(root.userOffsetMs)
