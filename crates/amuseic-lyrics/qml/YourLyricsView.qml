@@ -31,6 +31,7 @@ Item {
     property real currentTimeMs: playerBridge ? playerBridge.position_ms : 0
     property bool isPlaying: playerBridge ? playerBridge.is_playing : false
     readonly property bool showTranslit: lyricsBridge ? !!lyricsBridge.show_transliteration : false
+    readonly property bool showTranslation: lyricsBridge ? !!lyricsBridge.show_translation : false
     readonly property bool isPlainTextMode: !!(lyricsBridge && lyricsBridge.has_lyrics && !lyricsBridge.is_synced)
     readonly property bool hasLyrics: !!(lyricsBridge && lyricsBridge.has_lyrics)
 
@@ -58,12 +59,17 @@ Item {
             ? root.timingResetToastText
             : root.timingOffsetToastTemplate.replace("@@offset@@", offsetText))
         nowPlayingAdapter.positionChanged()
-        if (columnLoader.item) columnLoader.item.syncPlayback(nowPlayingAdapter.livePosition(), root.isPlaying, false)
     }
 
     function forceScrollToActive() {
-        if (columnLoader.item) columnLoader.item.forceScrollToActive()
-        if (columnLoader.item) columnLoader.item.syncPlayback(nowPlayingAdapter.livePosition(), root.isPlaying, false)
+        if (columnLoader.item) {
+            columnLoader.item.forceScrollToActive()
+            columnLoader.item.syncPlayback(
+                nowPlayingAdapter.livePosition() + root.userOffsetMs / 1000.0,
+                root.isPlaying,
+                false
+            )
+        }
     }
 
     onCurrentTimeMsChanged: {
@@ -76,8 +82,12 @@ Item {
         root._anchorWallMs = now
         if (!root.isPlaying || delta > 350) {
             nowPlayingAdapter.positionChanged()
-            if (delta > 600) {
-                if (columnLoader.item) columnLoader.item.syncPlayback(nowPlayingAdapter.livePosition(), root.isPlaying, true)
+            if (delta > 600 && columnLoader.item) {
+                columnLoader.item.syncPlayback(
+                    nowPlayingAdapter.livePosition() + root.userOffsetMs / 1000.0,
+                    root.isPlaying,
+                    true
+                )
             }
         }
     }
@@ -85,6 +95,12 @@ Item {
     onIsPlayingChanged: {
         root._anchorPosMs = root.currentTimeMs
         root._anchorWallMs = Date.now()
+    }
+
+    onFullscreenModeChanged: {
+        if (columnLoader.item && typeof columnLoader.item.syncPlusLighter === "function") {
+            columnLoader.item.syncPlusLighter()
+        }
     }
 
     readonly property string plainTextFull: {
@@ -118,80 +134,10 @@ Item {
     readonly property string lyricsSourceUrl: lyricsBridge ? (lyricsBridge.lyrics_source_url || "") : ""
     readonly property string lyricsCurator: lyricsBridge ? (lyricsBridge.lyrics_curator || "") : ""
     readonly property string lyricsCuratorUrl: lyricsBridge ? (lyricsBridge.lyrics_curator_url || "") : ""
-    readonly property bool hasMetadataFooter: songwritersList.length > 0 || lyricsSource.length > 0
+    readonly property bool hasMetadataFooter: songwritersList.length > 0 || lyricsSource.length > 0 || lyricsCurator.length > 0
 
     function escapeHtml(s) {
         return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-    }
-
-    function buildSourceCreditHtml() {
-        if (!lyricsSource) return ""
-        const srcEsc = escapeHtml(lyricsSource)
-        const srcPart = lyricsSourceUrl
-            ? ("<a href=\"" + escapeHtml(lyricsSourceUrl) + "\" style=\"color:inherit;text-decoration:none;\">" + srcEsc + "</a>")
-            : srcEsc
-        let out = escapeHtml(providedByLabel) + " " + srcPart
-        if (lyricsCurator) {
-            const curEsc = escapeHtml(lyricsCurator)
-            const curPart = lyricsCuratorUrl
-                ? ("<a href=\"" + escapeHtml(lyricsCuratorUrl) + "\" style=\"color:inherit;text-decoration:none;\">" + curEsc + "</a>")
-                : curEsc
-            out += " (" + escapeHtml(syncedByLabel) + curPart + ")"
-        }
-        return out
-    }
-
-    property Item _lastLyricLineItem: null
-
-    function _findLastLyricLine(colItem) {
-        if (!colItem || !root.officialLines || root.officialLines.length === 0) return null
-        const targetName = "lyricLine_" + (root.officialLines.length - 1)
-        const stack = [colItem]
-        while (stack.length > 0) {
-            const cur = stack.pop()
-            if (!cur) continue
-            if (cur.objectName === targetName) return cur
-            const kids = cur.children
-            if (kids) {
-                for (let i = 0; i < kids.length; ++i) {
-                    stack.push(kids[i])
-                }
-            }
-        }
-        return null
-    }
-
-    function _refreshLastLineAnchor() {
-        const host = columnLoader.item
-        const found = host ? _findLastLyricLine(host.columnItem) : null
-        root._lastLyricLineItem = found
-        if (!found && host && host.columnItem && root.officialLines.length > 0) {
-            lastLinePollTimer.restart()
-        }
-    }
-
-    onOfficialLinesChanged: {
-        root._lastLyricLineItem = null
-        if (root.officialLines.length > 0) {
-            lastLinePollTimer.restart()
-        }
-    }
-
-    Timer {
-        id: lastLinePollTimer
-        interval: 60
-        repeat: true
-        property int attempts: 0
-        onTriggered: {
-            attempts += 1
-            const host = columnLoader.item
-            const found = host ? root._findLastLyricLine(host.columnItem) : null
-            if (found || attempts > 25) {
-                root._lastLyricLineItem = found
-                attempts = 0
-                stop()
-            }
-        }
     }
 
     readonly property var officialLines: {
@@ -201,12 +147,13 @@ Item {
             const arr = JSON.parse(raw)
             if (!Array.isArray(arr) || arr.length === 0) return []
             const out = []
-            let maxEndSec = 0
+            let maxTime = 0.0
             for (let i = 0; i < arr.length; ++i) {
                 const l = arr[i]
                 const beginSec = (l.begin_ms || 0) / 1000.0
                 const endSec = (l.end_ms || l.begin_ms || 0) / 1000.0
-                if (endSec > maxEndSec) maxEndSec = endSec
+                const lineTail = endSec > 0.0 ? endSec : (beginSec + 5.0)
+                if (lineTail > maxTime) maxTime = lineTail
 
                 const words = []
                 if (Array.isArray(l.words)) {
@@ -214,7 +161,7 @@ Item {
                         const w = l.words[j]
                         const wb = (w.begin_ms || l.begin_ms || 0) / 1000.0
                         const we = (w.end_ms || w.begin_ms || l.begin_ms || 0) / 1000.0
-                        if (we > maxEndSec) maxEndSec = we
+                        if (we > maxTime) maxTime = we
                         words.push({
                             time: wb,
                             end: we,
@@ -239,20 +186,28 @@ Item {
                 const pronText = (l.transliteration_text && l.transliteration_text.trim().length > 0)
                     ? l.transliteration_text.trim()
                     : (trWords.length > 0 ? trWords.map(w => w.text).join("").trim() : "")
-
-                const swapRom = root.replaceWithRomanization && root.showTranslit && pronText.length > 0
-                const primaryText = swapRom ? pronText : (l.content || "")
-                const primaryWords = swapRom ? (trWords.length > 0 ? trWords : []) : words
+                const transText = (l.translation && String(l.translation).trim().length > 0)
+                    ? String(l.translation).trim()
+                    : ""
 
                 const entry = {
                     time: beginSec,
-                    text: primaryText,
-                    words: primaryWords,
+                    text: l.content || "",
+                    words: words,
                     isBackground: false,
                     isCredit: false
                 }
                 if (endSec > beginSec) {
                     entry.end = endSec
+                }
+                if (pronText.length > 0) {
+                    entry.pronunciation = pronText
+                }
+                if (trWords.length > 0) {
+                    entry.pronunciationWords = trWords
+                }
+                if (transText.length > 0) {
+                    entry.translation = transText
                 }
                 if (l.agent && l.agent.length > 0) {
                     entry.voice = l.agent
@@ -268,6 +223,7 @@ Item {
                             const bw = l.bg.words[j]
                             const bwb = (bw.begin_ms || l.bg.begin_ms || l.begin_ms || 0) / 1000.0
                             const bwe = (bw.end_ms || bw.begin_ms || l.bg.begin_ms || l.begin_ms || 0) / 1000.0
+                            if (bwe > maxTime) maxTime = bwe
                             bgWords.push({
                                 time: bwb,
                                 end: bwe,
@@ -281,7 +237,7 @@ Item {
                     if (bgWords.length > 0) {
                         entry.backgroundWords = bgWords
                     }
-                    const firstMain = primaryWords.length > 0 ? primaryWords[0].time : beginSec
+                    const firstMain = words.length > 0 ? words[0].time : beginSec
                     const firstBg = bgWords.length > 0
                         ? bgWords[0].time
                         : ((l.bg.begin_ms || l.begin_ms || 0) / 1000.0)
@@ -291,6 +247,36 @@ Item {
                 }
 
                 out.push(entry)
+            }
+
+            // Native yourLyrics credit lines (matching upstream LyricsParser::appendCreditLines)
+            const creditTime = maxTime + 0.001
+            if (root.songwritersList.length > 0) {
+                out.push({
+                    time: creditTime,
+                    text: root.songwritersList.join(", "),
+                    creditLabel: root.writtenByLabel.trim(),
+                    isCredit: true,
+                    creditUrl: ""
+                })
+            }
+            if (root.lyricsSource.length > 0) {
+                out.push({
+                    time: creditTime,
+                    text: root.lyricsSource,
+                    creditLabel: root.providedByLabel.trim(),
+                    isCredit: true,
+                    creditUrl: root.lyricsSourceUrl || ""
+                })
+            }
+            if (root.lyricsCurator.length > 0) {
+                out.push({
+                    time: creditTime,
+                    text: root.lyricsCurator,
+                    creditLabel: root.syncedByLabel.trim(),
+                    isCredit: true,
+                    creditUrl: root.lyricsCuratorUrl || ""
+                })
             }
 
             return out
@@ -304,6 +290,7 @@ Item {
         id: nowPlayingAdapter
         property var lyrics: root.officialLines
         property bool playing: root.active && root.isPlaying
+        readonly property bool lyricsLoading: !!(root.lyricsBridge && root.lyricsBridge.loading)
 
         signal positionChanged()
 
@@ -312,11 +299,11 @@ Item {
             const posMs = root.isPlaying
                 ? (root._anchorPosMs + Math.max(0, Math.min(2000, now - root._anchorWallMs)))
                 : root._anchorPosMs
-            return Math.max(0, (posMs + root.userOffsetMs) / 1000.0)
+            return Math.max(0, posMs / 1000.0)
         }
 
         function seek(seconds) {
-            const targetMs = Math.max(0, Number(seconds) * 1000.0 - root.userOffsetMs)
+            const targetMs = Math.max(0, Number(seconds) * 1000.0)
             root._anchorPosMs = targetMs
             root._anchorWallMs = Date.now()
             root.seekRequested(targetMs)
@@ -336,109 +323,96 @@ Item {
         ? Window.window.height
         : Math.max(320, root.height)
     readonly property real _targetFontPx: Math.max(18, Math.min(72, root.baseFontSize))
+    readonly property int horizontalPadding: Math.max(16, Math.ceil(root._targetFontPx * 0.45))
+    readonly property real _contentWidth: Math.max(0, root.width - root.horizontalPadding * 2)
 
-    // Thin proxy over official Theme.qml: keeps all upstream values intact while
-    // mapping LyricsColumn's fontSize directly to `root.baseFontSize` (fixed Settings
-    // size in sidebar; width-adaptive anchored to Settings in fullscreen).
     QtObject {
         id: bridgedTheme
         readonly property var base: officialThemeLoader.item
         readonly property string fontFamily: base ? base.fontFamily : "SF Pro Display"
         readonly property string arabicFontFamily: base ? base.arabicFontFamily : "SF Arabic"
-        readonly property real lyricsFontHeightRatio: root._targetFontPx / root._effWinH
-        readonly property real lyricsFontWidthRatio: root._targetFontPx / root._effWinW
         readonly property real lyricsWidthCoefficient: 1.0
         readonly property real lyricsLineHeight: base ? base.lyricsLineHeight : 1.207
-        readonly property real titlebarHeight: root.fullscreenMode ? 0 : 0
+        readonly property real titlebarHeight: 0
     }
 
-    // Only instantiate LyricsColumn when this view is active, visible, and laid out.
-    Loader {
-        id: columnLoader
-        anchors.fill: parent
-        active: root.active
-            && root.visible
-            && root.width >= 80
-            && root.height >= 80
-            && root.hasLyrics
-            && !root.isPlainTextMode
-            && root.officialLines.length > 0
-            && officialThemeLoader.item !== null
-        sourceComponent: Component {
-            YourLyricsColumnHost {
-                anchors.fill: parent
-                nowPlaying: nowPlayingAdapter
-                theme: bridgedTheme
-                windowWidth: root._effWinW
-                windowHeight: root._effWinH
-                function syncPlusLighter() {
-                    if (!columnItem) return
-                    const kids = columnItem.children
-                    for (let i = 0; i < kids.length; ++i) {
-                        const c = kids[i]
-                        if (c && c.layer && c.layer.effect) {
-                            c.layer.enabled = root.fullscreenMode
+    // Adapter matching the `appSettings` context object expected by official LyricsColumn.qml
+    QtObject {
+        id: bridgedAppSettings
+        property string fontFamily: bridgedTheme.fontFamily
+        property int lyricsWeight: 700
+        property string lyricsTextCase: "original"
+        // Invert upstream's min(windowHeight * vh, windowWidth * vh * 1030/1376) so
+        // LyricsColumn.fontSize resolves to root._targetFontPx at any window aspect.
+        property real lyricsFontVh: {
+            const refDim = Math.max(1.0, Math.min(root._effWinH, root._effWinW * (1030.0 / 1376.0)))
+            return (root._targetFontPx / refDim) * 100.0
+        }
+        property real lyricsSpacing: 1.0
+        property bool lineBlur: root.blurInactiveEnabled
+        property bool swapPronunciation: root.replaceWithRomanization
+        property bool animatePronunciation: false
+        property real uiScale: 1.0
+        property bool tapToSeek: true
+        property int lyricsOffsetMs: Math.round(root.userOffsetMs)
+    }
+
+    // Padded wrapper matching upstream maskBox's (-32, -12, +64, +24) bleed so
+    // non-fullscreen tint FBO never clips blur halos, hover plates, or glyph edges.
+    Item {
+        id: tintLayer
+        x: root.horizontalPadding - 32
+        y: -12
+        width: root._contentWidth + 64
+        height: root.height + 24
+        layer.enabled: !root.fullscreenMode && columnLoader.active
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            property color tintColor: root.defaultLyricColor
+            vertexShader: "qrc:/shaders/default_300es.vert.qsb"
+            fragmentShader: "qrc:/amuseic_lyrics/shaders/yourlyrics_tint.frag.qsb"
+        }
+
+        // Only instantiate LyricsColumn when this view is active, visible, and laid out.
+        Loader {
+            id: columnLoader
+            x: 32
+            y: 12
+            width: root._contentWidth
+            height: root.height
+            active: root.active
+                && root.visible
+                && root._contentWidth >= 80
+                && root.height >= 80
+                && root.hasLyrics
+                && !root.isPlainTextMode
+                && root.officialLines.length > 0
+                && officialThemeLoader.item !== null
+            sourceComponent: Component {
+                YourLyricsColumnHost {
+                    id: columnHost
+                    anchors.fill: parent
+                    nowPlaying: nowPlayingAdapter
+                    theme: bridgedTheme
+                    appSettings: bridgedAppSettings
+                    windowWidth: root._effWinW
+                    windowHeight: root._effWinH
+                    showPronunciation: root.showTranslit
+                    showTranslation: root.showTranslation
+                    lineBlur: root.blurInactiveEnabled
+                    function syncPlusLighter() {
+                        if (!columnItem) return
+                        const kids = columnItem.children
+                        for (let i = 0; i < kids.length; ++i) {
+                            const c = kids[i]
+                            if (c && c.layer && c.layer.effect) {
+                                c.layer.enabled = root.fullscreenMode
+                            }
                         }
                     }
+                    onColumnItemChanged: syncPlusLighter()
+                    Component.onCompleted: syncPlusLighter()
                 }
-                onColumnItemChanged: {
-                    syncPlusLighter()
-                    root._refreshLastLineAnchor()
-                }
-                Component.onCompleted: {
-                    syncPlusLighter()
-                    root._refreshLastLineAnchor()
-                }
-            }
-        }
-    }
-
-    // Small-font credits/source footer following right below the last synced lyric line
-    Item {
-        id: syncedMetadataClip
-        anchors.fill: parent
-        clip: true
-        visible: columnLoader.active && root.hasMetadataFooter && root._lastLyricLineItem !== null
-
-        Column {
-            id: syncedMetadataFooter
-            x: 0
-            y: root._lastLyricLineItem
-                ? (root._lastLyricLineItem.y + root._lastLyricLineItem.height + Math.max(24, root._targetFontPx * 0.75))
-                : root.height + 100
-            width: Math.max(120, parent.width * bridgedTheme.lyricsWidthCoefficient)
-            spacing: 4
-            readonly property real topFade: Math.max(0, Math.min(1, y / Math.max(1, parent.height * 0.12)))
-            readonly property real botFade: Math.max(0, Math.min(1, (parent.height - (y + height * 0.5)) / Math.max(1, parent.height * 0.12)))
-            opacity: topFade * botFade
-            visible: y < parent.height + 40 && (y + height) > -40
-
-            Text {
-                visible: root.songwritersList.length > 0
-                width: parent.width
-                textFormat: Text.StyledText
-                text: "<b>" + root.escapeHtml(root.writtenByLabel) + "</b> " + root.escapeHtml(root.songwritersList.join(", "))
-                color: root.fullscreenMode ? "#ffffff" : root.defaultLyricColor
-                opacity: 0.50
-                font.family: bridgedTheme.fontFamily
-                font.pixelSize: Math.max(12, Math.round(root._targetFontPx * 0.42))
-                font.weight: Font.Normal
-                wrapMode: Text.WordWrap
-            }
-
-            Text {
-                visible: root.lyricsSource.length > 0
-                width: parent.width
-                textFormat: Text.StyledText
-                text: root.buildSourceCreditHtml()
-                color: root.fullscreenMode ? "#ffffff" : root.defaultLyricColor
-                linkColor: color
-                opacity: 0.36
-                font.family: bridgedTheme.fontFamily
-                font.pixelSize: Math.max(11, Math.round(root._targetFontPx * 0.36))
-                font.weight: Font.Normal
-                wrapMode: Text.WordWrap
-                onLinkActivated: (link) => Qt.openUrlExternally(link)
             }
         }
     }
@@ -447,8 +421,8 @@ Item {
     Flickable {
         id: plainTextFlick
         anchors.fill: parent
-        anchors.leftMargin: 20
-        anchors.rightMargin: 20
+        anchors.leftMargin: root.horizontalPadding
+        anchors.rightMargin: root.horizontalPadding
         anchors.topMargin: 24
         anchors.bottomMargin: 24
         visible: root.isPlainTextMode && root.plainTextFull.length > 0
@@ -476,17 +450,19 @@ Item {
             Column {
                 visible: root.hasMetadataFooter
                 width: parent.width
-                spacing: 4
+                spacing: Math.max(3, root._targetFontPx * 0.56 * 0.3)
 
                 Text {
                     visible: root.songwritersList.length > 0
                     width: parent.width
                     textFormat: Text.StyledText
-                    text: "<b>" + root.escapeHtml(root.writtenByLabel) + "</b> " + root.escapeHtml(root.songwritersList.join(", "))
+                    text: "<b>" + root.escapeHtml(root.writtenByLabel.trim()) + "</b> " + root.escapeHtml(root.songwritersList.join(", "))
                     color: root.fullscreenMode ? "#ffffff" : root.defaultLyricColor
-                    opacity: 0.65
+                    opacity: 0.55
                     font.family: bridgedTheme.fontFamily
-                    font.pixelSize: Math.max(12, Math.round(root._targetFontPx * 0.45))
+                    font.pixelSize: Math.max(11, root._targetFontPx * 0.56)
+                    font.weight: Font.Normal
+                    lineHeight: 1.3
                     wrapMode: Text.WordWrap
                 }
 
@@ -494,14 +470,42 @@ Item {
                     visible: root.lyricsSource.length > 0
                     width: parent.width
                     textFormat: Text.StyledText
-                    text: root.buildSourceCreditHtml()
+                    text: "<b>" + root.escapeHtml(root.providedByLabel.trim()) + "</b> " + root.escapeHtml(root.lyricsSource)
                     color: root.fullscreenMode ? "#ffffff" : root.defaultLyricColor
-                    linkColor: color
-                    opacity: 0.50
+                    opacity: 0.55
                     font.family: bridgedTheme.fontFamily
-                    font.pixelSize: Math.max(11, Math.round(root._targetFontPx * 0.38))
+                    font.pixelSize: Math.max(11, root._targetFontPx * 0.56)
+                    font.weight: Font.Normal
+                    lineHeight: 1.3
                     wrapMode: Text.WordWrap
-                    onLinkActivated: (link) => Qt.openUrlExternally(link)
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.lyricsSourceUrl.length > 0
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: Qt.openUrlExternally(root.lyricsSourceUrl)
+                    }
+                }
+
+                Text {
+                    visible: root.lyricsCurator.length > 0
+                    width: parent.width
+                    textFormat: Text.StyledText
+                    text: "<b>" + root.escapeHtml(root.syncedByLabel.trim()) + "</b> " + root.escapeHtml(root.lyricsCurator)
+                    color: root.fullscreenMode ? "#ffffff" : root.defaultLyricColor
+                    opacity: 0.55
+                    font.family: bridgedTheme.fontFamily
+                    font.pixelSize: Math.max(11, root._targetFontPx * 0.56)
+                    font.weight: Font.Normal
+                    lineHeight: 1.3
+                    wrapMode: Text.WordWrap
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.lyricsCuratorUrl.length > 0
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: Qt.openUrlExternally(root.lyricsCuratorUrl)
+                    }
                 }
             }
         }
@@ -568,13 +572,16 @@ Item {
         }
     }
 
-    // Timing offset toast
+    // Offscreen frame stepping (Cast/recording hosts)
     Connections {
         target: root.offscreenFrameHost
         enabled: root.offscreenFrameHost !== null && root.active && root.visible && columnLoader.item !== null
         function onBeforeOffscreenFrame() {
-            if (columnLoader.item && columnLoader.item.columnItem) {
-                columnLoader.item.columnItem.stepOffscreen()
+            if (columnLoader.item) {
+                columnLoader.item.stepOffscreen(
+                    nowPlayingAdapter.livePosition() + root.userOffsetMs / 1000.0,
+                    root.isPlaying
+                )
             }
         }
     }

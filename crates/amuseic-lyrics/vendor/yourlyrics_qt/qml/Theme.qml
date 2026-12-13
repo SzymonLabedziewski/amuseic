@@ -17,8 +17,7 @@ QtObject {
     readonly property real minWindowWidth: 800
     readonly property real minWindowHeight: 600
 
-    // Player column metrics, expressed against the window height the same way
-    // the Electron stylesheet does.
+    // Player column metrics, expressed as ratios of the window height.
     readonly property real artworkRatio: 0.42
     readonly property real artworkTopRatio: 0.16955
     readonly property real artworkCenterXRatio: 0.25
@@ -66,14 +65,21 @@ QtObject {
     readonly property color progressTrack: "#3effffff"
     readonly property color progressFill: "#54ffffff"
 
-    function clamp(value, minimum, maximum) {
+    function clamp(minimum, value, maximum) {
         return Math.max(minimum, Math.min(maximum, value))
     }
 
     function formatTime(seconds) {
-        const whole = Math.max(0, Math.floor(Number(seconds) || 0))
-        const minutes = Math.floor(whole / 60)
+        const n = Number(seconds)
+        const whole = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0
+        const hours = Math.floor(whole / 3600)
+        const minutes = Math.floor((whole % 3600) / 60)
         const rest = whole % 60
-        return minutes + ":" + (rest < 10 ? "0" + rest : String(rest))
+        const secStr = rest < 10 ? ("0" + rest) : String(rest)
+        if (hours > 0) {
+            const minStr = minutes < 10 ? ("0" + minutes) : String(minutes)
+            return hours + ":" + minStr + ":" + secStr
+        }
+        return minutes + ":" + secStr
     }
 }

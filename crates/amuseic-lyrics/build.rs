@@ -116,6 +116,7 @@ fn main() {
         "text_blur.frag",
         "text_blur_rhi.vert",
         "text_blur_rhi.frag",
+        "yourlyrics_tint.frag",
     ];
     let qsb = find_qt_tool("qsb", "QSB_PATH");
 
@@ -144,25 +145,26 @@ fn main() {
     let official_dir = std::env::var("YOURLYRICS_QT_DIR")
         .ok()
         .map(|s| PathBuf::from(s.trim()))
-        .filter(|p| p.join("src/lyriclineitem.cpp").exists())
+        .filter(|p| p.join("src/lyrics/lyriclineitem.cpp").exists())
         .or_else(|| {
             [
-                workspace_root.join("vendor/yourlyrics/qt"),
-                manifest_dir.join("vendor/yourlyrics/qt"),
+                workspace_root.join("vendor/yourlyrics"),
+                manifest_dir.join("vendor/yourlyrics"),
                 manifest_dir.join("vendor/yourlyrics_qt"),
             ]
             .into_iter()
-            .find(|p| p.join("src/lyriclineitem.cpp").exists())
+            .find(|p| p.join("src/lyrics/lyriclineitem.cpp").exists())
         })
         .unwrap_or_else(|| {
             panic!(
-                "Could not locate official yourLyrics Qt port. Add the yourLyrics repo as a git                  submodule at `vendor/yourlyrics` (or `crates/amuseic-lyrics/vendor/yourlyrics`),                  keep `crates/amuseic-lyrics/vendor/yourlyrics_qt`, or set YOURLYRICS_QT_DIR."
+                "Could not locate official yourLyrics Qt port. Keep `crates/amuseic-lyrics/vendor/yourlyrics_qt` or set YOURLYRICS_QT_DIR."
             )
         });
     let official_shaders_dir = official_dir.join("assets/shaders");
     let official_shaders_out = out_dir.join("official_shaders");
     std::fs::create_dir_all(&official_shaders_out).expect("create OUT_DIR/official_shaders");
     let official_shader_files = [
+        "default_300es.vert",
         "word_sweep.vert",
         "word_sweep.frag",
         "lyrics_blend.frag",
@@ -184,11 +186,25 @@ fn main() {
 
     // Unmodified official QML sources
     qrc.push_str("    <qresource prefix=\"/yourlyrics_qt/qml\">\n");
-    for qml_name in ["LyricsColumn.qml", "Theme.qml"] {
-        let qml_src = official_dir.join("qml").join(qml_name);
+    for (alias, rel_candidates) in [
+        (
+            "LyricsColumn.qml",
+            &["qml/lyrics/LyricsColumn.qml", "qml/LyricsColumn.qml"][..],
+        ),
+        (
+            "LyricsSpinner.qml",
+            &["qml/lyrics/LyricsSpinner.qml", "qml/LyricsSpinner.qml"][..],
+        ),
+        ("Theme.qml", &["qml/Theme.qml"][..]),
+    ] {
+        let qml_src = rel_candidates
+            .iter()
+            .map(|rel| official_dir.join(rel))
+            .find(|p| p.exists())
+            .unwrap_or_else(|| panic!("Missing official yourLyrics QML file {alias}"));
         println!("cargo::rerun-if-changed={}", qml_src.display());
         qrc.push_str(&format!(
-            "        <file alias=\"{qml_name}\">{}</file>\n",
+            "        <file alias=\"{alias}\">{}</file>\n",
             qml_src.display()
         ));
     }
@@ -210,10 +226,15 @@ fn main() {
     println!("cargo::rerun-if-changed=src/text_blur_rhi.cpp");
 
     let official_src_dir = official_dir.join("src");
-    let official_line_h = official_src_dir.join("lyriclineitem.h");
-    let official_line_cpp = official_src_dir.join("lyriclineitem.cpp");
-    let official_spring_h = official_src_dir.join("lyricsspringengine.h");
-    let official_spring_cpp = official_src_dir.join("lyricsspringengine.cpp");
+    let official_lyrics_dir = official_src_dir.join("lyrics");
+    let official_line_h = official_lyrics_dir.join("lyriclineitem.h");
+    let official_line_cpp = official_lyrics_dir.join("lyriclineitem.cpp");
+    let official_spring_h = official_lyrics_dir.join("lyricsspringengine.h");
+    let official_spring_cpp = official_lyrics_dir.join("lyricsspringengine.cpp");
+    let official_springs_h = official_lyrics_dir.join("lyricssprings.h");
+    let official_springs_cpp = official_lyrics_dir.join("lyricssprings.cpp");
+    let official_parser_h = official_lyrics_dir.join("lyricsparser.h");
+    let official_parser_cpp = official_lyrics_dir.join("lyricsparser.cpp");
 
     println!("cargo::rerun-if-changed=src/yourlyrics_bridge.h");
     println!("cargo::rerun-if-changed=src/yourlyrics_bridge.cpp");
@@ -221,6 +242,10 @@ fn main() {
     println!("cargo::rerun-if-changed={}", official_line_cpp.display());
     println!("cargo::rerun-if-changed={}", official_spring_h.display());
     println!("cargo::rerun-if-changed={}", official_spring_cpp.display());
+    println!("cargo::rerun-if-changed={}", official_springs_h.display());
+    println!("cargo::rerun-if-changed={}", official_springs_cpp.display());
+    println!("cargo::rerun-if-changed={}", official_parser_h.display());
+    println!("cargo::rerun-if-changed={}", official_parser_cpp.display());
 
     let moc = find_qt_tool("moc", "MOC_PATH");
     let moc_headers = [
@@ -239,6 +264,10 @@ fn main() {
     for (hdr_path, out_name) in moc_headers {
         let out_path = out_dir.join(out_name);
         let status = Command::new(&moc)
+            .arg("-I")
+            .arg(&official_src_dir)
+            .arg("-I")
+            .arg(&official_lyrics_dir)
             .arg(&hdr_path)
             .arg("-o")
             .arg(&out_path)
@@ -302,9 +331,12 @@ fn main() {
                 .file("src/text_blur_rhi.cpp")
                 .file(&official_line_cpp)
                 .file(&official_spring_cpp)
+                .file(&official_springs_cpp)
+                .file(&official_parser_cpp)
                 .file("src/yourlyrics_bridge.cpp")
                 .include("src")
                 .include(&official_src_dir)
+                .include(&official_lyrics_dir)
                 .includes(&private_includes);
             for moc_file in &moc_outputs {
                 cc.file(moc_file);

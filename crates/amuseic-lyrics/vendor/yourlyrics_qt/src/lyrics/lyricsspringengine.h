@@ -1,5 +1,7 @@
 #pragma once
 
+#include "lyrics/lyricssprings.h"
+
 #include <QElapsedTimer>
 #include <QHash>
 #include <QObject>
@@ -10,16 +12,23 @@
 
 class LyricLineItem;
 
-// Full C++ port of Electron's Apple Music lyrics engine from
-// src/renderer/lyrics/index.js: timeline (1s lead, focus/sung ends, overlapping
-// actives), dynamic lineSpringParams + urgent compression, 50ms wave cascade
-// stagger, dual bright/dim alpha springs, word-by-word karaoke sweep + fill
-// acceleration tails, emphasis glyph motion, duet alignment, and interlude dots.
+// C++ Apple Music-style lyrics engine: timeline (1s lead, focus/sung ends,
+// overlapping actives), dynamic lineSpringParams + urgent compression, wave
+// cascade stagger, dual bright/dim alpha springs, word-by-word karaoke sweep
+// + fill acceleration tails, emphasis glyph motion, duet alignment, and
+// interlude dots.
 class LyricsSpringEngine : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
     Q_PROPERTY(bool scrolling READ scrolling NOTIFY scrollingChanged)
+    Q_PROPERTY(bool lineBlur READ lineBlur WRITE setLineBlur NOTIFY lineBlurChanged)
+    Q_PROPERTY(bool lineScale READ lineScale WRITE setLineScale NOTIFY lineScaleChanged)
+    Q_PROPERTY(bool enhancedLineContrast READ enhancedLineContrast WRITE setEnhancedLineContrast NOTIFY enhancedLineContrastChanged)
+    Q_PROPERTY(bool lineFadeTransition READ lineFadeTransition WRITE setLineFadeTransition NOTIFY lineFadeTransitionChanged)
+    Q_PROPERTY(bool fadeCompletedLines READ fadeCompletedLines WRITE setFadeCompletedLines NOTIFY fadeCompletedLinesChanged)
+    Q_PROPERTY(bool accelerateFill READ accelerateFill WRITE setAccelerateFill NOTIFY accelerateFillChanged)
+    Q_PROPERTY(double lineDelay READ lineDelay WRITE setLineDelay NOTIFY lineDelayChanged)
     Q_PROPERTY(bool interludeActive READ interludeActive NOTIFY interludeChanged)
     Q_PROPERTY(qreal interludeY READ interludeY NOTIFY interludeChanged)
     Q_PROPERTY(qreal interludeScale READ interludeScale NOTIFY interludeChanged)
@@ -30,16 +39,26 @@ class LyricsSpringEngine : public QObject
     Q_PROPERTY(bool interludeRight READ interludeRight NOTIFY interludeChanged)
 
 public:
-    struct SpringParams {
-        double stiffness;
-        double damping;
-        double mass;
-    };
+    using SpringParams = LyricsSprings::SpringParams;
 
     explicit LyricsSpringEngine(QObject *parent = nullptr);
 
     bool running() const { return m_running; }
     bool scrolling() const { return m_scrolling; }
+    bool lineBlur() const { return m_lineBlur; }
+    bool lineScale() const { return m_lineScale; }
+    bool enhancedLineContrast() const { return m_enhancedLineContrast; }
+    bool lineFadeTransition() const { return m_lineFadeTransition; }
+    bool fadeCompletedLines() const { return m_fadeCompletedLines; }
+    bool accelerateFill() const { return m_accelerateFill; }
+    double lineDelay() const { return m_lineDelay; }
+    void setLineBlur(bool enabled);
+    void setLineScale(bool enabled);
+    void setEnhancedLineContrast(bool enabled);
+    void setLineFadeTransition(bool enabled);
+    void setFadeCompletedLines(bool enabled);
+    void setAccelerateFill(bool enabled);
+    void setLineDelay(double delay);
 
     bool interludeActive() const { return m_interludeVisible; }
     qreal interludeY() const { return m_interludeY; }
@@ -52,6 +71,7 @@ public:
 
     Q_INVOKABLE void setLines(const QVariantList &lines);
     Q_INVOKABLE void bindItem(int index, QQuickItem *rowItem, QQuickItem *lineRenderer);
+    Q_INVOKABLE void bindPronunciation(int index, QQuickItem *pronRenderer);
     Q_INVOKABLE void bindBackground(int index,
                                     QQuickItem *bgContainer,
                                     QQuickItem *bgRenderer,
@@ -62,9 +82,14 @@ public:
                                const QVariantList &heights,
                                qreal viewHeight,
                                qreal anchorCenter,
+                               qreal anchorAlignment = 0.5,
                                qreal interludeHeight = -1.0,
-                               qreal lineSpacing = 24.0);
+                               qreal lineSpacing = 24.0,
+                               bool snapY = false);
     Q_INVOKABLE void updatePlayback(double position, bool playing, bool forceSeek = false);
+    // Parses TTML / QRC / LRC text into the line schema (used by the Hello
+    // setup's lyrics preview, which runs outside this engine).
+    Q_INVOKABLE QVariantList parseLyricsText(const QString &text, const QString &formatHint = QString()) const;
     Q_INVOKABLE void setContainerHovered(bool hovered);
     Q_INVOKABLE void setLineHovered(int index, bool hovered);
     Q_INVOKABLE void setLinePressed(int index, bool pressed);
@@ -72,56 +97,23 @@ public:
     Q_INVOKABLE void endManualScroll();
     Q_INVOKABLE void step(double position, bool playing);
     Q_INVOKABLE bool isRightAligned(int index) const;
+    Q_INVOKABLE bool isRtlLine(int index) const;
 
 signals:
     void runningChanged();
     void scrollingChanged();
+    void lineBlurChanged();
+    void lineScaleChanged();
+    void enhancedLineContrastChanged();
+    void lineFadeTransitionChanged();
+    void fadeCompletedLinesChanged();
+    void accelerateFillChanged();
+    void lineDelayChanged();
     void interludeChanged();
 
 private:
-    struct SpringValue {
-        double value = 0.0;
-        double target = 0.0;
-        double velocity = 0.0;
-        double precision = 0.01;
-        double mass = 1.0;
-        double stiffness = 100.0;
-        double damping = 18.0;
-        bool hasQueued = false;
-        double queuedTarget = 0.0;
-        double queuedDelay = 0.0;
-        double elapsed = 0.0;
-        double delta = 0.0;
-        double leftover = 0.0;
-        bool underdamped = false;
-        double omega = 0.0;
-        double frequency = 0.0;
-        double decay = 0.0;
-        bool pointerMode = false;
-
-        void resetSolver();
-        void configure(const SpringParams &params);
-        void jump(double v);
-        void shiftBy(double d);
-        void moveTo(double v, double delay = 0.0);
-        void retarget(double v);
-        void advance(double dt);
-        bool update(double dt);
-        bool isActive() const;
-    };
-
-    struct BlurValue {
-        double value = 0.0;
-        double from = 0.0;
-        double target = 0.0;
-        double duration = 0.12;
-        double elapsed = 0.12;
-
-        void jump(double v);
-        void moveTo(double v);
-        bool update(double dt);
-        bool isActive() const;
-    };
+    using SpringValue = LyricsSprings::SpringValue;
+    using BlurValue = LyricsSprings::BlurValue;
 
     struct LineMeta {
         double time = 0.0;
@@ -182,6 +174,7 @@ private:
     struct LineState {
         QPointer<QQuickItem> rowItem;
         QPointer<LyricLineItem> lineRenderer;
+        QPointer<LyricLineItem> pronRenderer;
         double baseOffset = 0.0;
         double height = 0.0;
         double backgroundTargetHeight = 0.0;
@@ -199,10 +192,13 @@ private:
         BlurValue hoverBlur;
         BackgroundState bg;
 
+        bool completed = false;
         double lastY = 1e9;
         double lastPressX = 1e9;
         double lastScale = -1.0;
         double lastHover = -1.0;
+        double lastLineOpacity = -1.0;
+        int lastLineActive = -1;
         double lastBlurPx = -1.0;
     };
 
@@ -214,7 +210,7 @@ private:
     SpringParams dynamicLineSpring(int activeIndex, int interludeIndex, bool seek) const;
     QVector<int> activeIndicesAt(const QVector<double> &starts, const QVector<double> &ends, double position) const;
     int interludeAt(double position) const;
-    void updateTargets(double position, bool seek, bool initial, bool preserveDelay, bool holdView, bool scrollingMode);
+    void updateTargets(double position, bool seek, bool initial, bool preserveDelay, bool holdView, bool scrollingMode, bool allowStagger = true);
     void updateInterludeDots(double position);
     void applyLine(int index, LineState &st, double position, double dt, bool force);
     void setRunning(bool r);
@@ -224,6 +220,8 @@ private:
     double targetWordOpacityForLine(int index) const;
     double targetScaleForLine(int index) const;
     bool isLineActive(int index) const;
+    bool isLineCompleted(int index, double position) const;
+    void syncCompletedLines(double position, bool animate);
 
     QVector<LineMeta> m_meta;
     QVector<LineState> m_lines;
@@ -246,12 +244,20 @@ private:
     bool m_clockValid = false;
     bool m_running = false;
     bool m_scrolling = false;
+    bool m_lineBlur = true;
+    bool m_lineScale = false;
+    bool m_enhancedLineContrast = true;
+    bool m_lineFadeTransition = true;
+    bool m_fadeCompletedLines = false;
+    bool m_accelerateFill = true;
+    double m_lineDelay = 0.05;
     bool m_containerHovered = false;
     bool m_initialized = false;
     double m_lastPosition = -1.0;
     double m_scrollOffset = 0.0;
     double m_viewHeight = 900.0;
     double m_anchorCenter = 320.0;
+    double m_anchorAlignment = 0.5;
     double m_interludeHeight = -1.0;
     double m_lineSpacing = 24.0;
 

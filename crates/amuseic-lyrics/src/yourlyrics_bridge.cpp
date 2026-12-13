@@ -1,6 +1,6 @@
 #include "yourlyrics_bridge.h"
 
-#include "lyriclineitem.h"
+#include "lyrics/lyriclineitem.h"
 
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -15,6 +15,8 @@ YourLyricsColumnHost::YourLyricsColumnHost(QQuickItem *parent)
     QQmlEngine::setObjectOwnership(&m_engine, QQmlEngine::CppOwnership);
     connect(&m_engine, &LyricsSpringEngine::scrollingChanged,
             this, &YourLyricsColumnHost::userScrollingChanged);
+    connect(&m_engine, &LyricsSpringEngine::lineBlurChanged,
+            this, &YourLyricsColumnHost::lineBlurChanged);
 }
 
 YourLyricsColumnHost::~YourLyricsColumnHost()
@@ -51,6 +53,17 @@ void YourLyricsColumnHost::setTheme(const QVariant &v)
     ensureColumnCreated();
 }
 
+void YourLyricsColumnHost::setAppSettings(QObject *settings)
+{
+    if (m_appSettings.data() == settings)
+        return;
+    m_appSettings = settings;
+    if (m_childCtx)
+        m_childCtx->setContextProperty(QStringLiteral("appSettings"), m_appSettings.data());
+    emit appSettingsChanged();
+    ensureColumnCreated();
+}
+
 void YourLyricsColumnHost::setWindowWidth(qreal w)
 {
     if (qFuzzyCompare(m_windowWidth, w))
@@ -71,6 +84,31 @@ void YourLyricsColumnHost::setWindowHeight(qreal h)
     emit windowHeightChanged();
 }
 
+void YourLyricsColumnHost::setShowPronunciation(bool show)
+{
+    if (m_showPronunciation == show)
+        return;
+    m_showPronunciation = show;
+    if (m_column)
+        m_column->setProperty("showPronunciation", m_showPronunciation);
+    emit showPronunciationChanged();
+}
+
+void YourLyricsColumnHost::setShowTranslation(bool show)
+{
+    if (m_showTranslation == show)
+        return;
+    m_showTranslation = show;
+    if (m_column)
+        m_column->setProperty("showTranslation", m_showTranslation);
+    emit showTranslationChanged();
+}
+
+void YourLyricsColumnHost::setLineBlur(bool enabled)
+{
+    m_engine.setLineBlur(enabled);
+}
+
 void YourLyricsColumnHost::forceScrollToActive()
 {
     m_engine.endManualScroll();
@@ -79,6 +117,12 @@ void YourLyricsColumnHost::forceScrollToActive()
 void YourLyricsColumnHost::syncPlayback(double positionSec, bool playing, bool forceSeek)
 {
     m_engine.updatePlayback(positionSec, playing, forceSeek);
+}
+
+void YourLyricsColumnHost::stepOffscreen(double positionSec, bool playing)
+{
+    if (playing || m_engine.running())
+        m_engine.step(positionSec, playing);
 }
 
 void YourLyricsColumnHost::componentComplete()
@@ -104,7 +148,9 @@ void YourLyricsColumnHost::ensureColumnCreated()
         return;
     if (width() < 40.0 || height() < 40.0)
         return;
-    if (!m_nowPlaying.isValid() || m_nowPlaying.isNull() || !m_theme.isValid() || m_theme.isNull())
+    if (!m_nowPlaying.isValid() || m_nowPlaying.isNull()
+        || !m_theme.isValid() || m_theme.isNull()
+        || !m_appSettings)
         return;
 
     QQmlContext *parentCtx = qmlContext(this);
@@ -115,6 +161,7 @@ void YourLyricsColumnHost::ensureColumnCreated()
     if (!m_childCtx) {
         m_childCtx = new QQmlContext(parentCtx, this);
         m_childCtx->setContextProperty(QStringLiteral("lyricsEngine"), &m_engine);
+        m_childCtx->setContextProperty(QStringLiteral("appSettings"), m_appSettings.data());
     }
 
     QQmlComponent component(engine, QUrl(QStringLiteral("qrc:/yourlyrics_qt/qml/LyricsColumn.qml")));
@@ -130,6 +177,8 @@ void YourLyricsColumnHost::ensureColumnCreated()
     initialProps.insert(QStringLiteral("theme"), m_theme);
     initialProps.insert(QStringLiteral("windowWidth"), m_windowWidth);
     initialProps.insert(QStringLiteral("windowHeight"), m_windowHeight);
+    initialProps.insert(QStringLiteral("showPronunciation"), m_showPronunciation);
+    initialProps.insert(QStringLiteral("showTranslation"), m_showTranslation);
 
     QObject *obj = component.createWithInitialProperties(initialProps, m_childCtx);
     if (!obj) {

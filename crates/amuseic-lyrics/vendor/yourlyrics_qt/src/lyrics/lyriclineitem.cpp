@@ -1,7 +1,7 @@
 #include "lyriclineitem.h"
 
 #include <QFont>
-#include <QFontMetricsF>
+#include <QFontMetricsF> 
 #include <QPainter>
 #include <QQuickWindow>
 #include <QRegularExpression>
@@ -17,15 +17,17 @@
 
 namespace {
 
-constexpr double kWordFadeWidth = 0.4;
+// Karaoke fill edge width, in ems (measured: ~0.54 of the font size).
+constexpr double kWordFadeEm = 0.54;
 constexpr double kWordRisePeak = -3.0;
 constexpr double kWordRiseDurationMs = 2000.0;
 constexpr double kAnimationHeadstart = 0.1;
+constexpr double kFillAccelDuration = 0.25;
 const double kWordRiseFrequency = std::sqrt(14.0);
 
 inline double clamp01(double v) { return std::clamp(v, 0.0, 1.0); }
 
-// Exact port of src/renderer/lyrics/index.js lines 957-1010
+// Emphasis glyph motion parameters.
 double springPosition(double time, double frequency, double damping)
 {
     const double omega = std::sqrt(frequency * frequency - damping * damping);
@@ -121,6 +123,36 @@ bool containsArabic(const QString &s)
         if (isArabicChar(cp))
             return true;
     return false;
+}
+
+bool containsStrongLtr(const QString &s)
+{
+    for (char32_t cp : s.toUcs4()) {
+        if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z')
+            || (cp >= 0x00C0 && cp <= 0x024F) || (cp >= '0' && cp <= '9'))
+            return true;
+    }
+    return false;
+}
+
+bool chunkHasNonLatinLetters(const QString &s)
+{
+    for (QChar ch : s) {
+        if (ch.isLetter() && ch.unicode() > 0x024Fu)
+            return true;
+    }
+    return false;
+}
+
+QString normalizeWordCompare(const QString &s)
+{
+    QString out;
+    out.reserve(s.size());
+    for (QChar ch : s) {
+        if (ch.isLetterOrNumber())
+            out.append(ch.toLower());
+    }
+    return out;
 }
 
 bool detectRtlDirection(const QString &s)
@@ -420,6 +452,26 @@ void LyricLineItem::setFontSize(qreal s)
     markLayoutDirty();
 }
 
+void LyricLineItem::setFontWeight(int w)
+{
+    const int clamped = std::clamp(w, 100, 900);
+    if (m_fontWeight == clamped)
+        return;
+    m_fontWeight = clamped;
+    markLayoutDirty();
+}
+
+void LyricLineItem::setTextCase(const QString &c)
+{
+    const QString norm = (c == QLatin1String("uppercase") || c == QLatin1String("lowercase"))
+        ? c
+        : QStringLiteral("original");
+    if (m_textCase == norm)
+        return;
+    m_textCase = norm;
+    markLayoutDirty();
+}
+
 void LyricLineItem::setLineHeightFactor(qreal f)
 {
     if (qFuzzyCompare(m_lineHeightFactor, f))
@@ -451,6 +503,14 @@ void LyricLineItem::setPadding(qreal p)
     markLayoutDirty();
 }
 
+void LyricLineItem::setFillFeather(qreal f)
+{
+    if (qFuzzyCompare(m_fillFeather + 1.0, f + 1.0))
+        return;
+    m_fillFeather = f;
+    markLayoutDirty();
+}
+
 void LyricLineItem::setRightAligned(bool r)
 {
     if (m_rightAligned == r)
@@ -467,8 +527,102 @@ void LyricLineItem::setBackgroundLine(bool b)
     markLayoutDirty();
 }
 
+void LyricLineItem::setRtl(bool r)
+{
+    if (m_hasExplicitRtl && m_explicitRtl == r)
+        return;
+    m_hasExplicitRtl = true;
+    m_explicitRtl = r;
+    markLayoutDirty();
+}
+
+void LyricLineItem::setPronunciationWords(const QVariantList &w)
+{
+    if (m_pronunciationWords == w)
+        return;
+    m_pronunciationWords = w;
+    m_parsedPronWords.clear();
+    m_parsedPronWords.reserve(w.size());
+    for (const QVariant &v : w) {
+        const QVariantMap map = v.toMap();
+        WordData wd;
+        wd.text = map.value(QStringLiteral("text")).toString();
+        wd.start = map.value(QStringLiteral("time")).toDouble();
+        wd.end = map.value(QStringLiteral("end"), wd.start + 0.5).toDouble();
+        if (wd.end <= wd.start)
+            wd.end = wd.start + 0.001;
+        wd.trimmedLen = nonSpaceCodePoints(wd.text);
+        wd.rtl = containsRtl(wd.text);
+        m_parsedPronWords.append(wd);
+    }
+    markLayoutDirty();
+}
+
+void LyricLineItem::setPronunciationProgress(qreal p)
+{
+    const qreal clamped = std::clamp<qreal>(p, 0.0, 1.0);
+    if (qFuzzyCompare(m_pronunciationProgress, clamped))
+        return;
+    m_pronunciationProgress = clamped;
+    emit pronunciationProgressChanged();
+    if (m_hasWordPronunciation) {
+        const qreal nextH = m_collapsedHeight + (m_expandedHeight - m_collapsedHeight) * m_pronunciationProgress;
+        if (!qFuzzyCompare(m_contentHeight, nextH)) {
+            m_contentHeight = nextH;
+            emit contentHeightChanged();
+        }
+        m_geomDirty = true;
+        update();
+    }
+}
+
+void LyricLineItem::setPronunciationAlpha(qreal a)
+{
+    const qreal clamped = std::clamp<qreal>(a, 0.0, 1.0);
+    if (qFuzzyCompare(m_pronunciationAlpha, clamped))
+        return;
+    m_pronunciationAlpha = clamped;
+    emit pronunciationAlphaChanged();
+    if (m_hasWordPronunciation) {
+        m_geomDirty = true;
+        update();
+    }
+}
+
+void LyricLineItem::setSwapPronunciation(bool s)
+{
+    if (m_swapPronunciation == s)
+        return;
+    m_swapPronunciation = s;
+    markLayoutDirty();
+}
+
+void LyricLineItem::setAnimateMotion(bool a)
+{
+    if (m_animateMotion == a)
+        return;
+    m_animateMotion = a;
+    emit animateMotionChanged();
+    m_geomDirty = true;
+    update();
+}
+
+void LyricLineItem::setAnimatePronunciation(bool a)
+{
+    if (m_animatePronunciation == a)
+        return;
+    m_animatePronunciation = a;
+    emit animatePronunciationChanged();
+    m_geomDirty = true;
+    update();
+}
+
 void LyricLineItem::setDpr(qreal d)
 {
+#ifdef Q_OS_WIN
+    // Supersample the glyph atlas on standard-DPI Windows displays.
+    d = std::max<qreal>(d, 2.0);
+#endif
     const qreal clamped = std::clamp<qreal>(d, 1.0, 3.0);
     if (qFuzzyCompare(m_dpr, clamped))
         return;
@@ -507,11 +661,11 @@ void LyricLineItem::markLayoutDirty()
     }
 }
 
-void LyricLineItem::buildSegmentsForRun(VisualRun &run, const QVector<int> &wordLengths)
+void LyricLineItem::buildSegmentsForRun(VisualRun &run, const QVector<WordData> &activeWords, const QVector<int> &wordLengths)
 {
     run.segments.clear();
     run.fillEnd = 0.0;
-    if (run.wordIndices.isEmpty() || m_parsedWords.isEmpty())
+    if (run.wordIndices.isEmpty() || activeWords.isEmpty())
         return;
 
     struct Checkpoint {
@@ -524,7 +678,9 @@ void LyricLineItem::buildSegmentsForRun(VisualRun &run, const QVector<int> &word
     QVector<Checkpoint> checkpoints;
     for (int i = 0; i < run.wordIndices.size(); ++i) {
         const int wi = run.wordIndices[i];
-        const WordData &w = m_parsedWords[wi];
+        if (wi < 0 || wi >= activeWords.size())
+            continue;
+        const WordData &w = activeWords[wi];
         const double endpoint = run.wordOffsets[i] + run.wordWidths[i];
         const int wl = (wi < wordLengths.size()) ? wordLengths[wi] : w.trimmedLen;
         if (!checkpoints.isEmpty()
@@ -610,33 +766,60 @@ void LyricLineItem::ensureLayout()
         for (const auto &w : m_parsedWords)
             fullText += w.text;
     }
-    m_rtl = detectRtlDirection(fullText);
+    m_rtl = m_hasExplicitRtl ? m_explicitRtl : detectRtlDirection(fullText);
     m_arabic = containsArabic(fullText);
 
-    QFont font(m_arabic ? m_arabicFontFamily : m_fontFamily);
+    const auto resolvedWeight = [&](bool bg) -> QFont::Weight {
+        if (bg)
+            return QFont::DemiBold;
+        if (m_fontWeight <= 450) return QFont::Normal;
+        if (m_fontWeight <= 550) return QFont::Medium;
+        if (m_fontWeight <= 750) return QFont::Bold;
+        return QFont::ExtraBold;
+    };
+
+    QFont font;
+    if (m_arabic)
+        font.setFamilies({m_arabicFontFamily, m_fontFamily});
+    else
+        font.setFamily(m_fontFamily);
     font.setPixelSize(std::max(10, static_cast<int>(std::round(m_fontSize))));
-    font.setWeight(m_backgroundLine ? QFont::DemiBold : QFont::Bold);
+    font.setWeight(resolvedWeight(m_backgroundLine));
     font.setHintingPreference(QFont::PreferNoHinting);
 
     const QFontMetricsF fm(font);
     const double rowHeight = m_fontSize * m_lineHeightFactor;
     m_baselineInRow = (rowHeight - (fm.ascent() + fm.descent())) * 0.5 + fm.ascent();
-    m_fadeWidth = rowHeight * kWordFadeWidth;
+    m_fadeWidth = m_fillFeather > 0.0 ? m_fillFeather : m_fontSize * kWordFadeEm;
+
+    auto applyCase = [&](const QString &s) -> QString {
+        if (m_textCase == QLatin1String("uppercase"))
+            return s.toUpper();
+        if (m_textCase == QLatin1String("lowercase"))
+            return s.toLower();
+        return s;
+    };
 
     // Build effective word list (timed words, or plain fallback tokens)
     QVector<WordData> words = m_parsedWords;
     const bool timed = !words.isEmpty();
-    if (!timed && !fullText.isEmpty()) {
+    if (timed && m_textCase != QLatin1String("original")) {
+        for (auto &wd : words) {
+            wd.text = applyCase(wd.text);
+            wd.trimmedLen = nonSpaceCodePoints(wd.text);
+        }
+    } else if (!timed && !fullText.isEmpty()) {
+        const QString cased = applyCase(fullText);
         // Split into whitespace-preserving tokens for clean wrapping
         int pos = 0;
-        while (pos < fullText.size()) {
+        while (pos < cased.size()) {
             int next = pos;
-            while (next < fullText.size() && !fullText[next].isSpace())
+            while (next < cased.size() && !cased[next].isSpace())
                 ++next;
-            while (next < fullText.size() && fullText[next].isSpace())
+            while (next < cased.size() && cased[next].isSpace())
                 ++next;
             WordData wd;
-            wd.text = fullText.mid(pos, next - pos);
+            wd.text = cased.mid(pos, next - pos);
             wd.trimmedLen = nonSpaceCodePoints(wd.text);
             wd.rtl = containsRtl(wd.text);
             words.append(wd);
@@ -664,14 +847,23 @@ void LyricLineItem::ensureLayout()
         }
     }
 
+    const bool prevWordPron = m_hasWordPronunciation;
+    m_hasWordPronunciation = false;
+    m_pronFontSize = 0.0;
+    m_pronBaselineInRow = 0.0;
+
     if (words.isEmpty()) {
+        m_collapsedHeight = rowHeight;
+        m_expandedHeight = rowHeight;
         m_contentHeight = rowHeight;
         m_atlasImage = QImage();
+        if (prevWordPron != m_hasWordPronunciation)
+            emit wordPronunciationActiveChanged();
         emit contentHeightChanged();
         return;
     }
 
-    // 1. Group words into chunks (exact port of chunkLyricWords, lines 1075-1106)
+    // 1. Group words into chunks
     QVector<QVector<int>> chunks;
     QVector<int> group;
     auto flushGroup = [&]() {
@@ -697,6 +889,174 @@ void LyricLineItem::ensureLayout()
     }
     flushGroup();
 
+    // Align TTML per-word pronunciation directly under each word chunk for
+    // non-Arabic / non-RTL word-timed lines (per-word ruby layout).
+    // Arabic and RTL lines keep line-level pronunciation instead.
+    QVector<QString> chunkProns;
+    QFont pronFont;
+    double pronRowHeight = 0.0;
+    double pronMarginTop = 0.0;
+    double pronRowBottom = 0.0;
+    double pronChunkGap = 0.0;
+    bool canWordPron = timed && !m_backgroundLine && !m_arabic && !m_rtl && !m_parsedPronWords.isEmpty();
+    if (canWordPron) {
+        for (const auto &pw : m_parsedPronWords) {
+            if (containsArabic(pw.text) || containsRtl(pw.text)) {
+                canWordPron = false;
+                break;
+            }
+        }
+    }
+    if (canWordPron && !chunks.isEmpty()) {
+        // Compute non-blank chunk windows for alignment
+        QVector<int> activeChunkIds;
+        QVector<double> activeStarts;
+        QVector<double> activeEnds;
+        for (int ci = 0; ci < chunks.size(); ++ci) {
+            QString merged;
+            double cs = 1e18;
+            double ce = -1e18;
+            for (int wi : chunks[ci]) {
+                merged += words[wi].text;
+                cs = std::min(cs, words[wi].start);
+                ce = std::max(ce, words[wi].end);
+            }
+            if (!merged.trimmed().isEmpty()) {
+                activeChunkIds.append(ci);
+                activeStarts.append(cs);
+                activeEnds.append(ce);
+            }
+        }
+        chunkProns.resize(chunks.size());
+        if (!activeChunkIds.isEmpty()) {
+            if (m_parsedPronWords.size() == activeChunkIds.size()) {
+                for (int k = 0; k < activeChunkIds.size(); ++k)
+                    chunkProns[activeChunkIds[k]] = m_parsedPronWords[k].text.trimmed();
+            } else {
+                bool hasEmbeddedSpaces = false;
+                for (const auto &pw : m_parsedPronWords) {
+                    if (pw.text.contains(QLatin1Char(' '))) {
+                        hasEmbeddedSpaces = true;
+                        break;
+                    }
+                }
+                struct BucketItem {
+                    QString text;
+                    bool trailingSpace;
+                };
+                QVector<QVector<BucketItem>> buckets(activeChunkIds.size());
+                int lastBucket = 0;
+                for (int idx = 0; idx < m_parsedPronWords.size(); ++idx) {
+                    const auto &pw = m_parsedPronWords[idx];
+                    const QString trimmed = pw.text.trimmed();
+                    if (trimmed.isEmpty())
+                        continue;
+                    const bool trailSpace = hasEmbeddedSpaces
+                        ? ((!pw.text.isEmpty() && pw.text.back().isSpace())
+                           || (idx + 1 < m_parsedPronWords.size()
+                               && !m_parsedPronWords[idx + 1].text.isEmpty()
+                               && m_parsedPronWords[idx + 1].text.front().isSpace()))
+                        : (idx < m_parsedPronWords.size() - 1);
+                    const double mid = (pw.start + pw.end) * 0.5;
+                    int target = lastBucket;
+                    double bestDist = 1e18;
+                    for (int k = 0; k < activeChunkIds.size(); ++k) {
+                        const double dist = mid < activeStarts[k]
+                            ? (activeStarts[k] - mid)
+                            : (mid > activeEnds[k] ? (mid - activeEnds[k]) : 0.0);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            target = k;
+                        }
+                    }
+                    lastBucket = target;
+                    buckets[target].append({trimmed, trailSpace});
+                }
+                for (int k = 0; k < activeChunkIds.size(); ++k) {
+                    QString joined;
+                    for (int bi = 0; bi < buckets[k].size(); ++bi) {
+                        if (bi > 0 && buckets[k][bi - 1].trailingSpace)
+                            joined += QLatin1Char(' ');
+                        joined += buckets[k][bi].text;
+                    }
+                    chunkProns[activeChunkIds[k]] = joined.trimmed();
+                }
+            }
+            // Suppress pronunciation under English/Latin words or identical text.
+            for (int ci = 0; ci < chunks.size(); ++ci) {
+                if (chunkProns[ci].isEmpty())
+                    continue;
+                QString origChunk;
+                for (int wi : chunks[ci])
+                    origChunk += words[wi].text;
+                if (!chunkHasNonLatinLetters(origChunk)
+                    || normalizeWordCompare(chunkProns[ci]) == normalizeWordCompare(origChunk)) {
+                    chunkProns[ci].clear();
+                }
+            }
+            for (const QString &cp : chunkProns) {
+                if (!cp.isEmpty()) {
+                    m_hasWordPronunciation = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (m_hasWordPronunciation) {
+        m_pronFontSize = std::max(10.0, m_fontSize * (m_swapPronunciation ? 0.52 : 0.48));
+        pronFont.setFamily(m_fontFamily);
+        pronFont.setPixelSize(static_cast<int>(std::round(m_pronFontSize)));
+        pronFont.setWeight(resolvedWeight(false));
+        pronFont.setHintingPreference(QFont::PreferNoHinting);
+        const QFontMetricsF pronFm(pronFont);
+        pronRowHeight = m_pronFontSize * 1.22;
+        m_pronBaselineInRow = (pronRowHeight - (pronFm.ascent() + pronFm.descent())) * 0.5 + pronFm.ascent();
+        pronMarginTop = m_fontSize * 0.14;
+        pronRowBottom = m_fontSize * 0.18;
+        pronChunkGap = m_fontSize * 0.34;
+    }
+
+    // When swapPronunciation is active with per-word pronunciation, render the
+    // pronunciation in the primary 1.0em slot and the original word underneath.
+    if (m_hasWordPronunciation && m_swapPronunciation) {
+        QVector<WordData> swappedWords;
+        QVector<QVector<int>> swappedChunks;
+        QVector<QString> swappedSubProns;
+        swappedWords.reserve(chunks.size());
+        swappedChunks.reserve(chunks.size());
+        swappedSubProns.reserve(chunks.size());
+        for (int ci = 0; ci < chunks.size(); ++ci) {
+            QString origMerged;
+            double cs = 1e18;
+            double ce = -1e18;
+            for (int wi : chunks[ci]) {
+                origMerged += words[wi].text;
+                cs = std::min(cs, words[wi].start);
+                ce = std::max(ce, words[wi].end);
+            }
+            const QString origTrimmed = origMerged.trimmed();
+            const QString topText = !chunkProns[ci].isEmpty() ? chunkProns[ci] : origTrimmed;
+            if (topText.isEmpty())
+                continue;
+            WordData wd;
+            wd.text = topText + (ci + 1 < chunks.size() ? QStringLiteral(" ") : QString());
+            wd.start = cs;
+            wd.end = ce;
+            wd.trimmedLen = nonSpaceCodePoints(wd.text);
+            wd.rtl = false;
+            const int newIdx = swappedWords.size();
+            swappedWords.append(wd);
+            swappedChunks.append(QVector<int>{newIdx});
+            swappedSubProns.append(!chunkProns[ci].isEmpty() ? origTrimmed : QString());
+        }
+        if (!swappedWords.isEmpty()) {
+            words = std::move(swappedWords);
+            chunks = std::move(swappedChunks);
+            chunkProns = std::move(swappedSubProns);
+        }
+    }
+
     // Precompute containing word lengths for feather-band lead factors
     QVector<int> wordLengths(words.size(), 0);
     for (const auto &chunk : chunks) {
@@ -707,12 +1067,27 @@ void LyricLineItem::ensureLayout()
             wordLengths[wi] = totalChars;
     }
 
+    struct ChunkLayoutInfo {
+        int pieceStart = 0;
+        int pieceEnd = 0;
+        double baseLeft = 0.0;
+        double baseRowY = 0.0;
+        double mainVisW = 0.0;
+        double start = 0.0;
+        double end = 0.0;
+        QString pronText;
+    };
+    QVector<ChunkLayoutInfo> chunkInfos;
+    if (m_hasWordPronunciation)
+        chunkInfos.reserve(chunks.size());
+
     // 2. Wrap chunks into visual rows and create GlyphPieces
     double cursorX = 0.0;
     int runIdx = 0;
     m_runs.append(VisualRun{});
 
-    for (const auto &chunk : chunks) {
+    for (int ci = 0; ci < chunks.size(); ++ci) {
+        const auto &chunk = chunks[ci];
         // Measure whole chunk width (for unbreakable wrap check)
         double chunkWidth = 0.0;
         QString mergedText;
@@ -740,6 +1115,10 @@ void LyricLineItem::ensureLayout()
             m_runs.append(VisualRun{});
             cursorX = 0.0;
         }
+
+        const int pieceStartIdx = m_pieces.size();
+        const double chunkCursorStart = cursorX;
+        const double chunkRowY = runIdx * rowHeight;
 
         const bool cjk = containsCjk(mergedText);
         const bool rtlChunk = containsRtl(mergedText);
@@ -852,16 +1231,25 @@ void LyricLineItem::ensureLayout()
                 }
                 charOffset += localCharIdx;
             } else if (!drawText.trimmed().isEmpty()) {
+                int leadSpaces = 0;
+                while (leadSpaces < drawText.size() && drawText.at(leadSpaces).isSpace())
+                    ++leadSpaces;
+                const double leadAdv = leadSpaces > 0
+                    ? fm.horizontalAdvance(drawText.left(leadSpaces))
+                    : 0.0;
+                const QString trimmedDraw = drawText.trimmed();
+                const double visWidth = fm.horizontalAdvance(trimmedDraw);
+
                 GlyphPiece p;
-                p.text = drawText;
+                p.text = trimmedDraw;
                 p.wordIndex = wi;
                 p.runIndex = runIdx;
-                p.x = cursorX;
+                p.x = cursorX + leadAdv;
                 p.y = rowY;
-                p.width = wordAdv;
+                p.width = visWidth;
                 p.height = rowHeight;
-                p.runOffset = cursorX;
-                p.rtl = w.rtl;
+                p.runOffset = cursorX + leadAdv;
+                p.rtl = w.rtl || (m_rtl && !containsStrongLtr(trimmedDraw));
                 p.hasCharMotion = false;
                 p.wordStart = w.start;
                 m_pieces.append(p);
@@ -869,29 +1257,185 @@ void LyricLineItem::ensureLayout()
             }
             cursorX += wordAdv;
         }
+
+        if (m_hasWordPronunciation) {
+            ChunkLayoutInfo info;
+            info.pieceStart = pieceStartIdx;
+            info.pieceEnd = m_pieces.size();
+            info.baseLeft = (info.pieceStart < info.pieceEnd) ? m_pieces[info.pieceStart].x : chunkCursorStart;
+            info.baseRowY = chunkRowY;
+            double maxRight = info.baseLeft;
+            for (int pi = info.pieceStart; pi < info.pieceEnd; ++pi)
+                maxRight = std::max(maxRight, m_pieces[pi].x + m_pieces[pi].width);
+            info.mainVisW = std::max(0.0, maxRight - info.baseLeft);
+            info.start = chunkStart;
+            info.end = chunkEnd;
+            info.pronText = (ci < chunkProns.size()) ? chunkProns[ci] : QString();
+            chunkInfos.append(info);
+        }
     }
     m_runs[runIdx].totalWidth = cursorX;
 
-    // Right-align rows for duets or RTL lines
-    const bool alignRight = m_rightAligned || m_rtl;
-    if (alignRight) {
-        for (int r = 0; r < m_runs.size(); ++r) {
-            // Compute visual trailing trim so right edge sits flush
-            const double shift = std::max(0.0, m_lineWidth - m_runs[r].totalWidth);
-            for (auto &p : m_pieces) {
-                if (p.runIndex == r)
-                    p.x += shift;
+    // Position rows for RTL direction (right-to-left word flow with LTR sub-runs
+    // preserved in left-to-right order, matching CSS dir="rtl") and align each row
+    // solely by m_rightAligned (RTL primary = right, RTL duet = left, LTR duet = right).
+    const bool alignRight = m_rightAligned;
+    for (int r = 0; r < m_runs.size(); ++r) {
+        QVector<int> rowIdx;
+        double rowVisualWidth = 0.0;
+        for (int i = 0; i < m_pieces.size(); ++i) {
+            if (m_pieces[i].runIndex == r) {
+                rowIdx.append(i);
+                rowVisualWidth = std::max(rowVisualWidth, m_pieces[i].runOffset + m_pieces[i].width);
             }
         }
+        if (rowIdx.isEmpty())
+            continue;
+
+        if (m_rtl) {
+            int pos = 0;
+            while (pos < rowIdx.size()) {
+                const int pi = rowIdx[pos];
+                if (!m_pieces[pi].rtl) {
+                    int end = pos;
+                    while (end + 1 < rowIdx.size() && !m_pieces[rowIdx[end + 1]].rtl)
+                        ++end;
+                    const double subStart = m_pieces[rowIdx[pos]].runOffset;
+                    const double subEnd = m_pieces[rowIdx[end]].runOffset + m_pieces[rowIdx[end]].width;
+                    const double subLeft = rowVisualWidth - subEnd;
+                    for (int k = pos; k <= end; ++k) {
+                        GlyphPiece &kp = m_pieces[rowIdx[k]];
+                        kp.x = subLeft + (kp.runOffset - subStart);
+                    }
+                    pos = end + 1;
+                } else {
+                    GlyphPiece &p = m_pieces[pi];
+                    p.x = rowVisualWidth - p.runOffset - p.width;
+                    ++pos;
+                }
+            }
+        }
+
+        if (alignRight) {
+            const double shift = std::max(0.0, m_lineWidth - rowVisualWidth);
+            for (int pi : rowIdx)
+                m_pieces[pi].x += shift;
+        }
+    }
+
+    // Compute tight painted text width across all lead rows for exact flying share pill geometry.
+    double minPieceX = m_lineWidth;
+    double maxPieceX = 0.0;
+    for (const auto &p : m_pieces) {
+        if (p.width <= 0.0) continue;
+        minPieceX = std::min(minPieceX, p.x);
+        maxPieceX = std::max(maxPieceX, p.x + p.width);
+    }
+    m_contentWidth = (maxPieceX > minPieceX)
+        ? std::clamp(maxPieceX - minPieceX, 0.0, m_lineWidth)
+        : m_lineWidth;
+
+    // Default expanded positions to collapsed positions
+    for (auto &p : m_pieces) {
+        p.expandedX = p.x;
+        p.expandedY = p.y;
+    }
+
+    m_collapsedHeight = std::max<double>(rowHeight, m_runs.size() * rowHeight);
+    m_expandedHeight = m_collapsedHeight;
+
+    // Lay out expanded per-word ruby positions and append pronunciation pieces
+    if (m_hasWordPronunciation && !chunkInfos.isEmpty()) {
+        const QFontMetricsF pronFm(pronFont);
+        const double expandedRowStep = rowHeight + pronMarginTop + pronRowHeight + pronRowBottom;
+
+        QVector<double> expX(chunkInfos.size(), 0.0);
+        QVector<int> expRow(chunkInfos.size(), 0);
+        QVector<double> slotW(chunkInfos.size(), 0.0);
+        QVector<double> pronW(chunkInfos.size(), 0.0);
+        QVector<double> expRowWidths;
+
+        double ex = 0.0;
+        int er = 0;
+        for (int ci = 0; ci < chunkInfos.size(); ++ci) {
+            const auto &info = chunkInfos[ci];
+            const bool hasAny = (info.pieceEnd > info.pieceStart) || !info.pronText.isEmpty();
+            if (!hasAny)
+                continue;
+            const double pw = info.pronText.isEmpty() ? 0.0 : pronFm.horizontalAdvance(info.pronText);
+            const double sw = std::max(info.mainVisW, pw);
+            if (ex > 0.0 && ex + sw > m_lineWidth) {
+                expRowWidths.append(ex - pronChunkGap);
+                ++er;
+                ex = 0.0;
+            }
+            expX[ci] = ex;
+            expRow[ci] = er;
+            slotW[ci] = sw;
+            pronW[ci] = pw;
+            ex += sw + pronChunkGap;
+        }
+        if (ex > 0.0)
+            expRowWidths.append(ex - pronChunkGap);
+        else if (expRowWidths.isEmpty())
+            expRowWidths.append(0.0);
+
+        if (alignRight) {
+            for (int ci = 0; ci < chunkInfos.size(); ++ci) {
+                const int r = expRow[ci];
+                if (r < expRowWidths.size())
+                    expX[ci] += std::max(0.0, m_lineWidth - expRowWidths[r]);
+            }
+        }
+
+        for (int ci = 0; ci < chunkInfos.size(); ++ci) {
+            const auto &info = chunkInfos[ci];
+            if (info.pieceStart >= info.pieceEnd && info.pronText.isEmpty())
+                continue;
+            const double alignedBaseLeft = (info.pieceStart < info.pieceEnd)
+                ? m_pieces[info.pieceStart].x
+                : info.baseLeft;
+            const double targetY = expRow[ci] * expandedRowStep;
+            for (int pi = info.pieceStart; pi < info.pieceEnd; ++pi) {
+                const double relX = m_pieces[pi].x - alignedBaseLeft;
+                m_pieces[pi].expandedX = expX[ci] + relX;
+                m_pieces[pi].expandedY = targetY;
+            }
+            if (!info.pronText.isEmpty()) {
+                GlyphPiece rp;
+                rp.text = info.pronText;
+                rp.wordIndex = -1;
+                rp.runIndex = 0;
+                rp.x = alignedBaseLeft;
+                rp.y = info.baseRowY + rowHeight;
+                rp.expandedX = expX[ci];
+                rp.expandedY = targetY + rowHeight + pronMarginTop;
+                rp.width = pronW[ci];
+                rp.height = pronRowHeight;
+                rp.runOffset = 0.0;
+                rp.rtl = false;
+                rp.isPronunciation = true;
+                rp.pronStart = info.start;
+                rp.pronEnd = std::max(info.end, info.start + 0.001);
+                m_pieces.append(rp);
+            }
+        }
+
+        m_expandedHeight = std::max<double>(
+            rowHeight, expRowWidths.size() * expandedRowStep - pronRowBottom);
     }
 
     // Build exact Apple Music karaoke segments for each visual row
     if (timed) {
         for (auto &run : m_runs)
-            buildSegmentsForRun(run, wordLengths);
+            buildSegmentsForRun(run, words, wordLengths);
     }
 
-    const qreal newContentH = std::max<qreal>(rowHeight, m_runs.size() * rowHeight);
+    const qreal newContentH = m_hasWordPronunciation
+        ? (m_collapsedHeight + (m_expandedHeight - m_collapsedHeight) * m_pronunciationProgress)
+        : m_collapsedHeight;
+    if (prevWordPron != m_hasWordPronunciation)
+        emit wordPronunciationActiveChanged();
     if (!qFuzzyCompare(m_contentHeight, newContentH)) {
         m_contentHeight = newContentH;
         emit contentHeightChanged();
@@ -917,12 +1461,35 @@ void LyricLineItem::ensureAtlas()
         return;
     }
 
-    QFont font(m_arabic ? m_arabicFontFamily : m_fontFamily);
+    const auto resolvedWeight = [&](bool bg) -> QFont::Weight {
+        if (bg)
+            return QFont::DemiBold;
+        if (m_fontWeight <= 450) return QFont::Normal;
+        if (m_fontWeight <= 550) return QFont::Medium;
+        if (m_fontWeight <= 750) return QFont::Bold;
+        return QFont::ExtraBold;
+    };
+
+    QFont font;
+    if (m_arabic)
+        font.setFamilies({m_arabicFontFamily, m_fontFamily});
+    else
+        font.setFamily(m_fontFamily);
     font.setPixelSize(std::max(10, static_cast<int>(std::round(m_fontSize))));
-    font.setWeight(m_backgroundLine ? QFont::DemiBold : QFont::Bold);
+    font.setWeight(resolvedWeight(m_backgroundLine));
     font.setHintingPreference(QFont::PreferNoHinting);
     const QFontMetricsF fm(font);
     const double baselineInRow = m_baselineInRow;
+
+    QFont pronFont;
+    if (m_hasWordPronunciation) {
+        pronFont.setFamily(m_fontFamily);
+        pronFont.setPixelSize(std::max(10, static_cast<int>(std::round(m_pronFontSize))));
+        pronFont.setWeight(resolvedWeight(false));
+        pronFont.setHintingPreference(QFont::PreferNoHinting);
+    }
+    const QFontMetricsF pronFm(m_hasWordPronunciation ? pronFont : font);
+    const double pronBaseline = m_pronBaselineInRow;
 
     // Shelf-pack all pieces (plus pre-blurred glow sprites) into one Retina atlas
     const double dpr = m_dpr;
@@ -958,11 +1525,13 @@ void LyricLineItem::ensureAtlas()
 
     for (int i = 0; i < m_pieces.size(); ++i) {
         const GlyphPiece &p = m_pieces[i];
-        const QRectF br = fm.tightBoundingRect(p.text);
+        const QFontMetricsF &pieceFm = p.isPronunciation ? pronFm : fm;
+        const double pieceBase = p.isPronunciation ? pronBaseline : baselineInRow;
+        const QRectF br = pieceFm.tightBoundingRect(p.text);
         const double minX = std::min(0.0, br.left()) - 2.0;
         const double maxX = std::max(p.width, br.right()) + 2.0;
-        const double minY = std::min(0.0, baselineInRow + br.top()) - 2.0;
-        const double maxY = std::max(p.height, baselineInRow + br.bottom()) + 2.0;
+        const double minY = std::min(0.0, pieceBase + br.top()) - 2.0;
+        const double maxY = std::max(p.height, pieceBase + br.bottom()) + 2.0;
         const QRectF tightCss(minX, minY, std::max(1.0, maxX - minX), std::max(1.0, maxY - minY));
 
         const int wPx = static_cast<int>(std::ceil(tightCss.width() * dpr)) + glyphPadPx * 2;
@@ -994,11 +1563,14 @@ void LyricLineItem::ensureAtlas()
 
     for (const PackSlot &slot : slotsList) {
         GlyphPiece &p = m_pieces[slot.pieceIndex];
+        const QFont &pieceFont = p.isPronunciation ? pronFont : font;
+        const double pieceBase = p.isPronunciation ? pronBaseline : baselineInRow;
         if (!slot.isGlow) {
             painter.save();
+            painter.setFont(pieceFont);
             painter.translate(slot.ax + glyphPadPx, slot.ay + glyphPadPx);
             painter.scale(dpr, dpr);
-            painter.drawText(QPointF(-slot.tightCss.left(), baselineInRow - slot.tightCss.top()), p.text);
+            painter.drawText(QPointF(-slot.tightCss.left(), pieceBase - slot.tightCss.top()), p.text);
             painter.restore();
 
             const double padCss = glyphPadPx / dpr;
@@ -1104,6 +1676,37 @@ double LyricLineItem::updatePlayback(double position,
     const double settleDecay = clampedDt > 0.0 ? std::exp(-clampedDt / 0.28) : 1.0;
 
     for (auto &p : m_pieces) {
+        if (p.isPronunciation) {
+            const double dur = std::max(0.001, p.pronEnd - p.pronStart);
+            const double prog = std::clamp((effPos - p.pronStart) / dur, 0.0, 1.0);
+            const double fill = -m_fadeWidth + prog * (p.width + m_fadeWidth);
+            double dy = 0.0;
+            if (m_animatePronunciation) {
+                if (active) {
+                    const double elapsedMs = (effPos - p.pronStart) * 1000.0;
+                    dy = elapsedMs <= 0.0 ? 0.0 : wordRiseOffset(elapsedMs);
+                } else {
+                    dy = p.dy * settleDecay;
+                    if (std::abs(dy) < 0.015)
+                        dy = 0.0;
+                    if (dy != 0.0)
+                        m_hasSettlingMotion = true;
+                }
+            }
+            if (std::abs(p.fillStart - fill) > 0.02
+                || p.dx != 0.0
+                || std::abs(p.dy - dy) > 0.01
+                || p.scale != 1.0
+                || p.glowOpacity != 0.0) {
+                p.fillStart = fill;
+                p.dx = 0.0;
+                p.dy = dy;
+                p.scale = 1.0;
+                p.glowOpacity = 0.0;
+                changed = true;
+            }
+            continue;
+        }
         const double rawFill = frontiers[p.runIndex] - p.runOffset - m_fadeWidth;
         const double fill = std::clamp(rawFill, -m_fadeWidth, p.width);
 
@@ -1112,7 +1715,12 @@ double LyricLineItem::updatePlayback(double position,
         double scale = p.scale;
         double glowOp = p.glowOpacity;
 
-        if (active) {
+        if (!m_animateMotion) {
+            dx = 0.0;
+            dy = 0.0;
+            scale = 1.0;
+            glowOp = 0.0;
+        } else if (active) {
             dx = 0.0;
             dy = 0.0;
             scale = 1.0;
@@ -1180,6 +1788,12 @@ double LyricLineItem::updatePlayback(double position,
     return maxFillEnd;
 }
 
+void LyricLineItem::releaseResources()
+{
+    m_atlasTextureDirty = true;
+    m_geomDirty = true;
+}
+
 QSGNode *LyricLineItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
 {
     if (m_atlasImage.isNull() || m_pieces.isEmpty()) {
@@ -1226,10 +1840,21 @@ QSGNode *LyricLineItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
     }
 
     if (m_geomDirty) {
-        int quadCount = m_pieces.size();
+        const double pronProg = m_hasWordPronunciation ? m_pronunciationProgress : 0.0;
+        const float pronAlpha = static_cast<float>(
+            m_hasWordPronunciation ? (m_pronunciationAlpha * (m_swapPronunciation ? 0.72 : 1.0)) : 0.0);
+        const bool drawPron = pronAlpha > 0.001f;
+
+        int quadCount = 0;
         for (const auto &p : m_pieces) {
-            if (p.hasGlow && p.glowOpacity > 0.002)
+            if (p.isPronunciation) {
+                if (drawPron)
+                    ++quadCount;
+            } else {
                 ++quadCount;
+                if (p.hasGlow && p.glowOpacity > 0.002)
+                    ++quadCount;
+            }
         }
 
         QSGGeometry *geom = node->geometry();
@@ -1245,8 +1870,12 @@ QSGNode *LyricLineItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
             const double ox = p.width * 0.5;
             const double oy = p.height * 0.8;
             const double s = p.scale;
-            const double baseX = (p.x + p.dx) * resizeScale;
-            const double baseY = (p.y + p.dy) * resizeScale;
+            const double px = p.x + (p.expandedX - p.x) * pronProg;
+            double py = p.y + (p.expandedY - p.y) * pronProg;
+            if (p.isPronunciation)
+                py -= m_fontSize * 0.45 * (1.0 - pronProg);
+            const double baseX = (px + p.dx) * resizeScale;
+            const double baseY = (py + p.dy) * resizeScale;
 
             const float x0 = static_cast<float>(m_padding + baseX + (ox + (localRect.left() - ox) * s) * resizeScale);
             const float y0 = static_cast<float>(m_padding + baseY + (oy + (localRect.top() - oy) * s) * resizeScale);
@@ -1283,12 +1912,18 @@ QSGNode *LyricLineItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
 
         // Pass 1: glow quads behind glyphs
         for (const auto &p : m_pieces) {
-            if (p.hasGlow && p.glowOpacity > 0.002)
+            if (!p.isPronunciation && p.hasGlow && p.glowOpacity > 0.002)
                 emitQuad(p, p.glowDrawRect, p.glowUvRect, true, static_cast<float>(p.glowOpacity));
         }
-        // Pass 2: word/glyph quads with karaoke sweep
-        for (const auto &p : m_pieces)
-            emitQuad(p, p.drawRect, p.uvRect, false, 1.0f);
+        // Pass 2: word/glyph quads with karaoke sweep + per-word pronunciation ruby quads
+        for (const auto &p : m_pieces) {
+            if (p.isPronunciation) {
+                if (drawPron)
+                    emitQuad(p, p.drawRect, p.uvRect, false, pronAlpha);
+            } else {
+                emitQuad(p, p.drawRect, p.uvRect, false, 1.0f);
+            }
+        }
 
         m_geomDirty = false;
         node->markDirty(QSGNode::DirtyGeometry);
