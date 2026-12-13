@@ -605,6 +605,56 @@ pub(super) fn spawn_library_sync(force_full: bool) {
     });
 }
 
+/// Refreshes Recently Added once Apple's list reflects an add, then syncs the
+/// other collections. The list lags the add by a few seconds, and a full sync
+/// can spend minutes on songs before it publishes, so the page is refreshed
+/// here instead of waiting on it.
+pub(super) fn spawn_library_sync_after_add() {
+    let epoch = LIBRARY_SYNC_EPOCH.load(std::sync::atomic::Ordering::Acquire);
+    shared_runtime().spawn(async move {
+        let (_, lang) = current_locale();
+        let client = shared_client();
+        let store = shared_library_store();
+        let before = store.recent_top_ids();
+        for delay_secs in [1, 2, 3, 5, 8, 13] {
+            tokio::time::sleep(std::time::Duration::from_secs(delay_secs)).await;
+            match endpoints::fetch_library_recently_added_top_ids(
+                client,
+                &lang,
+                RECENTLY_ADDED_PROBE_LIMIT,
+            )
+            .await
+            {
+                Ok(ids) if ids != before => {
+                    match endpoints::fetch_library_recently_added(client, &lang).await {
+                        Ok(page) if library_sync_is_current(epoch) => {
+                            store.save_recently_added(
+                                page.shelves.into_iter().flat_map(|s| s.items).collect(),
+                            );
+                            publish_library_refresh(None);
+                        }
+                        Ok(_) => return,
+                        Err(err) => log_error(
+                            "library-sync",
+                            &format!("recently-added refresh failed: {err}"),
+                        ),
+                    }
+                    break;
+                }
+                Ok(_) => {}
+                Err(err) => {
+                    log_error(
+                        "library-sync",
+                        &format!("recently-added probe failed: {err}"),
+                    );
+                    break;
+                }
+            }
+        }
+        spawn_library_sync(false);
+    });
+}
+
 async fn run_library_sync(epoch: u64, force_full: bool) {
     wait_for_session_boot().await;
     if !library_sync_is_current(epoch) {

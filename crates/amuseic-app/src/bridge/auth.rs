@@ -656,7 +656,7 @@ impl qobject::AuthBridge {
             match endpoints::add_to_library(&client, &lang, &kind_s, &id_s).await {
                 Ok(()) => {
                     queue_library_mutated(qt_thread, "Added to Library".into());
-                    super::state::spawn_library_sync(false);
+                    super::state::spawn_library_sync_after_add();
                 }
                 Err(e) => log_error("library", &format!("Could not add to Library: {e}")),
             }
@@ -669,8 +669,8 @@ impl qobject::AuthBridge {
         let qt_thread = self.qt_thread();
         let client = Arc::clone(shared_client());
         shared_runtime().spawn(async move {
-            let (_, lang) = current_locale();
-            match endpoints::delete_from_library(&client, &lang, &kind_s, &id_s).await {
+            let (sf, lang) = current_locale();
+            match endpoints::delete_from_library(&client, &sf, &lang, &kind_s, &id_s).await {
                 Ok(()) => {
                     super::state::shared_library_store().remove_item_locally(&id_s);
                     queue_library_mutated(qt_thread, "Removed from Library".into());

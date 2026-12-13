@@ -482,13 +482,13 @@ fn hydrate_folder_children<'a>(
             return;
         }
         for item in items.iter_mut() {
-            if item.is_folder && !item.id.is_empty() {
-                if let Ok(page) = fetch_library_playlist_folder(client, lang, &item.id).await {
-                    if let Some(shelf) = page.shelves.into_iter().next() {
-                        item.children = shelf.items;
-                        hydrate_folder_children(client, lang, &mut item.children, depth + 1).await;
-                    }
-                }
+            if item.is_folder
+                && !item.id.is_empty()
+                && let Ok(page) = fetch_library_playlist_folder(client, lang, &item.id).await
+                && let Some(shelf) = page.shelves.into_iter().next()
+            {
+                item.children = shelf.items;
+                hydrate_folder_children(client, lang, &mut item.children, depth + 1).await;
             }
         }
     })
@@ -1364,18 +1364,43 @@ pub async fn add_to_library(
     Ok(())
 }
 
+/// Deletes an item from the library. The endpoint only accepts library ids, so
+/// a catalog id is first resolved to the library id it is linked to.
 pub async fn delete_from_library(
     client: &AmpClient,
+    sf: &str,
     lang: &str,
     resource_type: &str,
     id: &str,
 ) -> Result<(), ApiError> {
     let norm_type = normalize_resource_type(resource_type, id);
+    let library_id = if norm_type.starts_with("library-") {
+        id.to_owned()
+    } else {
+        let path = format!("/v1/catalog/{sf}/{norm_type}/{id}");
+        let q = AmpQuery::new(lang)
+            .without_format_map()
+            .param("relate", "library");
+        let body = client.get_json_no_cache(&path, &q).await?;
+        parse_related_library_id(&body)
+            .ok_or_else(|| ApiError::EmptyBody(format!("{path}?relate=library")))?
+    };
     let q = AmpQuery::new(lang).without_format_map();
     client
-        .delete_json(&format!("/v1/me/library/{norm_type}/{id}"), &q)
+        .delete_json(&library_delete_path(norm_type, &library_id), &q)
         .await?;
     Ok(())
+}
+
+fn library_delete_path(norm_type: &str, library_id: &str) -> String {
+    let collection = norm_type.strip_prefix("library-").unwrap_or(norm_type);
+    format!("/v1/me/library/{collection}/{library_id}")
+}
+
+fn parse_related_library_id(body: &Value) -> Option<String> {
+    body.pointer("/data/0/relationships/library/data/0/id")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
 }
 
 pub async fn set_favorite(
@@ -1761,5 +1786,39 @@ mod probe_tests {
                 ("p.a".to_owned(), "2026-12-02T12:00:00Z".to_owned()),
             ]
         );
+    }
+}
+
+#[cfg(test)]
+mod delete_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn library_delete_path_uses_plain_collection_name() {
+        assert_eq!(
+            library_delete_path("library-albums", "l.1"),
+            "/v1/me/library/albums/l.1"
+        );
+        assert_eq!(
+            library_delete_path("library-songs", "i.1"),
+            "/v1/me/library/songs/i.1"
+        );
+    }
+
+    #[test]
+    fn parses_related_library_id() {
+        let body = json!({
+            "data": [{
+                "id": "123",
+                "type": "albums",
+                "relationships": {
+                    "library": { "data": [{ "id": "l.abc", "type": "library-albums" }] }
+                }
+            }]
+        });
+        assert_eq!(parse_related_library_id(&body), Some("l.abc".to_owned()));
+        let not_in_library = json!({ "data": [{ "id": "123", "type": "albums" }] });
+        assert_eq!(parse_related_library_id(&not_in_library), None);
     }
 }

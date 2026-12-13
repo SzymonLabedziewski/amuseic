@@ -252,6 +252,17 @@ impl LibraryStore {
             .clone()
     }
 
+    /// Top recently-added ids from the last committed probe.
+    pub fn recent_top_ids(&self) -> Vec<String> {
+        self.load_from_disk_if_needed();
+        self.inner
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .meta
+            .recent_top_ids
+            .clone()
+    }
+
     pub fn set_progress(&self, progress: LibrarySyncProgress) {
         let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
         guard.progress = progress;
