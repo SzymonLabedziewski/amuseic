@@ -688,7 +688,7 @@ pub async fn fetch_playable_audio_with_drm(
                     "",
                     key_server,
                     source.widevine_cert_url.as_deref(),
-                    source.adam_id.as_deref(),
+                    Some(fairplay_media_id(source)),
                     source.is_library,
                     bearer_token,
                     user_token,
@@ -895,7 +895,7 @@ async fn acquire_keys_with_fallback(
             active_key_uri,
             key_server,
             source.widevine_cert_url.as_deref(),
-            source.adam_id.as_deref(),
+            Some(fairplay_media_id(source)),
             source.is_library,
             bearer_token,
             user_token,
@@ -907,7 +907,7 @@ async fn acquire_keys_with_fallback(
             if let Some(cat_id) = source
                 .catalog_id
                 .as_deref()
-                .filter(|c| !c.is_empty() && source.adam_id.as_deref() != Some(*c))
+                .filter(|c| !c.is_empty() && *c != fairplay_media_id(source))
                 && let Ok(k) = cdm
                     .acquire_content_keys(
                         client,
@@ -967,8 +967,10 @@ fn target_kids_from_defaults(defaults: Option<&cenc::TrackEncryptionDefaults>) -
 
 const MAX_PREFETCH_MANIFEST_BYTES: usize = 4 * 1024 * 1024;
 
-/// The media id the FairPlay providers validate against: prefer a numeric Adam ID,
-/// then a numeric catalog ID, then whatever raw id the source carries.
+/// The media id FairPlay and Widevine license requests send: prefer a numeric Adam ID,
+/// then a numeric catalog ID, then whatever raw id the source carries. Library songs
+/// whose catalog entry was delisted only license as catalog id + `isLibrary: true`,
+/// which is what music.apple.com sends.
 fn fairplay_media_id(source: &LoadSource) -> &str {
     source
         .adam_id
