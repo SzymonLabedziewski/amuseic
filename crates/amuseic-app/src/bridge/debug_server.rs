@@ -7,6 +7,7 @@
 //! thread, which makes the app drivable headless (`QT_QPA_PLATFORM=offscreen`).
 //! Nothing here runs unless the environment variable is set.
 
+use amuseic_core::library_search::{LibraryQuery, track_search_text};
 use amuseic_core::models::TrackItem;
 use serde_json::{Value, json};
 use std::ffi::{CStr, CString, c_char, c_int};
@@ -349,7 +350,6 @@ fn find_payload(query: &std::collections::HashMap<String, String>) -> (u16, Valu
     let Some(term) = query.get("q").map(|s| s.trim()).filter(|s| !s.is_empty()) else {
         return (400, json!({ "error": "q is required" }));
     };
-    let tokens: Vec<String> = term.split_whitespace().map(str::to_lowercase).collect();
     let client = state::shared_client();
     let (_, lang) = state::current_locale();
     let Some(tracks) =
@@ -360,9 +360,9 @@ fn find_payload(query: &std::collections::HashMap<String, String>) -> (u16, Valu
             json!({ "error": "no library song snapshot installed", "found": 0 }),
         );
     };
-    let matches: Vec<Value> = tracks
+    let matches: Vec<Value> = LibraryQuery::new(term)
+        .rank(&tracks, track_search_text)
         .iter()
-        .filter(|track| amuseic_api::endpoints::track_matches_query_tokens(track, &tokens))
         .take(50)
         .map(track_json)
         .collect();

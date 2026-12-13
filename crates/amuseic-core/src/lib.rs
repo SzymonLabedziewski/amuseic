@@ -1,5 +1,6 @@
 pub mod artwork;
 pub mod i18n;
+pub mod library_search;
 pub mod logging;
 pub mod models;
 pub mod resource_map;

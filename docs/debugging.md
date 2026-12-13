@@ -62,7 +62,7 @@ Endpoints, if you prefer raw `curl`:
 | `POST /search {"term": "...", "scope": "library"}` | navigates to a search route |
 | `GET /songs?offset=&limit=` | fetches one Songs window and reports count and elapsed time |
 | `GET /library` | in-memory snapshot facts plus the on-disk snapshot path and age |
-| `GET /library/find?q=` | filters the current snapshot with the same token matching search uses |
+| `GET /library/find?q=` | filters the current snapshot with the same fuzzy matching library search uses |
 | `GET /log?n=` | recent log lines from the in-process ring buffer |
 | `GET /screenshot?name=` | grabs the main window to `amuseic-<name>.png` in the temp dir (default name `screenshot`) and returns its path, width, and height |
 | `POST /click {"x": 120, "y": 340}` or `{"text": "Songs"}` | clicks window coordinates, or finds the first visible item matching text/objectName and clicks its center |

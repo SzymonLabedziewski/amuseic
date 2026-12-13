@@ -7,6 +7,7 @@ use super::mapping::{
 };
 use crate::client::{AmpClient, AmpHost, AmpResponse, ApiError};
 use crate::query::AmpQuery;
+use amuseic_core::library_search::{LibraryQuery, track_search_text};
 use amuseic_core::models::{LockupItem, PageData, ShelfSection, TrackItem};
 use amuseic_core::resource_map::{ResourceMapper, extract_data_identifiers};
 use serde_json::Value;
@@ -837,7 +838,7 @@ pub async fn fetch_library_search(
     lang: &str,
     term: &str,
 ) -> Result<PageData, ApiError> {
-    let tokens: Vec<String> = term.split_whitespace().map(str::to_lowercase).collect();
+    let mut query = LibraryQuery::new(term);
 
     let q = AmpQuery::new(lang)
         .param("term", term)
@@ -858,12 +859,9 @@ pub async fn fetch_library_search(
     let mapper = ResourceMapper::from_response(&body);
     let mut shelves = Vec::new();
 
-    if !tokens.is_empty() {
+    if !query.is_empty() {
         let tracks = fetch_library_song_tracks(client, lang, None).await?;
-        let song_tracks: Vec<TrackItem> = tracks
-            .into_iter()
-            .filter(|track| track_matches_query_tokens(track, &tokens))
-            .collect();
+        let song_tracks = query.rank(&tracks, track_search_text);
         if !song_tracks.is_empty() {
             shelves.push(ShelfSection {
                 id: "library-search-songs".into(),
@@ -924,17 +922,6 @@ pub async fn fetch_library_search(
 /// True when every whitespace-separated token appears in the track's title,
 /// artist, or album (case-insensitive). Shared with the debug channel's
 /// library lookup so it answers exactly what search would.
-pub fn track_matches_query_tokens(track: &TrackItem, tokens: &[String]) -> bool {
-    let fields = [
-        track.title.to_lowercase(),
-        track.artist_name.to_lowercase(),
-        track.album_name.to_lowercase(),
-    ];
-    tokens
-        .iter()
-        .all(|token| fields.iter().any(|field| field.contains(token.as_str())))
-}
-
 /// Fetches the library pages after the first one. The `next` cursor drops
 /// `limit`, `include`, `sort` and every other param, so each page re-sends
 /// `query` with only `offset` changed. `meta.total` sets the page count; lists

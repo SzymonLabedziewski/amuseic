@@ -734,7 +734,7 @@ async fn fetch_library_search_filters_songs_by_all_query_tokens() {
 }
 
 #[tokio::test]
-async fn fetch_library_search_requires_all_tokens_across_title_and_album() {
+async fn fetch_library_search_requires_all_words_and_ranks_closest_first() {
     let search_body = serde_json::json!({ "results": {} });
     let songs_body = serde_json::json!({
         "data": [
@@ -813,7 +813,7 @@ async fn fetch_library_search_requires_all_tokens_across_title_and_album() {
         .find(|s| s.id == "library-search-songs")
         .expect("expected library-search-songs shelf");
     let titles: Vec<&str> = shelf.tracks.iter().map(|t| t.title.as_str()).collect();
-    assert_eq!(titles, vec!["Something in the Way"]);
+    assert_eq!(titles, vec!["Something in the Way", "Some"]);
 }
 
 #[tokio::test]

@@ -1,3 +1,4 @@
+use amuseic_core::library_search::{LibraryQuery, lockup_search_text, track_search_text};
 use amuseic_core::models::{LockupItem, PageData, ShelfSection, TrackItem};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -820,16 +821,12 @@ impl LibraryStore {
             return None;
         }
 
-        let tokens: Vec<String> = term.split_whitespace().map(str::to_lowercase).collect();
+        let mut query = LibraryQuery::new(term);
         let mut shelves = Vec::new();
 
-        if !tokens.is_empty() {
+        if !query.is_empty() {
             if let Some(songs) = guard.songs.as_ref() {
-                let tracks: Vec<TrackItem> = songs
-                    .iter()
-                    .filter(|t| track_matches_tokens(t, &tokens))
-                    .cloned()
-                    .collect();
+                let tracks = query.rank(songs, track_search_text);
                 if !tracks.is_empty() {
                     shelves.push(ShelfSection {
                         id: "library-search-songs".into(),
@@ -843,11 +840,7 @@ impl LibraryStore {
             }
 
             if let Some(albums) = guard.albums.as_ref() {
-                let items: Vec<LockupItem> = albums
-                    .iter()
-                    .filter(|l| lockup_matches_tokens(l, &tokens))
-                    .cloned()
-                    .collect();
+                let items = query.rank(albums, lockup_search_text);
                 if !items.is_empty() {
                     shelves.push(ShelfSection {
                         id: "library-search-library-albums".into(),
@@ -861,11 +854,7 @@ impl LibraryStore {
             }
 
             if let Some(artists) = guard.artists.as_ref() {
-                let items: Vec<LockupItem> = artists
-                    .iter()
-                    .filter(|l| lockup_matches_tokens(l, &tokens))
-                    .cloned()
-                    .collect();
+                let items = query.rank(artists, lockup_search_text);
                 if !items.is_empty() {
                     shelves.push(ShelfSection {
                         id: "library-search-library-artists".into(),
@@ -879,10 +868,9 @@ impl LibraryStore {
             }
 
             if let Some((videos, _)) = guard.music_videos.as_ref() {
-                let items: Vec<LockupItem> = videos
-                    .iter()
-                    .filter(|l| lockup_matches_tokens(l, &tokens))
-                    .cloned()
+                let items: Vec<LockupItem> = query
+                    .rank(videos, lockup_search_text)
+                    .into_iter()
                     .map(|mut l| {
                         l.aspect_ratio = "wide".into();
                         l
@@ -901,11 +889,7 @@ impl LibraryStore {
             }
 
             if let Some(playlists) = guard.playlists.as_ref() {
-                let items: Vec<LockupItem> = playlists
-                    .iter()
-                    .filter(|l| lockup_matches_tokens(l, &tokens))
-                    .cloned()
-                    .collect();
+                let items = query.rank(playlists, lockup_search_text);
                 if !items.is_empty() {
                     shelves.push(ShelfSection {
                         id: "library-search-library-playlists".into(),
@@ -1086,24 +1070,6 @@ impl LibraryStore {
                 .join(format!("{}_{safe_id}.json", kind.file_prefix())),
         )
     }
-}
-
-fn track_matches_tokens(track: &TrackItem, tokens: &[String]) -> bool {
-    let fields = [
-        track.title.to_lowercase(),
-        track.artist_name.to_lowercase(),
-        track.album_name.to_lowercase(),
-    ];
-    tokens
-        .iter()
-        .all(|token| fields.iter().any(|field| field.contains(token.as_str())))
-}
-
-fn lockup_matches_tokens(item: &LockupItem, tokens: &[String]) -> bool {
-    let fields = [item.title.to_lowercase(), item.subtitle.to_lowercase()];
-    tokens
-        .iter()
-        .all(|token| fields.iter().any(|field| field.contains(token.as_str())))
 }
 
 pub fn now_unix_secs() -> u64 {
@@ -1356,6 +1322,112 @@ mod tests {
 
         let broad = store.search_local("daft").unwrap();
         assert_eq!(broad.shelves.len(), 5);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn local_search_matches_skipped_letters() {
+        let base = temp_base("local-search-fuzzy");
+        let (store, _probe) = seed_complete_store(&base, 1_750_000_000);
+        let page = store.search_local("dfpnk").unwrap();
+        assert_eq!(page.shelves[0].id, "library-search-songs");
+        assert_eq!(page.shelves[0].tracks.len(), 2);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    fn search_song_titles(store: &LibraryStore, term: &str) -> Vec<String> {
+        let page = store.search_local(term).unwrap();
+        page.shelves
+            .iter()
+            .find(|shelf| shelf.id == "library-search-songs")
+            .map(|shelf| shelf.tracks.iter().map(|t| t.title.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    fn store_with_titles(tag: &str, titles: &[&str]) -> (LibraryStore, PathBuf) {
+        let base = temp_base(tag);
+        let store = LibraryStore::new(Some(base.clone()));
+        store.save_songs(
+            titles
+                .iter()
+                .enumerate()
+                .map(|(i, title)| TrackItem {
+                    id: format!("i.{i}"),
+                    title: (*title).into(),
+                    ..Default::default()
+                })
+                .collect(),
+        );
+        (store, base)
+    }
+
+    #[test]
+    fn local_search_ignores_accents() {
+        let (store, base) = store_with_titles("local-search-accents", &["Déjà Vu", "Halo"]);
+        assert_eq!(search_song_titles(&store, "deja vu"), ["Déjà Vu"]);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn local_search_ranks_closest_match_first() {
+        let (store, base) = store_with_titles("local-search-rank", &["Spunky", "Punk"]);
+        assert_eq!(search_song_titles(&store, "punk"), ["Punk", "Spunky"]);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn local_search_drops_scattered_matches() {
+        let (store, base) = store_with_titles(
+            "local-search-scattered",
+            &[
+                "Also Frightened Animal Collective Live At Arena",
+                "Accelera 1 & 2 Autechre Cavity Job",
+            ],
+        );
+        assert_eq!(
+            search_song_titles(&store, "accel"),
+            ["Accelera 1 & 2 Autechre Cavity Job"]
+        );
+        assert_eq!(
+            search_song_titles(&store, "accelarea"),
+            ["Accelera 1 & 2 Autechre Cavity Job"]
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn local_search_tolerates_typos() {
+        let (store, base) = store_with_titles(
+            "local-search-typos",
+            &["Aerodynamic", "Digital Love", "One More Time"],
+        );
+        assert_eq!(search_song_titles(&store, "aerodinamic"), ["Aerodynamic"]);
+        assert_eq!(search_song_titles(&store, "digtial"), ["Digital Love"]);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn local_search_ranks_exact_spelling_above_typos() {
+        let (store, base) =
+            store_with_titles("local-search-typo-rank", &["Verdis Quo", "Veridis Quo"]);
+        assert_eq!(
+            search_song_titles(&store, "veridis"),
+            ["Veridis Quo", "Verdis Quo"]
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn local_search_skips_typos_in_short_words() {
+        let (store, base) = store_with_titles("local-search-short", &["Car"]);
+        assert!(search_song_titles(&store, "cat").is_empty());
 
         let _ = std::fs::remove_dir_all(&base);
     }

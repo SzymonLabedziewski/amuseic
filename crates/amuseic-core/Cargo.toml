@@ -5,8 +5,10 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+nucleo-matcher = "0.3"
 serde.workspace = true
 serde_json.workspace = true
+strsim = "0.11"
 thiserror.workspace = true
 
 [lints]
