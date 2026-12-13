@@ -1,4 +1,4 @@
-use super::probe::{audio_decoder_options, codec_to_audio_format};
+use super::probe::{audio_decoder_options, codec_to_audio_format, source_sample_rate};
 use super::segmented::{ActiveDecodeSource, SegmentedStreamState};
 use super::shared::SharedAudio;
 use crate::eac3::{Eac3Decoder, extract_fmp4_audio_samples};
@@ -1146,7 +1146,6 @@ pub(super) fn run_symphonia_decoder(
     {
         params.sample_rate = Some(cfg.sample_rate);
     }
-    let src_rate = params.sample_rate.unwrap_or(44_100).max(1);
     let detected = codec_to_audio_format(params.codec);
     if let Ok(mut f) = shared.current_format.lock() {
         if *f == AudioFormat::Unknown {
@@ -1154,6 +1153,17 @@ pub(super) fn run_symphonia_decoder(
         }
         let _ = shared.events.send(PlaybackEvent::FormatDetected(*f));
     }
+
+    let Ok(mut decoder) =
+        symphonia::default::get_codecs().make_audio_decoder(&params, &audio_decoder_options())
+    else {
+        if run_eac3_progressive_decoder(&shared, &bytes, gen_id, out_rate, start_ms) {
+            return;
+        }
+        shared.set_state(BackendState::Error);
+        return;
+    };
+    let src_rate = source_sample_rate(decoder.as_ref());
 
     if let Some(n_frames) = num_frames {
         let dur_ms = (n_frames * 1000) / u64::from(src_rate);
@@ -1191,16 +1201,6 @@ pub(super) fn run_symphonia_decoder(
                 .max(0) as u64,
         );
     }
-
-    let Ok(mut decoder) =
-        symphonia::default::get_codecs().make_audio_decoder(&params, &audio_decoder_options())
-    else {
-        if run_eac3_progressive_decoder(&shared, &bytes, gen_id, out_rate, start_ms) {
-            return;
-        }
-        shared.set_state(BackendState::Error);
-        return;
-    };
 
     let mut local_seek_seq = shared.seek_seq.load(Ordering::SeqCst);
     let mut resampler = StereoResampler::new();

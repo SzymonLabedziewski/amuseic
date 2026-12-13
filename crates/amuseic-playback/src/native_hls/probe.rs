@@ -3,8 +3,8 @@ use crate::hls::inspect_fmp4_segment;
 use crate::traits::{AudioFormat, PlaybackError};
 use std::io::Cursor;
 use symphonia::core::codecs::audio::{
-    AudioCodecId, AudioDecoderOptions, well_known::CODEC_ID_AAC, well_known::CODEC_ID_ALAC,
-    well_known::CODEC_ID_FLAC, well_known::CODEC_ID_MP3,
+    AudioCodecId, AudioDecoder, AudioDecoderOptions, well_known::CODEC_ID_AAC,
+    well_known::CODEC_ID_ALAC, well_known::CODEC_ID_FLAC, well_known::CODEC_ID_MP3,
 };
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::probe::Hint;
@@ -24,6 +24,12 @@ pub struct DecodedAudioSummary {
 
 pub(super) fn audio_decoder_options() -> AudioDecoderOptions {
     AudioDecoderOptions::default().gapless(false)
+}
+
+/// Source sample rate as the decoder sees it. MP4 sample entries hold the rate as 16.16 fixed
+/// point, so 96 kHz AAC reports 0 or a wrong rate there; the AAC decoder reads the real one.
+pub(super) fn source_sample_rate(decoder: &dyn AudioDecoder) -> u32 {
+    decoder.codec_params().sample_rate.unwrap_or(44_100).max(1)
 }
 
 pub fn decode_audio_bytes(bytes: &[u8]) -> Result<DecodedAudioSummary, PlaybackError> {
@@ -82,7 +88,6 @@ pub(super) fn decode_audio_bytes_internal(
             bit_depth = u32::from(cfg.bit_depth);
         }
     }
-    let sample_rate = params.sample_rate.unwrap_or(44_100);
     let channels = params
         .channels
         .as_ref()
@@ -90,9 +95,6 @@ pub(super) fn decode_audio_bytes_internal(
         .unwrap_or(2)
         .max(1);
     let format = codec_to_audio_format(params.codec);
-    let est_duration_ms = num_frames
-        .map(|n| (n * 1000) / u64::from(sample_rate.max(1)))
-        .unwrap_or(0);
 
     let mut decoder = match symphonia::default::get_codecs()
         .make_audio_decoder(&params, &audio_decoder_options())
@@ -106,6 +108,10 @@ pub(super) fn decode_audio_bytes_internal(
             );
         }
     };
+    let sample_rate = source_sample_rate(decoder.as_ref());
+    let est_duration_ms = num_frames
+        .map(|n| (n * 1000) / u64::from(sample_rate))
+        .unwrap_or(0);
 
     let mut decoded_frames = 0u64;
     let mut packets_decoded = 0u32;
@@ -139,7 +145,7 @@ pub(super) fn decode_audio_bytes_internal(
     let actual_duration_ms = if quick_probe && est_duration_ms > 0 {
         est_duration_ms
     } else if decoded_frames > 0 {
-        (decoded_frames * 1000) / u64::from(sample_rate.max(1))
+        (decoded_frames * 1000) / u64::from(sample_rate)
     } else {
         est_duration_ms
     };

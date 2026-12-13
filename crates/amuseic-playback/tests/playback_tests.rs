@@ -658,6 +658,58 @@ fn decodes_ffmpeg_alac_lossless_and_eac3_fmp4_streams() {
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+// The mp4a sample entry stores its rate as 16.16 fixed point, so 96 kHz cannot fit.
+// Encoders write 0 or a wrong value there; the true rate lives in the AAC config.
+#[test]
+fn probes_96k_aac_duration_from_codec_rate_not_sample_entry() {
+    if std::process::Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .is_err()
+    {
+        return;
+    }
+    let tmp = std::env::temp_dir().join("amuseic_aac96_verify");
+    let _ = std::fs::create_dir_all(&tmp);
+    let path = tmp.join("aac_96k.m4a");
+    let st = std::process::Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=96000:duration=1",
+            "-c:a",
+            "aac",
+        ])
+        .arg(&path)
+        .status()
+        .expect("run ffmpeg aac");
+    assert!(st.success(), "ffmpeg aac failed");
+    let bytes = std::fs::read(&path).unwrap();
+    let mp4a = bytes
+        .windows(4)
+        .position(|w| w == b"mp4a")
+        .expect("mp4a sample entry");
+    let rate_field = mp4a + 4 + 24;
+
+    for entry_rate in [None, Some(0u32)] {
+        let mut file = bytes.clone();
+        if let Some(rate) = entry_rate {
+            file[rate_field..rate_field + 4].copy_from_slice(&(rate << 16).to_be_bytes());
+        }
+        let summary = decode_audio_bytes(&file).expect("decode 96 kHz AAC");
+        assert_eq!(summary.sample_rate, 96_000, "entry rate {entry_rate:?}");
+        assert!(
+            summary.duration_ms.abs_diff(1_000) < 50,
+            "entry rate {entry_rate:?}: duration_ms={}",
+            summary.duration_ms
+        );
+    }
+}
+
 #[test]
 fn unencrypts_multi_entry_stsd_for_symphonia_compatibility() {
     use amuseic_playback::cenc::parse_and_unencrypt_init;
