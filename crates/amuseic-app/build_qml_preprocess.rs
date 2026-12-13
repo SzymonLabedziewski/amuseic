@@ -1027,6 +1027,7 @@ fn build_slot_loader(d: &Directive, indent: &str, root_is_layout: bool) -> Strin
         "ProgressSlider" => {
             let frac = d.arg("fraction").unwrap_or("0");
             let playing = d.arg("isPlaying").unwrap_or("false");
+            let loading = d.arg("isLoading").unwrap_or("false");
             let scrubbing = d.arg("isScrubbing").unwrap_or("false");
             let pressed = d.arg("pressed").unwrap_or("false");
             let dur = d.arg("durationMs").unwrap_or("0");
@@ -1043,6 +1044,7 @@ fn build_slot_loader(d: &Directive, indent: &str, root_is_layout: bool) -> Strin
                 "if (item.hasOwnProperty(\"fraction\")) item.fraction = Qt.binding(() => {frac})"
             ));
             bindings.push(format!("if (item.hasOwnProperty(\"isPlaying\")) item.isPlaying = Qt.binding(() => {playing})"));
+            bindings.push(format!("if (item.hasOwnProperty(\"isLoading\")) item.isLoading = Qt.binding(() => {loading})"));
             bindings.push(format!("if (item.hasOwnProperty(\"isScrubbing\")) item.isScrubbing = Qt.binding(() => {scrubbing})"));
             bindings.push(format!(
                 "if (item.hasOwnProperty(\"pressed\")) item.pressed = Qt.binding(() => {pressed})"

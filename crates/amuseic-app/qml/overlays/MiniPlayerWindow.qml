@@ -77,6 +77,7 @@ Window {
     readonly property bool isLiveStream: playerBridge ? (playerBridge.track_kind === "stations" && durMs <= 0) : false
     readonly property bool isRadioEpisode: playerBridge ? ((playerBridge.track_kind === "stations" && durMs > 0) || playerBridge.track_kind === "uploaded-audios" || playerBridge.track_kind === "station-events") : false
     readonly property bool isPlaying: playerBridge ? playerBridge.is_playing : false
+    readonly property bool isLoading: playerBridge ? playerBridge.is_loading : false
     readonly property bool isShuffled: playerBridge ? playerBridge.is_shuffled : false
     readonly property int repeatMode: playerBridge ? playerBridge.repeat_mode : 0
     readonly property real progressFrac: isScrubbing
@@ -464,18 +465,48 @@ Window {
                     Layout.preferredHeight: 12
 
                     Rectangle {
+                        id: miniTrackBg
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: 5
                         radius: 2.5
                         color: Theme.isDark ? "#28ffffff" : "#22000000"
+                        clip: true
 
                         Rectangle {
                             width: Math.max(miniWin.progressFrac > 0 ? 5 : 0, parent.width * miniWin.progressFrac)
                             height: parent.height
                             radius: 2.5
                             color: Theme.isDark ? "#b3ffffff" : "#8c141417"
+                        }
+
+                        Rectangle {
+                            id: miniShimmerSweep
+                            visible: miniWin.isLoading && parent.width > 0
+                            width: Math.max(56, parent.width * 0.72)
+                            height: parent.height
+                            radius: 2.5
+                            y: 0
+                            x: Theme.reducedMotion ? ((parent.width - width) * 0.5) : -width
+                            readonly property color shimmerPeak: Theme.isDark ? "#d9ffffff" : "#80141417"
+                            readonly property color shimmerEdge: Theme.isDark ? "#00ffffff" : "#00141417"
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: miniShimmerSweep.shimmerEdge }
+                                GradientStop { position: 0.35; color: miniShimmerSweep.shimmerPeak }
+                                GradientStop { position: 0.65; color: miniShimmerSweep.shimmerPeak }
+                                GradientStop { position: 1.0; color: miniShimmerSweep.shimmerEdge }
+                            }
+
+                            NumberAnimation on x {
+                                running: miniWin.isLoading && miniWin.visible && !Theme.reducedMotion
+                                from: -miniShimmerSweep.width
+                                to: miniTrackBg.width
+                                duration: 1500
+                                easing.type: Easing.InOutSine
+                                loops: Animation.Infinite
+                            }
                         }
                     }
 
@@ -559,7 +590,6 @@ Window {
 
                 MiniTransportBtn {
                     iconSource: miniWin.isPlaying ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
-                    loading: miniWin.playerBridge ? miniWin.playerBridge.is_loading : false
                     iconSize: 28
                     btnSize: 38
                     triggerOnPress: true
@@ -764,7 +794,6 @@ Window {
         property int btnSize: 32
         property color iconColor: "#141417"
         property bool triggerOnPress: false
-        property bool loading: false
         signal clicked()
 
         Layout.preferredWidth: btnSize
@@ -781,18 +810,8 @@ Window {
             height: mBtn.iconSize
             iconWidth: mBtn.iconSize
             iconHeight: mBtn.iconSize
-            visible: !mBtn.loading
             source: mBtn.iconSource
             iconColor: mBtn.iconColor
-        }
-
-        Spinner {
-            anchors.centerIn: parent
-            width: mBtn.iconSize
-            height: mBtn.iconSize
-            running: mBtn.loading
-            visible: running
-            color: mBtn.iconColor
         }
 
         MouseArea {

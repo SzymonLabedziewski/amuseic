@@ -494,7 +494,7 @@ Item {
                     color: root.fgTertiary
                 }
 
-                // @slot ProgressSlider id=customProgressLoader selector="PlayerBar Slider" fraction="root.durationMs > 0 ? root.displayedFraction : 0" isPlaying=root.isPlaying isScrubbing=root.isScrubbing pressed=scrubMouse.pressed durationMs=root.durationMs trackHeight=6 handleHeight=18 fixed-metrics inactiveFallback=root.fgQuaternary windowActive="root.Window.window !== null && root.Window.window.visibility !== Window.Minimized" slotHeight=20
+                // @slot ProgressSlider id=customProgressLoader selector="PlayerBar Slider" fraction="root.durationMs > 0 ? root.displayedFraction : 0" isPlaying=root.isPlaying isLoading=root.isLoading isScrubbing=root.isScrubbing pressed=scrubMouse.pressed durationMs=root.durationMs trackHeight=6 handleHeight=18 fixed-metrics inactiveFallback=root.fgQuaternary windowActive="root.Window.window !== null && root.Window.window.visibility !== Window.Minimized" slotHeight=20
                 Item {
                     id: scrubTrackContainer
                     Layout.fillWidth: true
@@ -502,12 +502,14 @@ Item {
 
                     // @style "PlayerBar Slider::track" keep-radius
                     Rectangle {
+                        id: lcdTrackBg
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: (root.durationMs > 0 && (scrubMouse.containsMouse || root.isScrubbing)) ? 5 : 3
                         radius: height / 2
                         color: root.fgQuaternary
+                        clip: true
                         Behavior on height {
                             enabled: !Theme.reducedMotion
                             SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
@@ -515,11 +517,41 @@ Item {
 
                         // @style "PlayerBar Slider::track:active" keep-radius
                         Rectangle {
-                            width: root.durationMs > 0 ? (parent.width * root.displayedFraction) : parent.width
+                            width: root.durationMs > 0 ? (parent.width * root.displayedFraction) : (root.isLoading ? 0 : parent.width)
                             height: parent.height
                             radius: height / 2
                             color: (scrubMouse.containsMouse || root.isScrubbing) ? Theme.accentColor : root.fgSecondary
                             Behavior on color { ColorAnimation { duration: 120 } }
+                        }
+
+                        // Apple Music-style loading shimmer sweeping across the progress track
+                        Rectangle {
+                            id: lcdShimmerSweep
+                            visible: root.isLoading && parent.width > 0
+                            width: Math.max(56, parent.width * 0.72)
+                            height: parent.height
+                            radius: height / 2
+                            y: 0
+                            x: Theme.reducedMotion ? ((parent.width - width) * 0.5) : -width
+                            readonly property color shimmerPeak: root.darkSurface ? "#d9ffffff" : "#80141417"
+                            readonly property color shimmerEdge: root.darkSurface ? "#00ffffff" : "#00141417"
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: lcdShimmerSweep.shimmerEdge }
+                                GradientStop { position: 0.35; color: lcdShimmerSweep.shimmerPeak }
+                                GradientStop { position: 0.65; color: lcdShimmerSweep.shimmerPeak }
+                                GradientStop { position: 1.0; color: lcdShimmerSweep.shimmerEdge }
+                            }
+
+                            NumberAnimation on x {
+                                running: root.isLoading && root.visible && lcdTrackBg.visible && !Theme.reducedMotion
+                                    && root.Window.window !== null && root.Window.window.visibility !== Window.Minimized
+                                from: -lcdShimmerSweep.width
+                                to: lcdTrackBg.width
+                                duration: 1500
+                                easing.type: Easing.InOutSine
+                                loops: Animation.Infinite
+                            }
                         }
                     }
 
