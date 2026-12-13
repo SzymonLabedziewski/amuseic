@@ -396,8 +396,10 @@ Item {
                 root._commitDisplayModeFlip(flipSnap);
                 return;
             }
+            root._settingContentY = true;
             root._lineStates = [];
             root.assembledData = nextData;
+            root._settingContentY = false;
             remeasureTimer.restart();
         }
 
@@ -581,7 +583,7 @@ Item {
         let visMax = -1;
         for (let i = 0; i < lineCount; ++i) {
             const it = lineRepeater.itemAt(i);
-            if (!it) continue;
+            if (!it || it.height < 0.5) continue;
             const top = linesColumn.y + it.y;
             const bot = top + it.height;
             if (bot >= viewTop && top <= viewBot) {
@@ -595,7 +597,10 @@ Item {
         }
         const lo = Math.max(0, visMin - 2);
         const hi = Math.min(lineCount - 1, visMax + 4);
-        const anchorIdx = (!root.userScrolling && root._primaryActiveIndex >= 0 && root._primaryActiveIndex < lineCount)
+        // Only anchor to the active line when NOT user-scrolling AND the active line is
+        // actually in/near the viewport; otherwise anchor to the first visible line (visMin).
+        const primaryVisible = root._primaryActiveIndex >= lo && root._primaryActiveIndex <= hi;
+        const anchorIdx = (!root.userScrolling && primaryVisible && root._primaryActiveIndex >= 0 && root._primaryActiveIndex < lineCount)
             ? root._primaryActiveIndex
             : visMin;
         const anchorItem = lineRepeater.itemAt(anchorIdx);
@@ -646,13 +651,18 @@ Item {
             const anchorDelta = anchorTopAfter - st.anchorTopBefore;
             if (Math.abs(anchorDelta) >= 0.5) {
                 nativeScrollAnim.stop();
-                const maxScroll = Math.max(0, flick.contentHeight - flick.height);
+                flick.cancelFlick();
+                const freshContentH = linesColumn.y + linesColumn.height + Math.round(root.isPlainTextMode ? root.fontSizePx * 2 : root.height);
+                const maxScroll = Math.max(0, Math.max(flick.contentHeight, freshContentH) - flick.height);
                 scrollTopAfter = Math.max(0, Math.min(maxScroll, st.scrollTopBefore + anchorDelta));
                 root._settingContentY = true;
                 flick.contentY = scrollTopAfter;
                 root._settingContentY = false;
                 bridge.sync_scroll_top_after_reflow(scrollTopAfter);
             }
+        }
+        if (root.userScrolling) {
+            userScrollIdleTimer.restart();
         }
         const durMs = 400;
         for (let k = 0; k < st.snapLines.length; ++k) {
@@ -859,7 +869,10 @@ Item {
 
 
         onContentYChanged: {
-            if (!root._settingContentY && (moving || dragging)) {
+            // Trackpad/mouse-wheel scrolling on macOS changes contentY without always
+            // setting moving/dragging, so treat any non-programmatic contentY change
+            // outside layout reflow/resize as user scroll.
+            if (!root._settingContentY && !root._displayFlipActive && !root._isResizing) {
                 root.userScrolling = true;
                 userScrollIdleTimer.restart();
             }
