@@ -323,7 +323,10 @@ fn main() {
         builder.cc_builder(move |cc| {
             cc.cpp(true);
             if target_env == "msvc" {
-                cc.flag("/std:c++20").flag("/Zc:__cplusplus");
+                cc.flag("/std:c++20")
+                    .flag("/Zc:__cplusplus")
+                    .flag("/utf-8")
+                    .define("_USE_MATH_DEFINES", None);
             } else {
                 cc.flag_if_supported("-std=c++20");
             }

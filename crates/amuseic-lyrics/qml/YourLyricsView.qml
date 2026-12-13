@@ -140,6 +140,31 @@ Item {
         return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
     }
 
+    // Mirrors upstream LyricsParser::hasNonLatinLetters (> U+024F, excluding punctuation/symbols)
+    function _hasNonLatinLetters(s) {
+        if (!s) return false
+        for (let i = 0; i < s.length; ++i) {
+            const c = s.charCodeAt(i)
+            if (c <= 0x024F) continue
+            if ((c >= 0x0370 && c <= 0x1FFF)      // Greek, Cyrillic, Armenian, Hebrew, Arabic, Indic, Thai, Hangul Jamo, etc.
+                || (c >= 0x2C00 && c <= 0x2FEF)   // Glagolitic, Coptic, Georgian, Kangxi
+                || (c >= 0x3040 && c <= 0x31FF)   // Hiragana, Katakana, Bopomofo, Hangul Compat
+                || (c >= 0x3400 && c <= 0x9FFF)   // CJK Unified Ideographs
+                || (c >= 0xA000 && c <= 0xD7AF)   // Yi, Hangul Syllables, etc.
+                || (c >= 0xF900 && c <= 0xFDFF)   // CJK Compat, Arabic Presentation Forms-A
+                || (c >= 0xFE70 && c <= 0xFEFF)   // Arabic Presentation Forms-B
+                || (c >= 0xFF66 && c <= 0xFFDC))  // Halfwidth Katakana & Hangul
+                return true
+        }
+        return false
+    }
+
+    // Mirrors upstream LyricsParser::normalizeAnnotationCompare (alphanumeric lowercase)
+    function _normalizeAnnotationCompare(s) {
+        if (!s) return ""
+        return String(s).toLowerCase().replace(/[\s\u0021-\u002F\u003A-\u0040\u005B-\u0060\u007B-\u007E\u00A0-\u00BF\u2000-\u206F\u3000-\u303F\uFF00-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]+/g, "")
+    }
+
     readonly property var officialLines: {
         if (!root.active || !hasLyrics || isPlainTextMode) return []
         const raw = lyricsBridge ? (lyricsBridge.lines_json || "[]") : "[]"
@@ -183,16 +208,25 @@ Item {
                         })
                     }
                 }
-                const pronText = (l.transliteration_text && l.transliteration_text.trim().length > 0)
+                const lineText = l.content || ""
+                const normLine = root._normalizeAnnotationCompare(lineText)
+                const rawPronText = (l.transliteration_text && l.transliteration_text.trim().length > 0)
                     ? l.transliteration_text.trim()
                     : (trWords.length > 0 ? trWords.map(w => w.text).join("").trim() : "")
-                const transText = (l.translation && String(l.translation).trim().length > 0)
+                // Never show pronunciation on pure-Latin lines or when identical to the lyric text
+                // (matches upstream LyricsParser::parseTtml).
+                const keepPron = rawPronText.length > 0
+                    && root._hasNonLatinLetters(lineText)
+                    && root._normalizeAnnotationCompare(rawPronText) !== normLine
+                const rawTransText = (l.translation && String(l.translation).trim().length > 0)
                     ? String(l.translation).trim()
                     : ""
+                const keepTrans = rawTransText.length > 0
+                    && root._normalizeAnnotationCompare(rawTransText) !== normLine
 
                 const entry = {
                     time: beginSec,
-                    text: l.content || "",
+                    text: lineText,
                     words: words,
                     isBackground: false,
                     isCredit: false
@@ -200,14 +234,14 @@ Item {
                 if (endSec > beginSec) {
                     entry.end = endSec
                 }
-                if (pronText.length > 0) {
-                    entry.pronunciation = pronText
+                if (keepPron) {
+                    entry.pronunciation = rawPronText
+                    if (trWords.length > 0) {
+                        entry.pronunciationWords = trWords
+                    }
                 }
-                if (trWords.length > 0) {
-                    entry.pronunciationWords = trWords
-                }
-                if (transText.length > 0) {
-                    entry.translation = transText
+                if (keepTrans) {
+                    entry.translation = rawTransText
                 }
                 if (l.agent && l.agent.length > 0) {
                     entry.voice = l.agent
