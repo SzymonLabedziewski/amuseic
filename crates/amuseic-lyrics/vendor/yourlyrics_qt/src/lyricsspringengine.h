@@ -61,7 +61,9 @@ public:
                                const QVariantList &baseOffsets,
                                const QVariantList &heights,
                                qreal viewHeight,
-                               qreal anchorCenter);
+                               qreal anchorCenter,
+                               qreal interludeHeight = -1.0,
+                               qreal lineSpacing = 24.0);
     Q_INVOKABLE void updatePlayback(double position, bool playing, bool forceSeek = false);
     Q_INVOKABLE void setContainerHovered(bool hovered);
     Q_INVOKABLE void setLineHovered(int index, bool hovered);
@@ -250,6 +252,8 @@ private:
     double m_scrollOffset = 0.0;
     double m_viewHeight = 900.0;
     double m_anchorCenter = 320.0;
+    double m_interludeHeight = -1.0;
+    double m_lineSpacing = 24.0;
 
     // Interlude render state
     bool m_interludeVisible = false;

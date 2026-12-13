@@ -875,12 +875,16 @@ void LyricsSpringEngine::setLayout(int count,
                                    const QVariantList &baseOffsets,
                                    const QVariantList &heights,
                                    qreal viewHeight,
-                                   qreal anchorCenter)
+                                   qreal anchorCenter,
+                                   qreal interludeHeight,
+                                   qreal lineSpacing)
 {
     if (count != m_lines.size())
         return;
     m_viewHeight = viewHeight;
     m_anchorCenter = anchorCenter;
+    m_interludeHeight = interludeHeight;
+    m_lineSpacing = std::max<double>(0.0, lineSpacing);
 
     const int n = std::min<int>(m_lines.size(), std::min(baseOffsets.size(), heights.size()));
     for (int i = 0; i < n; ++i) {
@@ -1099,21 +1103,22 @@ void LyricsSpringEngine::updateTargets(double position,
 
     double anchorBase = m_lines[m_anchorIndex].baseOffset;
     double anchorHeight = m_lines[m_anchorIndex].height;
-    const double interludeExtraH = m_viewHeight * 0.0562 * 2.007;
+    const double interludeH = m_interludeHeight > 0.0 ? m_interludeHeight : (m_viewHeight * 0.0562 * 2.007);
+    const double interludeExtraH = interludeH + m_lineSpacing;
 
-    // During an interlude, open vertical room (2.007 * 5.62vh, matching .lyrics-interlude.is-active)
-    // and center the breathing dots in that expanded gap.
+    // During an interlude, open one row of vertical room (interludeH + lineSpacing)
+    // and pin the dots row like a regular line, so the gap above and below it
+    // matches the normal line spacing.
     int interludeBefore = -1;
     if (m_interludeIndex >= 0 && m_interludeIndex < m_interludes.size()) {
         interludeBefore = m_interludes[m_interludeIndex].before;
         if (interludeBefore > 0 && interludeBefore < count) {
             const double prevBottom = m_lines[interludeBefore - 1].baseOffset + m_lines[interludeBefore - 1].height;
-            const double nextTop = m_lines[interludeBefore].baseOffset + interludeExtraH;
-            anchorBase = (prevBottom + nextTop) * 0.5;
-            anchorHeight = 0.0;
+            anchorBase = prevBottom + m_lineSpacing;
+            anchorHeight = interludeH;
         } else if (interludeBefore == 0) {
-            anchorBase = -interludeExtraH * 0.5;
-            anchorHeight = 0.0;
+            anchorBase = 0.0;
+            anchorHeight = interludeH;
         }
     }
 
@@ -1308,14 +1313,15 @@ void LyricsSpringEngine::updateInterludeDots(double position)
         nextOpacity = clamp01(opacity);
         nextRight = isRightAligned(gap.before);
 
-        const double interludeExtraH = m_viewHeight * 0.0562 * 2.007;
+        const double interludeH = m_interludeHeight > 0.0 ? m_interludeHeight : (m_viewHeight * 0.0562 * 2.007);
+        const double interludeExtraH = interludeH + m_lineSpacing;
         double baseMid = 0.0;
         if (gap.before > 0 && gap.before < m_lines.size()) {
             const double prevBottom = m_lines[gap.before - 1].baseOffset + m_lines[gap.before - 1].height;
             const double nextTop = m_lines[gap.before].baseOffset + interludeExtraH;
             baseMid = (prevBottom + nextTop) * 0.5;
         } else {
-            baseMid = -interludeExtraH * 0.5;
+            baseMid = interludeH * 0.5;
         }
         nextY = baseMid + gap.y.value;
 

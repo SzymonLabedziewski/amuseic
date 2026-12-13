@@ -49,7 +49,7 @@ Item {
             heights.push(h)
             cursor += h + lineSpacing
         }
-        lyricsEngine.setLayout(count, offsets, heights, root.height, root.anchorCenter)
+        lyricsEngine.setLayout(count, offsets, heights, root.height, root.anchorCenter, root.fontSize, root.lineSpacing)
         for (let i = 0; i < count; ++i) {
             const item = linesRepeater.itemAt(i)
             if (item) {
@@ -181,7 +181,7 @@ Item {
 
                 Row {
                     id: dotsRow
-                    readonly property real dotFont: root.windowHeight * 0.0562
+                    readonly property real dotFont: root.fontSize * 1.124
                     spacing: dotFont * 0.24
                     Rectangle {
                         width: dotsRow.dotFont * 0.4
