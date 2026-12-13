@@ -1937,7 +1937,17 @@ pub async fn romanize_parsed_lyrics(
         if s.is_empty() { "latin".to_owned() } else { s }
     };
 
-    if target_script == "latin" && parsed.has_transliterations && !force_reload {
+    let provider_is_offline = config.romanization_provider.trim().is_empty()
+        || config
+            .romanization_provider
+            .trim()
+            .eq_ignore_ascii_case("offline");
+    let is_auto_created = parsed.is_transliteration_automatically_created == Some(true);
+    if target_script == "latin"
+        && parsed.has_transliterations
+        && !force_reload
+        && (!is_auto_created || provider_is_offline)
+    {
         return Ok(parsed.clone());
     }
 

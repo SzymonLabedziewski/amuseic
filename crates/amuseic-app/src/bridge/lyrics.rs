@@ -218,6 +218,26 @@ fn prepare_lyrics_payload(
     }
 }
 
+fn prefers_offline_romanization(cfg: &crate::external_lyrics::LyricsConfig) -> bool {
+    let prov = cfg.romanization_provider.trim();
+    let script = cfg.transliteration_target_script.trim();
+    (prov.is_empty() || prov.eq_ignore_ascii_case("offline"))
+        && (script.is_empty() || script.eq_ignore_ascii_case("latin"))
+}
+
+fn needs_transliteration_fetch(
+    parsed: &ParsedLyrics,
+    cfg: &crate::external_lyrics::LyricsConfig,
+) -> bool {
+    let script = cfg.transliteration_target_script.trim();
+    let non_latin = !script.is_empty() && !script.eq_ignore_ascii_case("latin");
+    if !parsed.has_transliterations || non_latin {
+        return true;
+    }
+    parsed.is_transliteration_automatically_created == Some(true)
+        && !prefers_offline_romanization(cfg)
+}
+
 fn apply_parsed_lyrics(
     qobj: Pin<&mut qobject::LyricsBridge>,
     song_id: &str,
@@ -371,7 +391,8 @@ impl qobject::LyricsBridge {
         if lyrics_cfg.custom_kpoe_url.trim().is_empty() && !custom_kpoe_url.trim().is_empty() {
             lyrics_cfg.custom_kpoe_url = custom_kpoe_url.clone();
         }
-        let offline_rom = self.offline_romanization_enabled;
+        let offline_rom =
+            self.offline_romanization_enabled && prefers_offline_romanization(&lyrics_cfg);
         let force_reload = provider_override.is_some();
         let source_mode = provider_override
             .map(|p| p.to_ascii_lowercase())
@@ -810,7 +831,10 @@ impl qobject::LyricsBridge {
                 match prepared_outcome {
                     Ok(prep) => {
                         let has_tr = prep.parsed.has_translations;
-                        let has_tl = prep.parsed.has_transliterations;
+                        let need_tl_for_parsed = needs_transliteration_fetch(
+                            &prep.parsed,
+                            &qobj.as_ref().lyrics_config,
+                        );
                         let has_lines = !prep.parsed.lines.is_empty();
                         apply_prepared_lyrics(qobj.as_mut(), prep);
                         if has_lines {
@@ -820,12 +844,7 @@ impl qobject::LyricsBridge {
                                 && (!has_tr || qobj.as_ref().lyrics_config.override_translate_target);
                             let need_tl = allow_ext_tr_tl
                                 && qobj.as_ref().show_transliteration
-                                && (!has_tl
-                                    || qobj
-                                        .as_ref()
-                                        .lyrics_config
-                                        .transliteration_target_script
-                                        != "latin");
+                                && need_tl_for_parsed;
                             if need_tr {
                                 qobj.as_mut().request_translation(false);
                             }
@@ -881,10 +900,32 @@ impl qobject::LyricsBridge {
 
     pub fn update_lyrics_config(mut self: Pin<&mut Self>, config_json: &QString) {
         let cfg = crate::external_lyrics::LyricsConfig::from_json(&config_json.to_string());
+        let rom_cfg_changed = {
+            let prev = &self.as_ref().lyrics_config;
+            prev.romanization_provider != cfg.romanization_provider
+                || prev.transliteration_target_script != cfg.transliteration_target_script
+                || prev.gemini_romanization_model != cfg.gemini_romanization_model
+                || prev.open_router_model != cfg.open_router_model
+        };
         let custom_url = cfg.custom_kpoe_url.clone();
         self.as_mut().rust_mut().lyrics_config = cfg;
         self.as_mut()
             .set_custom_kpoe_url(QString::from(&custom_url));
+        if rom_cfg_changed
+            && self.offline_romanization_enabled
+            && self.show_transliteration
+            && self.has_lyrics
+        {
+            let need_tl = self
+                .as_ref()
+                .engine
+                .as_ref()
+                .map(|e| needs_transliteration_fetch(e.parsed(), &self.as_ref().lyrics_config))
+                .unwrap_or(false);
+            if need_tl {
+                self.request_transliteration(false);
+            }
+        }
     }
 
     pub fn clear_lyrics_cache(self: Pin<&mut Self>) {
@@ -1115,19 +1156,36 @@ impl qobject::LyricsBridge {
                 ev.duration_ms,
             );
         }
-        if enabled
-            && self.offline_romanization_enabled
-            && self.has_lyrics
-            && (!self.has_transliterations
-                || self.lyrics_config.transliteration_target_script != "latin")
-        {
-            self.request_transliteration(false);
+        if enabled && self.offline_romanization_enabled && self.has_lyrics {
+            let need_tl = self
+                .as_ref()
+                .engine
+                .as_ref()
+                .map(|e| needs_transliteration_fetch(e.parsed(), &self.as_ref().lyrics_config))
+                .unwrap_or(!self.has_transliterations);
+            if need_tl {
+                self.request_transliteration(false);
+            }
         }
     }
 
     pub fn set_offline_romanizer_enabled(mut self: Pin<&mut Self>, enabled: bool) {
         self.as_mut().set_offline_romanization_enabled(enabled);
         if !enabled {
+            return;
+        }
+        if !prefers_offline_romanization(&self.as_ref().lyrics_config) {
+            if self.show_transliteration && self.has_lyrics {
+                let need_tl = self
+                    .as_ref()
+                    .engine
+                    .as_ref()
+                    .map(|e| needs_transliteration_fetch(e.parsed(), &self.as_ref().lyrics_config))
+                    .unwrap_or(false);
+                if need_tl {
+                    self.request_transliteration(false);
+                }
+            }
             return;
         }
         let sid = self.song_id.to_string();
