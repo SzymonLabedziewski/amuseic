@@ -919,12 +919,16 @@ pub fn build_row_sweep_timeline(
         };
 
         let lead_px = compute_sweep_lead(fade_width, piece, is_row_end);
-        let target_end_line_p = current_line_p.max(piece_x + word_width + lead_px);
-        let move_px = target_end_line_p - current_line_p;
-        let dur = effective_end - effective_start;
         let is_split_script = piece
             .is_split_script
             .unwrap_or_else(|| is_need_split_char(piece.word.trim()));
+        let include_end_pad =
+            is_row_end && !piece.is_internal_segment && (!is_split_script || piece.has_wider_wrap);
+        let target_end_line_p = current_line_p.max(
+            piece_x + word_width + lead_px + if include_end_pad { piece.padding } else { 0.0 },
+        );
+        let move_px = target_end_line_p - current_line_p;
+        let dur = effective_end - effective_start;
         let allow_split_rush =
             is_row_end && !piece.is_internal_segment && is_split_script && !piece.is_pronunciation;
         let row_edge_full_p = row_container_width.max(piece_x + word_width) + fade_width;
@@ -982,7 +986,7 @@ pub fn build_row_sweep_timeline(
                     (line_start_time + total_fade_duration).min(effective_end + SPLIT_RUSH_TAIL_MS);
                 let tail_offset = 1.0_f64
                     .min(end_offset.max((tail_end_ms - line_start_time) / total_fade_duration));
-                let tail_target_p = current_line_p.max(row_edge_full_p);
+                let tail_target_p = current_line_p.max(row_edge_full_p).max(pad_snap_p);
                 if tail_offset > last_time {
                     current_line_p = tail_target_p;
                     push_point(
@@ -994,29 +998,6 @@ pub fn build_row_sweep_timeline(
                     );
                     last_time_ms = tail_end_ms;
                 }
-                if pad_snap_p > current_line_p + 0.01 {
-                    current_line_p = pad_snap_p;
-                    push_point(
-                        last_time,
-                        current_line_p,
-                        &mut times,
-                        &mut positions,
-                        &mut last_time,
-                    );
-                }
-            } else if is_row_end
-                && !piece.is_internal_segment
-                && (!is_split_script || piece.has_wider_wrap)
-                && pad_snap_p > current_line_p + 0.01
-            {
-                current_line_p = pad_snap_p;
-                push_point(
-                    end_offset,
-                    current_line_p,
-                    &mut times,
-                    &mut positions,
-                    &mut last_time,
-                );
             }
         }
 
@@ -1336,4 +1317,60 @@ pub fn eval_mask_x_px(frames: &[MaskKeyframe], t_norm: f64) -> f64 {
         }
     }
     last.x_pos_px
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn build_row_sweep_timeline_includes_end_pad_and_smooth_split_rush() {
+        let normal_word = SweepWord {
+            word: "hello".to_string(),
+            start_time: 1000.0,
+            end_time: 2000.0,
+            width: 80.0,
+            span_width: Some(80.0),
+            row_x: Some(0.0),
+            padding: 10.0,
+            gap_after: 0.0,
+            is_sub_syllable: Some(false),
+            is_internal_segment: false,
+            is_standalone_syl: Some(true),
+            word_char_len: Some(5),
+            syl_char_len: Some(5),
+            is_split_script: Some(false),
+            has_wider_wrap: false,
+            is_pronunciation: false,
+            segments: None,
+            word_idx: 0,
+        };
+        let tl =
+            build_row_sweep_timeline(&[normal_word], 22.0, 1000.0, 1000.0, 200.0, f64::INFINITY);
+        assert!((tl.positions.last().copied().unwrap() - (80.0 + 22.0 + 10.0)).abs() < 1e-6);
+
+        let split_word = SweepWord {
+            word: "桜".to_string(),
+            start_time: 1000.0,
+            end_time: 2000.0,
+            width: 30.0,
+            span_width: Some(30.0),
+            row_x: Some(0.0),
+            padding: 10.0,
+            gap_after: 0.0,
+            is_sub_syllable: Some(false),
+            is_internal_segment: false,
+            is_standalone_syl: Some(true),
+            word_char_len: Some(1),
+            syl_char_len: Some(1),
+            is_split_script: Some(true),
+            has_wider_wrap: false,
+            is_pronunciation: false,
+            segments: None,
+            word_idx: 0,
+        };
+        let tl_split =
+            build_row_sweep_timeline(&[split_word], 22.0, 1000.0, 1500.0, 100.0, f64::INFINITY);
+        assert!(tl_split.positions.last().copied().unwrap() >= 100.0 + 22.0 - 1e-6);
+    }
 }

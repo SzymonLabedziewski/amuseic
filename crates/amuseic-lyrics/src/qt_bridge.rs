@@ -43,6 +43,9 @@ pub mod qobject {
         fn invalidate_layout(self: Pin<&mut YouLyRendererBridge>);
 
         #[qinvokable]
+        fn sync_scroll_top_after_reflow(self: Pin<&mut YouLyRendererBridge>, scroll_top: f64);
+
+        #[qinvokable]
         fn apply_user_offset_ms(self: Pin<&mut YouLyRendererBridge>, offset_ms: f64);
 
         #[qinvokable]
@@ -127,6 +130,16 @@ impl qobject::YouLyRendererBridge {
         self.as_mut().rust_mut().engine.invalidate_layout();
         let next_gen = *self.layout_generation() + 1;
         self.as_mut().set_layout_generation(next_gen);
+    }
+
+    pub fn sync_scroll_top_after_reflow(mut self: Pin<&mut Self>, scroll_top: f64) {
+        self.as_mut()
+            .rust_mut()
+            .engine
+            .sync_scroll_top_after_reflow(scroll_top);
+        if scroll_top.is_finite() {
+            self.as_mut().set_target_scroll_top(scroll_top.max(0.0));
+        }
     }
 
     pub fn apply_user_offset_ms(mut self: Pin<&mut Self>, offset_ms: f64) {

@@ -491,6 +491,218 @@ pub fn compute_next_boundary_ms_with_fade_durations(
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreLeadTransition {
+    pub target_idx: usize,
+    pub active_group_end: usize,
+    pub transition_time_ms: f64,
+}
+
+pub fn eval_raw_active_at(
+    lines: &[TimedLine],
+    probe_time_ms: f64,
+    scroll_look_ahead_ms: f64,
+    overlap_look_ahead_ms: f64,
+    last_line_end_look_ahead_ms: f64,
+    current_active_indices: &[usize],
+    is_word_by_word: bool,
+) -> Vec<usize> {
+    let lines_len = lines.len();
+    if lines_len == 0 {
+        return Vec::new();
+    }
+    let predictive_time = probe_time_ms + scroll_look_ahead_ms;
+    let overlap_time = probe_time_ms + overlap_look_ahead_ms;
+    let last_line_predictive_time = probe_time_ms + last_line_end_look_ahead_ms;
+
+    let hint = current_active_indices
+        .first()
+        .copied()
+        .map(|v| v as isize)
+        .unwrap_or(0);
+    let search_idx = get_line_index_at_time(lines, predictive_time, hint);
+    let base_idx = if search_idx != -1 {
+        search_idx as usize
+    } else {
+        current_active_indices.first().copied().unwrap_or(0)
+    };
+    let mut scan_start = base_idx.saturating_sub(2);
+    while scan_start > 0 && lines[scan_start - 1].end_time_ms > overlap_time {
+        scan_start -= 1;
+    }
+
+    let mut raw_active: Vec<usize> = Vec::new();
+    let mut max_active_end_ms = f64::NEG_INFINITY;
+    for i in scan_start..lines_len {
+        let line = &lines[i];
+        if line.start_time_ms > predictive_time {
+            break;
+        }
+        let is_overlapping_next = !raw_active.is_empty() && line.start_time_ms < max_active_end_ms;
+        let already_active = current_active_indices.contains(&i);
+        let start_check_time = if is_overlapping_next && !already_active {
+            overlap_time
+        } else {
+            predictive_time
+        };
+        let next_line = lines.get(i + 1);
+        let overlaps_next_line = next_line
+            .is_some_and(|nl| !nl.is_gap && !line.is_gap && nl.start_time_ms < line.end_time_ms);
+        let is_last_lyric_line = next_line.is_none_or(|nl| !nl.is_lyrics_line);
+        let end_check_time = if overlaps_next_line {
+            overlap_time
+        } else if is_last_lyric_line {
+            last_line_predictive_time
+        } else {
+            predictive_time
+        };
+        if start_check_time >= line.start_time_ms && end_check_time < line.end_time_ms {
+            raw_active.push(i);
+            if line.end_time_ms > max_active_end_ms {
+                max_active_end_ms = line.end_time_ms;
+            }
+        }
+    }
+
+    if raw_active.len() >= 2 {
+        let any_has_bg = raw_active
+            .iter()
+            .any(|&idx| lines[idx].has_background_vocals);
+        if any_has_bg {
+            let last_idx = raw_active[raw_active.len() - 1];
+            let prev_idx = raw_active[raw_active.len() - 2];
+            let is_consecutive = last_idx == prev_idx + 1;
+            let prev_line = &lines[prev_idx];
+            let last_line = &lines[last_idx];
+            let prev_has_no_active_main =
+                !has_active_main_vocals(prev_line, probe_time_ms, is_word_by_word);
+            let prev_has_bg = prev_line.has_background_vocals;
+            let last_has_bg = last_line.has_background_vocals;
+
+            raw_active.clear();
+            if is_consecutive && (prev_has_no_active_main || !prev_has_bg || !last_has_bg) {
+                raw_active.push(prev_idx);
+            }
+            raw_active.push(last_idx);
+        }
+    }
+
+    raw_active
+}
+
+fn resolve_primary_from_raw(raw: &[usize], current_active: &[usize]) -> Option<usize> {
+    if raw.is_empty() {
+        return None;
+    }
+    if raw.len() <= current_active.len() && raw.iter().all(|idx| current_active.contains(idx)) {
+        let max_raw = raw[raw.len() - 1];
+        let stays_subset = !current_active
+            .iter()
+            .any(|&cur_idx| !raw.contains(&cur_idx) && max_raw >= cur_idx + 2);
+        if stays_subset {
+            return None;
+        }
+    }
+    let is_contiguous = raw.windows(2).all(|w| w[1] == w[0] + 1);
+    let has_intersection = raw.iter().any(|idx| current_active.contains(idx));
+    let r_first = raw[0];
+    let r_last = raw[raw.len() - 1];
+    let s_last = current_active
+        .last()
+        .copied()
+        .map(|v| v as isize)
+        .unwrap_or(-1);
+    let primary = if has_intersection && (r_last as isize) > s_last && !is_contiguous {
+        r_last
+    } else if raw.len() > 3 {
+        r_first.max(r_last.saturating_sub(2))
+    } else {
+        r_first
+    };
+    Some(primary)
+}
+
+pub fn find_next_pre_lead_transition(
+    lines: &[TimedLine],
+    current_time_ms: f64,
+    max_probe_ms: f64,
+    scroll_look_ahead_ms: f64,
+    overlap_look_ahead_ms: f64,
+    last_line_end_look_ahead_ms: f64,
+    current_active_indices: &[usize],
+    cur_primary_idx: usize,
+    is_word_by_word: bool,
+) -> Option<PreLeadTransition> {
+    if lines.is_empty() || max_probe_ms <= 0.0 {
+        return None;
+    }
+    let hi_ms = current_time_ms + max_probe_ms;
+    let scan_end = lines.len().min(cur_primary_idx + 8);
+    let mut boundaries: Vec<f64> = Vec::new();
+    for line in &lines[cur_primary_idx.saturating_sub(1)..scan_end] {
+        for t in [
+            line.start_time_ms - scroll_look_ahead_ms,
+            line.start_time_ms - overlap_look_ahead_ms,
+            line.end_time_ms - scroll_look_ahead_ms,
+            line.end_time_ms - overlap_look_ahead_ms,
+            line.end_time_ms - last_line_end_look_ahead_ms,
+        ] {
+            if t.is_finite() && t > current_time_ms && t <= hi_ms {
+                boundaries.push(t);
+            }
+        }
+    }
+    if boundaries.is_empty() {
+        return None;
+    }
+    boundaries.sort_by(|a, b| a.total_cmp(b));
+    let mut dedup: Vec<f64> = Vec::with_capacity(boundaries.len());
+    for t in boundaries {
+        if dedup.last().is_none_or(|&prev| (t - prev).abs() > 0.5) {
+            dedup.push(t);
+        }
+    }
+
+    for &t in &dedup {
+        let raw = eval_raw_active_at(
+            lines,
+            t + 0.5,
+            scroll_look_ahead_ms,
+            overlap_look_ahead_ms,
+            last_line_end_look_ahead_ms,
+            current_active_indices,
+            is_word_by_word,
+        );
+        if let Some(target_idx) = resolve_primary_from_raw(&raw, current_active_indices)
+            && target_idx > cur_primary_idx
+        {
+            let confirm_raw = eval_raw_active_at(
+                lines,
+                t + 16.0,
+                scroll_look_ahead_ms,
+                overlap_look_ahead_ms,
+                last_line_end_look_ahead_ms,
+                current_active_indices,
+                is_word_by_word,
+            );
+            if let Some(confirm_primary) =
+                resolve_primary_from_raw(&confirm_raw, current_active_indices)
+                && confirm_primary <= cur_primary_idx
+            {
+                continue;
+            }
+            let active_group_end = raw.last().copied().unwrap_or(target_idx).max(target_idx);
+            return Some(PreLeadTransition {
+                target_idx,
+                active_group_end,
+                transition_time_ms: t,
+            });
+        }
+    }
+    None
+}
+
 pub fn update_lyrics_highlight(
     lines: &[TimedLine],
     state: &mut SyncState,

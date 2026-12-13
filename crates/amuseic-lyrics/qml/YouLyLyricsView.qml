@@ -41,6 +41,8 @@ Item {
     readonly property real mainLineHeightPx: Math.round(root.fontSizePx * (fullscreenMode ? 1.2 : 1.3))
     readonly property real mainRubyLineHeightPx: Math.round(root.fontSizePx * 1.5)
     readonly property real bgLineHeightPx: Math.round(root.fontSizePx * 0.6 * 1.2)
+    readonly property real bgRubyFontSizePx: Math.max(10, Math.round(root.fontSizePx * 0.6 * 0.6))
+    readonly property real bgRubyLineHeightPx: Math.round(root.fontSizePx * 0.6 * 1.5)
     readonly property real trLineHeightPx: Math.round(root.fontSizePx * 0.6 * 1.2)
     readonly property real trSubrowLineHeightPx: Math.round(root.fontSizePx * 0.6 * 1.3)
     readonly property real sylPadX: Math.round(root.fontSizePx * 0.25)
@@ -49,9 +51,12 @@ Item {
     readonly property real growSylPadY: Math.max(sylPadY, Math.ceil(root.fontSizePx * 0.55))
     readonly property real bgPadX: Math.max(4, Math.round(root.fontSizePx * 0.6 * 0.25))
     readonly property real bgPadY: Math.max(6, Math.round(root.fontSizePx * 0.6 * 0.5))
+    readonly property real bgRubyPadX: Math.max(3, Math.round(root.fontSizePx * 0.36 * 0.25))
+    readonly property real bgRubyPadY: Math.max(4, Math.round(root.fontSizePx * 0.36 * 0.5))
     readonly property real mainSpaceWidth: mainSpaceMetrics.advanceWidth
     readonly property real bgSpaceWidth: bgSpaceMetrics.advanceWidth
     readonly property real trSpaceWidth: trSpaceMetrics.advanceWidth
+    readonly property real bgTrSpaceWidth: bgTrSpaceMetrics.advanceWidth
 
     TextMetrics {
         id: mainSpaceMetrics
@@ -74,17 +79,53 @@ Item {
         font.weight: Font.Bold
         text: " "
     }
+    TextMetrics {
+        id: bgTrSpaceMetrics
+        font.family: root.fontFamily
+        font.pixelSize: root.bgRubyFontSizePx
+        font.weight: Font.Bold
+        text: " "
+    }
     property color defaultLyricColor: "#ffffff"
     readonly property color lyricColor: fullscreenMode ? "#ffffff" : defaultLyricColor
     readonly property bool isDarkSurface: fullscreenMode ? true : ((defaultLyricColor.r + defaultLyricColor.g + defaultLyricColor.b) > 1.5)
-    readonly property bool showTranslation: lyricsBridge ? !!lyricsBridge.show_translation : false
-    readonly property bool showTranslit: lyricsBridge ? !!lyricsBridge.show_transliteration : false
+    readonly property bool _reqShowTranslation: lyricsBridge ? !!lyricsBridge.show_translation : false
+    readonly property bool _reqShowTranslit: lyricsBridge ? !!lyricsBridge.show_transliteration : false
+    // Plain values (NOT live bindings to _reqShow*) so _applyDisplayModeFlip always
+    // captures the pre-mutation layout before toggling visibility.
+    property bool showTranslation: false
+    property bool showTranslit: false
+    property int _primaryActiveIndex: -1
+    property bool _displayFlipActive: false
+    property var _pendingDisplayFlip: null
     readonly property bool isPlainTextMode: !!(lyricsBridge && lyricsBridge.has_lyrics && !lyricsBridge.is_synced)
     readonly property real userOffsetMs: bridge.user_offset_ms
     readonly property bool isNotFocused: root.userScrolling
     property bool _pauseSettleActive: false
+    property real _animClockMs: 0
+    property real _animClockAnchorWallMs: 0
+    property bool _animClockRunning: false
     property string _toastText: ""
     property bool _toastVisible: false
+
+    function _effectiveAnimWallMs(nowWallMs) {
+        if (root._animClockAnchorWallMs <= 0) {
+            root._animClockMs = nowWallMs;
+            root._animClockAnchorWallMs = nowWallMs;
+            root._animClockRunning = root.isPlaying || root._pauseSettleActive;
+            return root._animClockMs;
+        }
+        if (root._animClockRunning) {
+            root._animClockMs += Math.max(0, nowWallMs - root._animClockAnchorWallMs);
+        }
+        root._animClockAnchorWallMs = nowWallMs;
+        return root._animClockMs;
+    }
+
+    function _setAnimClockRunning(nowWallMs, running) {
+        root._effectiveAnimWallMs(nowWallMs);
+        root._animClockRunning = running;
+    }
 
     function showToast(msg) {
         root._toastText = msg;
@@ -104,9 +145,14 @@ Item {
         root._forceNextScroll = true;
         if (root.active && root.visible && root.assembledData.lines && root.assembledData.lines.length > 0) {
             const now = Date.now();
+            if (!root.isPlaying) {
+                root._pauseSettleActive = true;
+                pauseSettleTimer.restart();
+                root._setAnimClockRunning(now, true);
+            }
             bridge.tick_playback(
                 root._effectivePositionMs(now),
-                now,
+                root._effectiveAnimWallMs(now),
                 flick.contentY,
                 true,
                 root.relaxScroll,
@@ -143,9 +189,14 @@ Item {
         root._forceNextScroll = true;
         if (root.active) {
             const now = Date.now();
+            if (!root.isPlaying) {
+                root._pauseSettleActive = true;
+                pauseSettleTimer.restart();
+                root._setAnimClockRunning(now, true);
+            }
             bridge.tick_playback(
                 root._effectivePositionMs(now),
-                now,
+                root._effectiveAnimWallMs(now),
                 flick.contentY,
                 true,
                 root.relaxScroll,
@@ -322,12 +373,31 @@ Item {
         id: bridge
 
         onAssembled_jsonChanged: {
-            root._lineStates = [];
+            let nextData = { lines: [], isDualSide: false, isMixedDirection: false, isWordByWord: true };
             try {
-                root.assembledData = JSON.parse(bridge.assembled_json);
-            } catch (e) {
-                root.assembledData = { lines: [], isDualSide: false, isMixedDirection: false, isWordByWord: true };
+                nextData = JSON.parse(bridge.assembled_json);
+            } catch (e) {}
+            const prevLines = (root.assembledData && root.assembledData.lines) ? root.assembledData.lines : [];
+            const nextLines = (nextData && nextData.lines) ? nextData.lines : [];
+            const sameSongEnrichment = !root.isPlainTextMode
+                && root.height > 1 && root.width > 1
+                && lineRepeater.count > 0
+                && prevLines.length > 0
+                && prevLines.length === nextLines.length
+                && prevLines[0].startTimeMs === nextLines[0].startTimeMs
+                && prevLines[0].text === nextLines[0].text
+                && prevLines[prevLines.length - 1].startTimeMs === nextLines[nextLines.length - 1].startTimeMs
+                && prevLines[prevLines.length - 1].text === nextLines[nextLines.length - 1].text;
+
+            if (sameSongEnrichment) {
+                const flipSnap = root._captureDisplayModeFlipSnapshot(false, false);
+                root._displayFlipActive = true;
+                root.assembledData = nextData;
+                root._commitDisplayModeFlip(flipSnap);
+                return;
             }
+            root._lineStates = [];
+            root.assembledData = nextData;
             remeasureTimer.restart();
         }
 
@@ -336,6 +406,9 @@ Item {
             if (!raw || raw.length <= 2) return;
             try {
                 const snap = JSON.parse(raw);
+                if (snap.primaryActiveIndex !== undefined) {
+                    root._primaryActiveIndex = snap.primaryActiveIndex;
+                }
                 const lines = snap.lines;
                 if (Array.isArray(lines)) {
                     if (!snap.isDelta) {
@@ -378,7 +451,13 @@ Item {
                         }
                     }
                 }
-                if (!root.userScrolling && !root._isResizing && snap.targetScrollTop !== undefined && Math.abs(flick.contentY - snap.targetScrollTop) >= 0.5) {
+                if (!root._isResizing && snap.scrollCompensationTop !== undefined && snap.scrollCompensationTop !== null && Math.abs(flick.contentY - snap.scrollCompensationTop) >= 0.5) {
+                    nativeScrollAnim.stop();
+                    const maxY = Math.max(0, flick.contentHeight - flick.height);
+                    root._settingContentY = true;
+                    flick.contentY = Math.max(0, Math.min(maxY, snap.scrollCompensationTop));
+                    root._settingContentY = false;
+                } else if (!root.userScrolling && !root._isResizing && snap.targetScrollTop !== undefined && Math.abs(flick.contentY - snap.targetScrollTop) >= 0.5) {
                     if (snap.scrollMode === "native-smooth") {
                         if (!nativeScrollAnim.running || Math.abs(nativeScrollAnim.to - snap.targetScrollTop) >= 0.5) {
                             nativeScrollAnim.stop();
@@ -402,6 +481,8 @@ Item {
     }
 
     Component.onCompleted: {
+        root.showTranslation = root._reqShowTranslation;
+        root.showTranslit = root._reqShowTranslit;
         root._anchorPosMs = root.currentTimeMs;
         root._anchorWallMs = Date.now();
         if (lyricsPayloadJson.length > 0) {
@@ -442,9 +523,14 @@ Item {
             root._forceNextScroll = true;
         }
         if (!root.isPlaying && root.active && root.visible && root.assembledData.lines && root.assembledData.lines.length > 0) {
+            if (root._forceNextScroll) {
+                root._pauseSettleActive = true;
+                pauseSettleTimer.restart();
+                root._setAnimClockRunning(now, true);
+            }
             bridge.tick_playback(
                 root._anchorPosMs,
-                now,
+                root._effectiveAnimWallMs(now),
                 flick.contentY,
                 root._forceNextScroll,
                 root.relaxScroll,
@@ -469,25 +555,165 @@ Item {
             const dt = root._anchorWallMs > 0 ? Math.max(0, Math.min(2000, now - root._anchorWallMs)) : 0;
             root._anchorPosMs = root._anchorPosMs + dt * root.playbackRate;
             root._anchorWallMs = now;
-            root._pauseSettleActive = true;
-            pauseSettleTimer.restart();
+            // Parity with lyricsRenderer.js:3386-3447 (_syncActiveAnimationsPlaybackState):
+            // freeze active spring/BG/gap/fill animations when playback pauses.
+            root._pauseSettleActive = false;
+            pauseSettleTimer.stop();
+            root._setAnimClockRunning(now, false);
         } else {
             root._anchorPosMs = root.currentTimeMs;
             root._anchorWallMs = now;
             root._pauseSettleActive = false;
             pauseSettleTimer.stop();
+            root._setAnimClockRunning(now, true);
         }
     }
-    onShowTranslationChanged: remeasureTimer.restart()
-    onShowTranslitChanged: remeasureTimer.restart()
-    onReplaceWithRomanizationChanged: remeasureTimer.restart()
-    onRtlSubrowsEnabledChanged: remeasureTimer.restart()
+    on_ReqShowTranslationChanged: root._applyDisplayModeFlip(root._reqShowTranslation, root._reqShowTranslit)
+    on_ReqShowTranslitChanged: root._applyDisplayModeFlip(root._reqShowTranslation, root._reqShowTranslit)
+    onReplaceWithRomanizationChanged: root._applyDisplayModeFlip(root._reqShowTranslation, root._reqShowTranslit)
+    onRtlSubrowsEnabledChanged: root._applyDisplayModeFlip(root._reqShowTranslation, root._reqShowTranslit)
+
+    function _captureDisplayModeFlipSnapshot(needWrapFlip, includeTransInWrap) {
+        const lineCount = lineRepeater.count;
+        const viewTop = flick.contentY;
+        const viewBot = viewTop + flick.height;
+        let visMin = lineCount;
+        let visMax = -1;
+        for (let i = 0; i < lineCount; ++i) {
+            const it = lineRepeater.itemAt(i);
+            if (!it) continue;
+            const top = linesColumn.y + it.y;
+            const bot = top + it.height;
+            if (bot >= viewTop && top <= viewBot) {
+                if (i < visMin) visMin = i;
+                if (i > visMax) visMax = i;
+            }
+        }
+        if (visMax < visMin) {
+            visMin = Math.max(0, Math.min(lineCount - 1, root._primaryActiveIndex >= 0 ? root._primaryActiveIndex : 0));
+            visMax = visMin;
+        }
+        const lo = Math.max(0, visMin - 2);
+        const hi = Math.min(lineCount - 1, visMax + 4);
+        const anchorIdx = (!root.userScrolling && root._primaryActiveIndex >= 0 && root._primaryActiveIndex < lineCount)
+            ? root._primaryActiveIndex
+            : visMin;
+        const anchorItem = lineRepeater.itemAt(anchorIdx);
+        const scrollTopBefore = flick.contentY;
+        const anchorTopBefore = anchorItem ? (linesColumn.y + anchorItem.y) : 0;
+
+        const snapLines = [];
+        for (let i = lo; i <= hi; ++i) {
+            const it = lineRepeater.itemAt(i);
+            if (!it) continue;
+            const hovered = it.isHovered();
+            const hoverHBefore = hovered ? it.hoverPlateHeight() : 0;
+            const wrapPos = needWrapFlip ? it.snapshotWrapPositions(includeTransInWrap) : null;
+            snapLines.push({
+                idx: i,
+                topBefore: linesColumn.y + it.y,
+                hovered: hovered,
+                hoverHBefore: hoverHBefore,
+                wrapPos: wrapPos
+            });
+        }
+        return {
+            anchorIdx: anchorIdx,
+            scrollTopBefore: scrollTopBefore,
+            anchorTopBefore: anchorTopBefore,
+            snapLines: snapLines
+        };
+    }
+
+    function _commitDisplayModeFlip(st) {
+        if (!st) {
+            root._displayFlipActive = false;
+            return;
+        }
+        // Synchronously flush bottom-up positioner layouts (sylWrap -> wordGroupRow ->
+        // Flow -> contentCol -> linesColumn) so post-mutation coordinates are final
+        // in the same frame before paint (matching JS synchronous reflow + WAAPI FLIP).
+        for (let i = 0; i < lineRepeater.count; ++i) {
+            const it = lineRepeater.itemAt(i);
+            if (it) it.forceLayoutSync();
+        }
+        linesColumn.forceLayout();
+
+        const anchorItem = (st.anchorIdx >= 0 && st.anchorIdx < lineRepeater.count) ? lineRepeater.itemAt(st.anchorIdx) : null;
+        let scrollTopAfter = st.scrollTopBefore;
+        if (anchorItem) {
+            const anchorTopAfter = linesColumn.y + anchorItem.y;
+            const anchorDelta = anchorTopAfter - st.anchorTopBefore;
+            if (Math.abs(anchorDelta) >= 0.5) {
+                nativeScrollAnim.stop();
+                const maxScroll = Math.max(0, flick.contentHeight - flick.height);
+                scrollTopAfter = Math.max(0, Math.min(maxScroll, st.scrollTopBefore + anchorDelta));
+                root._settingContentY = true;
+                flick.contentY = scrollTopAfter;
+                root._settingContentY = false;
+                bridge.sync_scroll_top_after_reflow(scrollTopAfter);
+            }
+        }
+        const durMs = 400;
+        for (let k = 0; k < st.snapLines.length; ++k) {
+            const rec = st.snapLines[k];
+            const it = (rec.idx >= 0 && rec.idx < lineRepeater.count) ? lineRepeater.itemAt(rec.idx) : null;
+            if (!it) continue;
+            const topAfter = linesColumn.y + it.y;
+            const dy = (rec.topBefore - st.scrollTopBefore) - (topAfter - scrollTopAfter);
+            if (Math.abs(dy) >= 0.5) {
+                it.startFlipY(dy, durMs);
+            }
+            if (rec.hovered && rec.hoverHBefore > 0.5) {
+                const hoverHAfter = it.hoverPlateHeight();
+                if (hoverHAfter > 0.5 && Math.abs(hoverHAfter - rec.hoverHBefore) >= 0.5) {
+                    it.startHoverFlip(rec.hoverHBefore, hoverHAfter, durMs);
+                }
+            }
+            if (rec.wrapPos && rec.wrapPos.length > 0) {
+                it.applyWrapFlips(rec.wrapPos, durMs);
+            }
+        }
+        root._displayFlipActive = false;
+        remeasureTimer.stop();
+        if (!root.isPlaying) {
+            root._pauseSettleActive = true;
+            pauseSettleTimer.restart();
+            root._setAnimClockRunning(Date.now(), true);
+        }
+        root.collectAndPushGeometry();
+        root._tickLyricsFrame();
+    }
+
+    function _applyDisplayModeFlip(nextTrans, nextTranslit) {
+        const prevTrans = root.showTranslation;
+        const prevTranslit = root.showTranslit;
+        const lineCount = lineRepeater.count;
+        if (root.isPlainTextMode || lineCount <= 0 || root.height <= 1 || root.width <= 1) {
+            root.showTranslation = nextTrans;
+            root.showTranslit = nextTranslit;
+            remeasureTimer.restart();
+            return;
+        }
+        const needWrapFlip = (prevTranslit !== nextTranslit) || nextTranslit;
+        const includeTransInWrap = prevTrans && nextTrans;
+        const st = root._captureDisplayModeFlipSnapshot(needWrapFlip, includeTransInWrap);
+        root._displayFlipActive = true;
+        root.showTranslation = nextTrans;
+        root.showTranslit = nextTranslit;
+        root._commitDisplayModeFlip(st);
+    }
 
     Timer {
         id: pauseSettleTimer
         interval: 1500
         repeat: false
-        onTriggered: root._pauseSettleActive = false
+        onTriggered: {
+            root._pauseSettleActive = false;
+            if (!root.isPlaying) {
+                root._setAnimClockRunning(Date.now(), false);
+            }
+        }
     }
 
     Timer {
@@ -504,11 +730,12 @@ Item {
     function _tickLyricsFrame() {
         const now = Date.now();
         const posMs = root._effectivePositionMs(now);
+        const animWallMs = root._effectiveAnimWallMs(now);
         const force = root._forceNextScroll;
         root._forceNextScroll = false;
         bridge.tick_playback(
             posMs,
-            now,
+            animWallMs,
             flick.contentY,
             force,
             root.relaxScroll,
@@ -590,7 +817,7 @@ Item {
         const now = Date.now();
         bridge.tick_playback(
             root._effectivePositionMs(now),
-            now,
+            root._effectiveAnimWallMs(now),
             flick.contentY,
             wasResizing,
             root.relaxScroll,
@@ -723,6 +950,7 @@ Item {
                     property bool _isPastEval: false
                     property string posClass: ""
                     property real scrollTranslateY: 0
+                    property real _flipTranslateY: 0
                     property real bgSiblingTranslateY: 0
                     property bool isGapOpen: false
                     property real _gapOpacity: 0
@@ -730,6 +958,126 @@ Item {
                     property real _bgOpacity: 0
                     property bool _hasBgEval: false
                     property var wordEvalMap: null
+
+                    NumberAnimation {
+                        id: lineFlipAnim
+                        target: lineRoot
+                        property: "_flipTranslateY"
+                        to: 0
+                        duration: 400
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                    }
+
+                    function startFlipY(dy, durMs) {
+                        const total = dy + lineRoot._flipTranslateY;
+                        lineFlipAnim.stop();
+                        lineRoot._flipTranslateY = total;
+                        lineFlipAnim.from = total;
+                        lineFlipAnim.to = 0;
+                        lineFlipAnim.duration = durMs > 0 ? durMs : 400;
+                        lineFlipAnim.start();
+                    }
+
+                    function cancelFlipY() {
+                        lineFlipAnim.stop();
+                        lineRoot._flipTranslateY = 0;
+                    }
+
+                    function isHovered() {
+                        return lineMouse.containsMouse;
+                    }
+
+                    function hoverPlateHeight() {
+                        return hoverPill.height;
+                    }
+
+                    function startHoverFlip(hBefore, hAfter, durMs) {
+                        hoverPill.startHoverFlip(hBefore, hAfter, durMs);
+                    }
+
+                    function forceLayoutSync() {
+                        if (isGapLine || isMetadataLine) return;
+                        for (let wi = 0; wi < mainWordRepeater.count; ++wi) {
+                            const wg = mainWordRepeater.itemAt(wi);
+                            if (!wg) continue;
+                            const wraps = wg.collectSylWraps();
+                            for (let si = 0; si < wraps.length; ++si) {
+                                wraps[si].forceLayout();
+                            }
+                            wg.forceLayout();
+                        }
+                        mainWordFlow.forceLayout();
+                        if (translitFlow.visible) {
+                            translitFlow.forceLayout();
+                        }
+                        if (bgWordGroups.length > 0) {
+                            for (let wi = 0; wi < bgWordRepeater.count; ++wi) {
+                                const bg = bgWordRepeater.itemAt(wi);
+                                if (!bg) continue;
+                                const wraps = bg.collectSylWraps();
+                                for (let si = 0; si < wraps.length; ++si) {
+                                    wraps[si].forceLayout();
+                                }
+                                bg.forceLayout();
+                            }
+                            bgWordFlow.forceLayout();
+                            if (bgTranslitFlow.visible) {
+                                bgTranslitFlow.forceLayout();
+                            }
+                            bgContentCol.forceLayout();
+                        }
+                        alignRowsIfNeeded();
+                        contentCol.forceLayout();
+                    }
+
+                    function snapshotWrapPositions(includeTranslation) {
+                        const out = [];
+                        for (let wi = 0; wi < mainWordRepeater.count; ++wi) {
+                            const wg = mainWordRepeater.itemAt(wi);
+                            if (!wg) continue;
+                            const wraps = wg.collectSylWraps();
+                            for (let si = 0; si < wraps.length; ++si) {
+                                const sw = wraps[si];
+                                const pt = sw.mapToItem(contentCol, 0, 0);
+                                out.push({ item: sw, ref: contentCol, x: pt.x, y: pt.y });
+                                sw.cancelFlip();
+                            }
+                        }
+                        if (lineRoot.hasBgWords && bgContainer.visible) {
+                            for (let wi = 0; wi < bgWordRepeater.count; ++wi) {
+                                const bg = bgWordRepeater.itemAt(wi);
+                                if (!bg) continue;
+                                const wraps = bg.collectSylWraps();
+                                for (let si = 0; si < wraps.length; ++si) {
+                                    const sw = wraps[si];
+                                    const pt = sw.mapToItem(bgContentCol, 0, 0);
+                                    out.push({ item: sw, ref: bgContentCol, x: pt.x, y: pt.y });
+                                    sw.cancelFlip();
+                                }
+                            }
+                        }
+                        if (includeTranslation && translatedText.visible) {
+                            const pt = translatedText.mapToItem(contentCol, 0, 0);
+                            out.push({ item: translatedText, ref: contentCol, x: pt.x, y: pt.y });
+                            translatedText.cancelFlip();
+                        }
+                        return out;
+                    }
+
+                    function applyWrapFlips(beforeList, durMs) {
+                        for (let i = 0; i < beforeList.length; ++i) {
+                            const rec = beforeList[i];
+                            const it = rec.item;
+                            if (!it || !it.visible) continue;
+                            const pt = it.mapToItem(rec.ref || contentCol, 0, 0);
+                            const dx = rec.x - pt.x;
+                            const dy = rec.y - pt.y;
+                            if (Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5) {
+                                it.startFlip(dx, dy, durMs);
+                            }
+                        }
+                    }
 
                     function applyEvalState(ln) {
                         if (!ln) return;
@@ -798,7 +1146,7 @@ Item {
                     property real _lastGapY: 0
                     onYChanged: if (isGapLine && isGapOpen) _lastGapY = y
                     onIsGapOpenChanged: if (isGapLine && isGapOpen) _lastGapY = y
-                    readonly property real measuredBgHeight: bgWordGroups.length > 0 ? (bgWordFlow.implicitHeight + Math.round(root.fontSizePx * 0.36)) : 0
+                    readonly property real measuredBgHeight: bgWordGroups.length > 0 ? (bgContentCol.implicitHeight + Math.round(root.fontSizePx * 0.36)) : 0
                     readonly property bool originIsRight: {
                         const mixedDual = !!root.assembledData.isMixedDirection && !!root.assembledData.isDualSide;
                         return (isRightAligned && !isRtlLine)
@@ -887,29 +1235,45 @@ Item {
                         if (wgs && wgs.length > 0) {
                             for (let i = 0; i < wgs.length; ++i) {
                                 if (wgs[i].isBackground) {
-                                    const items = [];
+                                    const wraps = [];
+                                    let prevOrig = -1;
+                                    let curWrap = null;
                                     for (let k = 0; k < wgs[i].syllableIndices.length; ++k) {
                                         const si = wgs[i].syllableIndices[k];
-                                        if (si >= 0 && si < syls.length) {
-                                            items.push({ syl: syls[si], origIdx: si });
+                                        if (si < 0 || si >= syls.length) continue;
+                                        const s = syls[si];
+                                        const isSplit = !!s.isSplitPiece;
+                                        const oIdx = (s.origSylIdx !== undefined && s.origSylIdx !== null) ? s.origSylIdx : -1;
+                                        if (curWrap && isSplit && oIdx >= 0 && oIdx === prevOrig) {
+                                            curWrap.pieces.push({ syl: s, origIdx: si });
+                                            if (!curWrap.rubyText && s.romanizedText) curWrap.rubyText = s.romanizedText;
+                                        } else {
+                                            curWrap = {
+                                                pieces: [{ syl: s, origIdx: si }],
+                                                rubyText: s.romanizedText || "",
+                                                isSplit: isSplit
+                                            };
+                                            wraps.push(curWrap);
+                                            prevOrig = isSplit ? oIdx : -1;
                                         }
                                     }
-                                    if (items.length > 0) {
-                                        if (wgs[i].allowBreak && items.length > 1) {
-                                            for (let m = 0; m < items.length; ++m) {
+                                    if (wraps.length > 0) {
+                                        if (wgs[i].allowBreak && wraps.length > 1) {
+                                            for (let m = 0; m < wraps.length; ++m) {
                                                 out.push({
+                                                    rawWgIdx: i,
                                                     wg: {
                                                         isGrowable: false,
                                                         isBackground: true,
                                                         allowBreak: true,
-                                                        hasTrailingSpace: (m === items.length - 1) ? !!wgs[i].hasTrailingSpace : false,
+                                                        hasTrailingSpace: (m === wraps.length - 1) ? !!wgs[i].hasTrailingSpace : false,
                                                         isRtlWord: !!wgs[i].isRtlWord
                                                     },
-                                                    items: [items[m]]
+                                                    wraps: [wraps[m]]
                                                 });
                                             }
                                         } else {
-                                            out.push({ wg: wgs[i], items: items });
+                                            out.push({ rawWgIdx: i, wg: wgs[i], wraps: wraps });
                                         }
                                     }
                                 }
@@ -929,13 +1293,26 @@ Item {
                         }
                         return false;
                     }
+                    readonly property bool hasInlineBgTranslit: {
+                        if (!root.showTranslit) return false;
+                        const syls = modelData.syllables;
+                        if (!syls || syls.length === 0) return false;
+                        for (let i = 0; i < syls.length; ++i) {
+                            if (syls[i].isBackground && syls[i].romanizedText && syls[i].romanizedText.length > 0) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
                     readonly property var standaloneTranslitSyls: {
                         if (hasInlinePerSylTranslit) return [];
                         const ts = modelData.translitSyllables;
                         if (!ts || ts.length === 0) return [];
                         const out = [];
                         for (let i = 0; i < ts.length; ++i) {
-                            out.push({ syl: ts[i], origIdx: i });
+                            if (!ts[i].isBackground) {
+                                out.push({ syl: ts[i], origIdx: i });
+                            }
                         }
                         return out;
                     }
@@ -965,6 +1342,44 @@ Item {
                         return s;
                     }
                     readonly property bool standaloneTranslitIsRtl: root.isRtlString(standaloneTranslitJoined)
+                    readonly property var bgStandaloneTranslitSyls: {
+                        if (hasInlineBgTranslit) return [];
+                        const ts = modelData.translitSyllables;
+                        if (!ts || ts.length === 0) return [];
+                        const out = [];
+                        for (let i = 0; i < ts.length; ++i) {
+                            if (ts[i].isBackground) {
+                                out.push({ syl: ts[i], origIdx: i });
+                            }
+                        }
+                        return out;
+                    }
+                    readonly property var bgStandaloneTranslitGroups: {
+                        const out = [];
+                        let cur = [];
+                        for (let i = 0; i < bgStandaloneTranslitSyls.length; ++i) {
+                            const item = bgStandaloneTranslitSyls[i];
+                            cur.push(item);
+                            const txt = item.syl.text || "";
+                            const endsSpace = /\s$/.test(txt);
+                            if (endsSpace || i === bgStandaloneTranslitSyls.length - 1) {
+                                const wgIdx = (cur[0].syl.linkedWordGroupIdx !== undefined && cur[0].syl.linkedWordGroupIdx !== null)
+                                    ? cur[0].syl.linkedWordGroupIdx : -1;
+                                out.push({ items: cur, hasTrailingSpace: endsSpace, linkedWgIdx: wgIdx });
+                                cur = [];
+                            }
+                        }
+                        return out;
+                    }
+                    readonly property string bgStandaloneTranslitJoined: {
+                        if (bgStandaloneTranslitSyls.length === 0) return "";
+                        let s = "";
+                        for (let i = 0; i < bgStandaloneTranslitSyls.length; ++i) {
+                            s += (bgStandaloneTranslitSyls[i].syl.text || "");
+                        }
+                        return s;
+                    }
+                    readonly property bool bgStandaloneTranslitIsRtl: root.isRtlString(bgStandaloneTranslitJoined)
                     readonly property bool useRtlSubrows: root.rtlSubrowsEnabled && root.showTranslit && !root.replaceWithRomanization
                         && (lineRoot.isRtlLine || lineRoot.standaloneTranslitIsRtl)
                         && lineRoot.standaloneTranslitGroups.length > 0 && lineRoot.mainWordGroups.length > 0 && !vocalStack.usePlainLineText
@@ -972,13 +1387,20 @@ Item {
                     property real rtlTotalSubrowsHeight: 0
                     property int _rtlMeasurePass: 0
                     property string _rtlLastPartitionKey: ""
-                    onWidthChanged: _rtlMeasurePass = 0
-                    onModelDataChanged: _rtlMeasurePass = 0
+                    readonly property bool bgUseRtlSubrows: root.rtlSubrowsEnabled && root.showTranslit && !root.replaceWithRomanization
+                        && (lineRoot.isRtlLine || lineRoot.bgStandaloneTranslitIsRtl)
+                        && lineRoot.bgStandaloneTranslitGroups.length > 0 && lineRoot.bgWordGroups.length > 0
+                    property var bgRtlSubrowModels: []
+                    property real bgRtlTotalSubrowsHeight: 0
+                    property int _bgRtlMeasurePass: 0
+                    property string _bgRtlLastPartitionKey: ""
+                    onWidthChanged: { _rtlMeasurePass = 0; _bgRtlMeasurePass = 0; }
+                    onModelDataChanged: { _rtlMeasurePass = 0; _bgRtlMeasurePass = 0; }
                     Connections {
                         target: root
-                        function onFontSizePxChanged() { lineRoot._rtlMeasurePass = 0; }
-                        function onShowTranslitChanged() { lineRoot._rtlMeasurePass = 0; }
-                        function onRtlSubrowsEnabledChanged() { lineRoot._rtlMeasurePass = 0; }
+                        function onFontSizePxChanged() { lineRoot._rtlMeasurePass = 0; lineRoot._bgRtlMeasurePass = 0; }
+                        function onShowTranslitChanged() { lineRoot._rtlMeasurePass = 0; lineRoot._bgRtlMeasurePass = 0; }
+                        function onRtlSubrowsEnabledChanged() { lineRoot._rtlMeasurePass = 0; lineRoot._bgRtlMeasurePass = 0; }
                     }
 
                     readonly property bool isMixedDual: !!root.assembledData.isMixedDirection && !!root.assembledData.isDualSide
@@ -1237,11 +1659,214 @@ Item {
                         }
                     }
 
+                    function _collectBgRtlSubrowBoxes(trackId) {
+                        var boxes = [];
+                        if (!lineRoot.bgUseRtlSubrows) return boxes;
+                        var nextRowIdx = 0;
+                        for (var r = 0; r < bgRtlSubrowRepeater.count; ++r) {
+                            var srItem = bgRtlSubrowRepeater.itemAt(r);
+                            if (!srItem || !srItem.subrowFlow || !srItem.subrowRepeater) continue;
+                            var subBoxes = _collectWordGroupBoxes(srItem.subrowFlow, srItem.subrowRepeater, trackId);
+                            var maxLocalRow = 0;
+                            for (var s = 0; s < subBoxes.length; ++s) {
+                                if (subBoxes[s].rowIndex > maxLocalRow) maxLocalRow = subBoxes[s].rowIndex;
+                                subBoxes[s].rowIndex = nextRowIdx + subBoxes[s].rowIndex;
+                                boxes.push(subBoxes[s]);
+                            }
+                            nextRowIdx += maxLocalRow + 1;
+                        }
+                        return boxes;
+                    }
+
+                    function _measureBgRtlSubrowsDeferred() {
+                        if (!lineRoot.bgUseRtlSubrows) return;
+                        if (bgRtlSubrowRepeater.count !== lineRoot.bgRtlSubrowModels.length) return;
+                        const trRight = (resolveSubtextAlign(bgStandaloneTranslitJoined, true) === Text.AlignRight);
+                        let cumExtraY = 0;
+                        for (let r = 0; r < bgRtlSubrowRepeater.count; ++r) {
+                            const srItem = bgRtlSubrowRepeater.itemAt(r);
+                            if (!srItem) continue;
+                            if (srItem.subrowFlow && srItem.subrowRepeater) {
+                                _alignFlowRows(srItem.subrowFlow, srItem.subrowRepeater, trRight, bgStandaloneTranslitIsRtl);
+                            }
+                            const rowSpec = lineRoot.bgRtlSubrowModels[r];
+                            const srH = srItem.height;
+                            for (let w = rowSpec.startW; w < rowSpec.breakW; ++w) {
+                                const wgIt = bgWordRepeater.itemAt(w);
+                                if (wgIt) wgIt.rowOffsetY = cumExtraY;
+                            }
+                            srItem.y = rowSpec.rowY + cumExtraY + rowSpec.rowH;
+                            cumExtraY += srH;
+                        }
+                        const changed = Math.abs(cumExtraY - lineRoot.bgRtlTotalSubrowsHeight) > 0.5;
+                        lineRoot.bgRtlTotalSubrowsHeight = cumExtraY;
+                        let anySubrowWrapped = false;
+                        for (let r = 0; r < bgRtlSubrowRepeater.count; ++r) {
+                            const srItem = bgRtlSubrowRepeater.itemAt(r);
+                            if (!srItem || !srItem.subrowRepeater || srItem.subrowRepeater.count <= 1) continue;
+                            const srRep = srItem.subrowRepeater;
+                            const baseSrY = srRep.itemAt(0) ? srRep.itemAt(0).y : 0;
+                            for (let k = 1; k < srRep.count; ++k) {
+                                const srW = srRep.itemAt(k);
+                                if (srW && Math.abs(srW.y - baseSrY) > 2) {
+                                    anySubrowWrapped = true;
+                                    break;
+                                }
+                            }
+                            if (anySubrowWrapped) break;
+                        }
+                        if ((changed || anySubrowWrapped) && lineRoot._bgRtlMeasurePass < 4) {
+                            lineRoot._bgRtlMeasurePass += 1;
+                            remeasureTimer.restart();
+                        }
+                    }
+
+                    function _layoutBgRtlSubrows() {
+                        if (!lineRoot.bgUseRtlSubrows) {
+                            if (lineRoot.bgRtlSubrowModels.length > 0 || lineRoot.bgRtlTotalSubrowsHeight > 0) {
+                                lineRoot.bgRtlSubrowModels = [];
+                                lineRoot.bgRtlTotalSubrowsHeight = 0;
+                                lineRoot._bgRtlLastPartitionKey = "";
+                                for (let w = 0; w < bgWordRepeater.count; ++w) {
+                                    const wgIt = bgWordRepeater.itemAt(w);
+                                    if (wgIt) {
+                                        wgIt.rowOffsetY = 0;
+                                        wgIt.rtlBreakPad = 0;
+                                    }
+                                }
+                            }
+                            return;
+                        }
+                        const wLen = bgWordRepeater.count;
+                        if (wLen === 0) return;
+                        const rows = [];
+                        let rowStart = 0;
+                        let partKey = "";
+                        while (rowStart < wLen) {
+                            const firstWg = bgWordRepeater.itemAt(rowStart);
+                            if (!firstWg) break;
+                            let curTop = firstWg.y;
+                            let prevH = firstWg.height;
+                            let prevX = firstWg.x + firstWg.rowShiftX;
+                            let prevRtl = (firstWg.modelData && firstWg.modelData.wg) ? !!firstWg.modelData.wg.isRtlWord : lineRoot.isRtlLine;
+                            let maxRowH = firstWg.height;
+                            let breakW = wLen;
+                            for (let w = rowStart + 1; w < wLen; ++w) {
+                                const wgIt = bgWordRepeater.itemAt(w);
+                                if (!wgIt) continue;
+                                const wordBaseX = wgIt.x + wgIt.rowShiftX;
+                                const itemRtl = (wgIt.modelData && wgIt.modelData.wg) ? !!wgIt.modelData.wg.isRtlWord : lineRoot.isRtlLine;
+                                const itemH = wgIt.height;
+                                const minStep = Math.max(6, Math.min(prevH, itemH) * 0.6);
+                                const verticalWrap = Math.abs(wgIt.y - curTop) > minStep;
+                                const dirWrap = itemRtl !== prevRtl;
+                                const horizontalWrap = !dirWrap && (!itemRtl ? (wordBaseX < prevX - 2) : (wordBaseX > prevX + 2));
+                                if (verticalWrap || dirWrap || horizontalWrap) {
+                                    breakW = w;
+                                    break;
+                                }
+                                maxRowH = Math.max(maxRowH, itemH);
+                                prevH = itemH;
+                                prevX = wordBaseX;
+                                prevRtl = itemRtl;
+                            }
+                            const rIdx = rows.length;
+                            if (rIdx < bgRtlSubrowRepeater.count) {
+                                const existingSr = bgRtlSubrowRepeater.itemAt(rIdx);
+                                if (existingSr && existingSr.subrowRepeater && existingSr.subrowRepeater.count > 1) {
+                                    const srRep = existingSr.subrowRepeater;
+                                    const baseSrY = srRep.itemAt(0) ? srRep.itemAt(0).y : 0;
+                                    for (let k = 1; k < srRep.count; ++k) {
+                                        const srW = srRep.itemAt(k);
+                                        if (srW && Math.abs(srW.y - baseSrY) > 2) {
+                                            const wgLink = (srW.modelData && srW.modelData.localBgIdx !== undefined) ? srW.modelData.localBgIdx : -1;
+                                            if (wgLink > rowStart && wgLink < breakW) {
+                                                breakW = wgLink;
+                                                const prevWg = bgWordRepeater.itemAt(wgLink - 1);
+                                                if (prevWg) {
+                                                    let usedW = 0;
+                                                    for (let u = rowStart; u < wgLink; ++u) {
+                                                        const uIt = bgWordRepeater.itemAt(u);
+                                                        if (uIt) usedW += (uIt.width - (uIt.rtlBreakPad || 0));
+                                                    }
+                                                    const padNeeded = Math.max(0, bgWordFlow.width - usedW - 1);
+                                                    if (Math.abs((prevWg.rtlBreakPad || 0) - padNeeded) > 1) {
+                                                        prevWg.rtlBreakPad = padNeeded;
+                                                        if (lineRoot._bgRtlMeasurePass < 3) {
+                                                            lineRoot._bgRtlMeasurePass += 1;
+                                                            remeasureTimer.restart();
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                            const rawSet = {};
+                            for (let u = rowStart; u < breakW; ++u) {
+                                const bgEntry = lineRoot.bgWordGroups[u];
+                                if (bgEntry && bgEntry.rawWgIdx !== undefined) {
+                                    rawSet[bgEntry.rawWgIdx] = u;
+                                }
+                            }
+                            const trGroups = [];
+                            for (let g = 0; g < lineRoot.bgStandaloneTranslitGroups.length; ++g) {
+                                const grp = lineRoot.bgStandaloneTranslitGroups[g];
+                                if (rawSet[grp.linkedWgIdx] !== undefined) {
+                                    trGroups.push({ src: grp, localBgIdx: rawSet[grp.linkedWgIdx] });
+                                }
+                            }
+                            const cleanedGroups = [];
+                            for (let g = 0; g < trGroups.length; ++g) {
+                                const src = trGroups[g].src;
+                                cleanedGroups.push({
+                                    items: src.items,
+                                    hasTrailingSpace: (g < trGroups.length - 1) ? src.hasTrailingSpace : false,
+                                    linkedWgIdx: src.linkedWgIdx,
+                                    localBgIdx: trGroups[g].localBgIdx
+                                });
+                            }
+                            partKey += rowStart + ":" + breakW + ":" + Math.round(curTop) + ":" + Math.round(maxRowH) + ";";
+                            rows.push({
+                                startW: rowStart,
+                                breakW: breakW,
+                                rowY: curTop,
+                                rowH: maxRowH,
+                                isLast: breakW >= wLen,
+                                groups: cleanedGroups
+                            });
+                            rowStart = breakW;
+                        }
+                        if (partKey !== lineRoot._bgRtlLastPartitionKey) {
+                            if (lineRoot._bgRtlLastPartitionKey === "") {
+                                lineRoot._bgRtlMeasurePass = 0;
+                            }
+                            lineRoot._bgRtlLastPartitionKey = partKey;
+                            lineRoot.bgRtlSubrowModels = rows;
+                            Qt.callLater(lineRoot._measureBgRtlSubrowsDeferred);
+                        } else {
+                            _measureBgRtlSubrowsDeferred();
+                        }
+                    }
+
                     function alignRowsIfNeeded() {
                         const mainTargetRight = isMixedDual ? isRightAligned : (isRtlLine ? !isRightAligned : isRightAligned);
                         _alignFlowRows(mainWordFlow, mainWordRepeater, mainTargetRight, isRtlLine);
                         if (bgWordGroups.length > 0) {
                             _alignFlowRows(bgWordFlow, bgWordRepeater, mainTargetRight, isRtlLine);
+                            if (lineRoot.bgUseRtlSubrows) {
+                                _layoutBgRtlSubrows();
+                            } else {
+                                if (lineRoot.bgRtlSubrowModels.length > 0 || lineRoot.bgRtlTotalSubrowsHeight > 0) {
+                                    _layoutBgRtlSubrows();
+                                }
+                                if (bgStandaloneTranslitGroups.length > 0) {
+                                    const bgTrRight = (resolveSubtextAlign(bgStandaloneTranslitJoined, true) === Text.AlignRight);
+                                    _alignFlowRows(bgTranslitFlow, bgTranslitRepeater, bgTrRight, bgStandaloneTranslitIsRtl);
+                                }
+                            }
                         }
                         if (lineRoot.useRtlSubrows) {
                             _layoutRtlSubrows();
@@ -1271,7 +1896,9 @@ Item {
                             var wordBaseX = wgItem.x + wgItem.rowShiftX;
                             var itemRtl = (wgItem.modelData && wgItem.modelData.wg)
                                 ? !!wgItem.modelData.wg.isRtlWord
-                                : (trackId === 2 ? lineRoot.standaloneTranslitIsRtl : lineRoot.isRtlLine);
+                                : (trackId === 2
+                                    ? lineRoot.standaloneTranslitIsRtl
+                                    : (trackId === 5 ? lineRoot.bgStandaloneTranslitIsRtl : lineRoot.isRtlLine));
                             var itemH = wgItem.height;
                             if (!hasPrev) {
                                 rowIdx = 0;
@@ -1333,13 +1960,20 @@ Item {
                         if (bgWordGroups.length > 0) {
                             var bgBoxes = _collectWordGroupBoxes(bgWordFlow, bgWordRepeater, 1);
                             for (var i = 0; i < bgBoxes.length; ++i) boxes.push(bgBoxes[i]);
+                            if (lineRoot.bgUseRtlSubrows) {
+                                var bgSubBoxes = _collectBgRtlSubrowBoxes(5);
+                                for (var b = 0; b < bgSubBoxes.length; ++b) boxes.push(bgSubBoxes[b]);
+                            } else if (bgStandaloneTranslitGroups.length > 0) {
+                                var bgTrBoxes = _collectWordGroupBoxes(bgTranslitFlow, bgTranslitRepeater, 5);
+                                for (var b = 0; b < bgTrBoxes.length; ++b) boxes.push(bgTrBoxes[b]);
+                            }
                         }
                         if (lineRoot.useRtlSubrows) {
                             var subBoxes = _collectRtlSubrowBoxes(2);
                             for (var k = 0; k < subBoxes.length; ++k) boxes.push(subBoxes[k]);
                         } else if (standaloneTranslitGroups.length > 0) {
                             var trBoxes = _collectWordGroupBoxes(translitFlow, translitRepeater, 2);
-                            for (var i = 0; i < trBoxes.length; ++i) boxes.push(trBoxes[i]);
+                            for (var j = 0; j < trBoxes.length; ++j) boxes.push(trBoxes[j]);
                         }
                         return boxes;
                     }
@@ -1408,7 +2042,9 @@ Item {
                     ]
 
                     transform: Translate {
-                        y: lineRoot.inViewport ? lineRoot.scrollTranslateY : 0
+                        y: (lineRoot.inViewport || Math.abs(lineRoot._flipTranslateY) > 0.01)
+                            ? (lineRoot.scrollTranslateY + lineRoot._flipTranslateY)
+                            : 0
                     }
 
                     readonly property real targetBlurSigma: {
@@ -1433,12 +2069,53 @@ Item {
 
                     Rectangle {
                         id: hoverPill
-                        visible: !lineRoot.isGapLine && !lineRoot.isMetadataLine && !root.isPlainTextMode && lineRoot.inViewport && lineMouse.containsMouse
+                        property real flipScaleY: 1.0
+                        property real _lastHoverHeight: 0
+                        visible: !lineRoot.isGapLine && !lineRoot.isMetadataLine && !root.isPlainTextMode && lineRoot.inViewport && (opacity > 0.002 || lineMouse.containsMouse)
                         anchors.fill: parent
                         anchors.topMargin: 0
                         anchors.bottomMargin: lineRoot.lineMarginBottom
                         radius: Math.round(root.fontSizePx * 0.6)
                         color: root.isDarkSurface ? "#21ffffff" : "#14000000"
+                        opacity: lineMouse.containsMouse ? 1.0 : 0.0
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 220
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: [0.25, 0.1, 0.25, 1.0, 1.0, 1.0]
+                            }
+                        }
+                        transform: Scale {
+                            origin.x: hoverPill.width * 0.5
+                            origin.y: 0
+                            yScale: hoverPill.flipScaleY
+                        }
+                        NumberAnimation {
+                            id: hoverFlipAnim
+                            target: hoverPill
+                            property: "flipScaleY"
+                            to: 1.0
+                            duration: 400
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                        }
+                        function startHoverFlip(hBefore, hAfter, durMs) {
+                            if (hBefore <= 0.5 || hAfter <= 0.5) return;
+                            const startScale = hBefore / hAfter;
+                            if (Math.abs(startScale - 1.0) < 0.005) return;
+                            hoverFlipAnim.stop();
+                            hoverPill.flipScaleY = startScale;
+                            hoverFlipAnim.from = startScale;
+                            hoverFlipAnim.to = 1.0;
+                            hoverFlipAnim.duration = durMs > 0 ? durMs : 400;
+                            hoverFlipAnim.start();
+                        }
+                        onHeightChanged: {
+                            if (lineMouse.containsMouse && !root._displayFlipActive && _lastHoverHeight > 0.5 && height > 0.5 && Math.abs(height - _lastHoverHeight) >= 0.5) {
+                                startHoverFlip(_lastHoverHeight, height, 400);
+                            }
+                            _lastHoverHeight = height;
+                        }
                     }
 
                     MouseArea {
@@ -1459,8 +2136,9 @@ Item {
                             if (!root.isPlaying) {
                                 root._pauseSettleActive = true;
                                 pauseSettleTimer.restart();
+                                root._setAnimClockRunning(now, true);
                             }
-                            bridge.notify_lyric_click(targetMs, now);
+                            bridge.notify_lyric_click(targetMs, root._effectiveAnimWallMs(now));
                             root.seekRequested(targetMs);
                         }
                     }
@@ -1593,8 +2271,8 @@ Item {
                         width: Math.max(1, contentBlurWrap.width - contentBlurWrap.blurPadX * 2)
                         spacing: 0
 
-                        property real animScale: (root.isPlainTextMode || root.relaxScroll || !root.fullscreenMode) ? 1.0 : (lineRoot.isActive ? 1.001 : 0.93)
-                        state: (root.isPlainTextMode || root.relaxScroll || !root.fullscreenMode) ? "relax" : (lineRoot.isActive ? "active" : "inactive")
+                        property real animScale: root.isPlainTextMode ? 1.0 : (lineRoot.isActive ? 1.001 : (root.relaxScroll ? 1.0 : 0.93))
+                        state: root.isPlainTextMode ? "relax" : (lineRoot.isActive ? "active" : (root.relaxScroll ? "relax" : "inactive"))
                         states: [
                             State { name: "active"; PropertyChanges { target: contentCol; animScale: 1.001 } },
                             State { name: "inactive"; PropertyChanges { target: contentCol; animScale: 0.93 } },
@@ -1748,6 +2426,15 @@ Item {
                                         return out;
                                     }
 
+                                    function collectSylWraps() {
+                                        const out = [];
+                                        for (let k = 0; k < sylRepeater.count; ++k) {
+                                            const it = sylRepeater.itemAt(k);
+                                            if (it) out.push(it);
+                                        }
+                                        return out;
+                                    }
+
                                     Repeater {
                                         id: sylRepeater
                                         model: wordGroupRow.modelData.wraps
@@ -1757,11 +2444,56 @@ Item {
                                             required property var modelData
                                             required property int index
 
+                                            property real flipX: 0
+                                            property real flipY: 0
                                             readonly property var pieces: modelData.pieces || []
                                             readonly property string wrapRubyText: modelData.rubyText || ""
                                             readonly property bool showRubyTranslit: root.showTranslit && wrapRubyText.length > 0
                                             readonly property real sylHeight: showRubyTranslit ? root.mainRubyLineHeightPx : root.mainLineHeightPx
                                             spacing: 0
+                                            transform: Translate { x: sylWrap.flipX; y: sylWrap.flipY }
+
+                                            ParallelAnimation {
+                                                id: sylFlipAnim
+                                                NumberAnimation {
+                                                    id: sylFlipAnimX
+                                                    target: sylWrap
+                                                    property: "flipX"
+                                                    to: 0
+                                                    duration: 400
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                                                }
+                                                NumberAnimation {
+                                                    id: sylFlipAnimY
+                                                    target: sylWrap
+                                                    property: "flipY"
+                                                    to: 0
+                                                    duration: 400
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                                                }
+                                            }
+
+                                            function cancelFlip() {
+                                                sylFlipAnim.stop();
+                                                sylWrap.flipX = 0;
+                                                sylWrap.flipY = 0;
+                                            }
+
+                                            function startFlip(dx, dy, durMs) {
+                                                const d = durMs > 0 ? durMs : 400;
+                                                sylFlipAnim.stop();
+                                                sylWrap.flipX = dx;
+                                                sylWrap.flipY = dy;
+                                                sylFlipAnimX.from = dx;
+                                                sylFlipAnimX.to = 0;
+                                                sylFlipAnimX.duration = d;
+                                                sylFlipAnimY.from = dy;
+                                                sylFlipAnimY.to = 0;
+                                                sylFlipAnimY.duration = d;
+                                                sylFlipAnim.start();
+                                            }
 
                                             function collectPieceBoxes(lineIdx, trackId, rowIdx, wrapBaseX, containerW, trailingGap) {
                                                 var out = [];
@@ -1780,7 +2512,8 @@ Item {
                                                         padding: pi.piecePadX,
                                                         gapAfter: isLast ? trailingGap : 0.0,
                                                         rowContainerWidth: containerW,
-                                                        track: trackId
+                                                        track: trackId,
+                                                        charWidths: pi.useGrowable ? pi.collectCharWidths() : []
                                                     });
                                                 }
                                                 if (trackId === 0 && sylWrap.showRubyTranslit && pieceRepeater.count > 0) {
@@ -1895,6 +2628,18 @@ Item {
                                                             }
                                                         }
 
+                                                        function collectCharWidths() {
+                                                            var ws = [];
+                                                            if (!pieceItem.useGrowable) return ws;
+                                                            for (var ci = 0; ci < growCharRepeater.count; ++ci) {
+                                                                var ch = growCharRepeater.itemAt(ci);
+                                                                if (ch && ch.nonSpaceIdx >= 0) {
+                                                                    ws.push(ch.width);
+                                                                }
+                                                            }
+                                                            return ws;
+                                                        }
+
                                                         width: pieceWidth
                                                         height: sylWrap.sylHeight
 
@@ -1970,6 +2715,7 @@ Item {
                                                                 spacing: 0
 
                                                                 Repeater {
+                                                                    id: growCharRepeater
                                                                     model: {
                                                                         if (!pieceItem.useGrowable) return [];
                                                                         const gs = pieceItem.syl.graphemes || [];
@@ -2044,7 +2790,7 @@ Item {
                                                                                 anchors.fill: parent
                                                                                 visible: charGlowBox.visible
                                                                                 textureSource: charGlowSource
-                                                                                sigma: Math.max(1.0, root.fontSizePx * 0.1)
+                                                                                sigma: Math.max(1.0, root.fontSizePx * 0.147 * 0.5)
                                                                             }
 
                                                                             Item {
@@ -2468,10 +3214,33 @@ Item {
                         }
 
                         Text {
+                            id: translatedText
+                            property real flipY: 0
                             visible: root.showTranslation && !!(modelData.translatedText && modelData.translatedText.length > 0)
                             width: parent.width
                             topPadding: Math.round(root.fontSizePx * 0.2)
-                            transform: Translate { y: lineRoot.bgSiblingTranslateY }
+                            transform: Translate { y: lineRoot.bgSiblingTranslateY + translatedText.flipY }
+                            NumberAnimation {
+                                id: translatedFlipAnim
+                                target: translatedText
+                                property: "flipY"
+                                to: 0
+                                duration: 400
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                            }
+                            function cancelFlip() {
+                                translatedFlipAnim.stop();
+                                translatedText.flipY = 0;
+                            }
+                            function startFlip(dx, dy, durMs) {
+                                translatedFlipAnim.stop();
+                                translatedText.flipY = dy;
+                                translatedFlipAnim.from = dy;
+                                translatedFlipAnim.to = 0;
+                                translatedFlipAnim.duration = durMs > 0 ? durMs : 400;
+                                translatedFlipAnim.start();
+                            }
                             text: modelData.translatedText || ""
                             color: root.lyricColor
                             opacity: 0.5
@@ -2483,20 +3252,6 @@ Item {
                             horizontalAlignment: lineRoot.resolveSubtextAlign(text, false)
                         }
 
-                        Text {
-                            visible: root.showTranslit && lineRoot.isActive && !!(modelData.bgRomanizedText && modelData.bgRomanizedText.length > 0)
-                            width: parent.width
-                            topPadding: Math.round(root.fontSizePx * 0.15)
-                            transform: Translate { y: lineRoot.bgSiblingTranslateY }
-                            text: modelData.bgRomanizedText || ""
-                            color: root.lyricColor
-                            opacity: 0.72
-                            font.family: root.fontFamily
-                            font.pixelSize: Math.round(root.fontSizePx * 0.52)
-                            font.weight: Font.Bold
-                            wrapMode: Text.WordWrap
-                            horizontalAlignment: lineRoot.resolveSubtextAlign(text, true)
-                        }
 
                         Text {
                             visible: root.showTranslation && lineRoot.isActive && !!(modelData.bgTranslatedText && modelData.bgTranslatedText.length > 0)
@@ -2536,10 +3291,10 @@ Item {
 
                         readonly property real bgProg: lineRoot._hasBgEval ? lineRoot._bgProgress : (lineRoot.isActive ? 1.0 : 0.0)
                         opacity: lineRoot.inViewport
-                            ? (lineRoot._hasBgEval ? lineRoot._bgOpacity : (lineRoot.isActive ? 1.0 : 0.0))
+                            ? (lineRoot._hasBgEval ? lineRoot._bgOpacity : (lineRoot.isActive ? 0.6 : 0.0))
                             : 0.0
-                        readonly property real bgSlideY: (1.0 - bgProg) * ((modelData.bgOnTop ? 1 : -1) * root.fontSizePx * 0.84)
-                        readonly property real bgScale: 0.9 + 0.1 * bgProg
+                        readonly property real bgSlideY: (1.0 - bgProg) * ((modelData.bgOnTop ? 1 : -1) * root.fontSizePx * 0.3)
+                        readonly property real bgScale: 0.95 + 0.05 * bgProg
 
                         transform: [
                             Scale {
@@ -2591,11 +3346,22 @@ Item {
                             width: bgContainer.width + bgContainer.blurPad * 2
                             height: bgContainer.height + bgContainer.blurPad * 2
 
-                        Flow {
-                            id: bgWordFlow
+                        Column {
+                            id: bgContentCol
                             x: bgContainer.blurPad
                             width: bgContainer.width
                             y: bgContainer.blurPad + (modelData.bgOnTop ? 0 : Math.round(root.fontSizePx * 0.36))
+                            spacing: 0
+
+                        Item {
+                            id: bgVocalStack
+                            width: parent.width
+                            implicitHeight: bgWordFlow.implicitHeight + lineRoot.bgRtlTotalSubrowsHeight
+                            height: implicitHeight
+
+                        Flow {
+                            id: bgWordFlow
+                            width: parent.width
                             layoutDirection: lineRoot.isRtlLine ? Qt.RightToLeft : Qt.LeftToRight
                             spacing: 0
 
@@ -2609,23 +3375,495 @@ Item {
                                     required property int index
 
                                     property real rowShiftX: 0
+                                    property real rowOffsetY: 0
+                                    property real rtlBreakPad: 0
                                     readonly property real trailingSpaceWidth: (modelData.wg && modelData.wg.hasTrailingSpace) ? root.bgSpaceWidth : 0
+                                    layoutDirection: (modelData.wg && modelData.wg.isRtlWord) ? Qt.RightToLeft : Qt.LeftToRight
                                     spacing: 0
-                                    transform: Translate { x: bgGroupRow.rowShiftX }
+                                    transform: Translate { x: bgGroupRow.rowShiftX; y: bgGroupRow.rowOffsetY }
 
                                     function collectSyllableBoxes(lineIdx, trackId, rowIdx, wordBaseX, containerW) {
                                         var out = [];
+                                        var hasTrail = !!(bgGroupRow.modelData.wg && bgGroupRow.modelData.wg.hasTrailingSpace);
                                         for (var k = 0; k < bgSylRepeater.count; ++k) {
-                                            var si = bgSylRepeater.itemAt(k);
+                                            var wrapIt = bgSylRepeater.itemAt(k);
+                                            if (!wrapIt) continue;
+                                            var isLastWrap = (k === bgSylRepeater.count - 1);
+                                            var pieceBoxes = wrapIt.collectPieceBoxes(
+                                                lineIdx,
+                                                trackId,
+                                                rowIdx,
+                                                wordBaseX + wrapIt.x,
+                                                containerW,
+                                                isLastWrap && hasTrail ? root.bgSpaceWidth : 0.0
+                                            );
+                                            for (var p = 0; p < pieceBoxes.length; ++p) {
+                                                out.push(pieceBoxes[p]);
+                                            }
+                                        }
+                                        return out;
+                                    }
+
+                                    function collectSylWraps() {
+                                        const out = [];
+                                        for (let k = 0; k < bgSylRepeater.count; ++k) {
+                                            const it = bgSylRepeater.itemAt(k);
+                                            if (it) out.push(it);
+                                        }
+                                        return out;
+                                    }
+
+                                    Repeater {
+                                        id: bgSylRepeater
+                                        model: bgGroupRow.modelData.wraps
+
+                                        Column {
+                                            id: bgSylWrap
+                                            required property var modelData
+                                            required property int index
+
+                                            property real flipX: 0
+                                            property real flipY: 0
+                                            readonly property var pieces: modelData.pieces || []
+                                            readonly property string wrapRubyText: modelData.rubyText || ""
+                                            readonly property bool showRubyTranslit: root.showTranslit && wrapRubyText.length > 0
+                                            readonly property real sylHeight: showRubyTranslit ? root.bgRubyLineHeightPx : root.bgLineHeightPx
+                                            spacing: 0
+                                            transform: Translate { x: bgSylWrap.flipX; y: bgSylWrap.flipY }
+
+                                            ParallelAnimation {
+                                                id: bgSylFlipAnim
+                                                NumberAnimation {
+                                                    id: bgSylFlipAnimX
+                                                    target: bgSylWrap
+                                                    property: "flipX"
+                                                    to: 0
+                                                    duration: 400
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                                                }
+                                                NumberAnimation {
+                                                    id: bgSylFlipAnimY
+                                                    target: bgSylWrap
+                                                    property: "flipY"
+                                                    to: 0
+                                                    duration: 400
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: [0.41, 0.0, 0.12, 0.99, 1.0, 1.0]
+                                                }
+                                            }
+
+                                            function cancelFlip() {
+                                                bgSylFlipAnim.stop();
+                                                bgSylWrap.flipX = 0;
+                                                bgSylWrap.flipY = 0;
+                                            }
+
+                                            function startFlip(dx, dy, durMs) {
+                                                const d = durMs > 0 ? durMs : 400;
+                                                bgSylFlipAnim.stop();
+                                                bgSylWrap.flipX = dx;
+                                                bgSylWrap.flipY = dy;
+                                                bgSylFlipAnimX.from = dx;
+                                                bgSylFlipAnimX.to = 0;
+                                                bgSylFlipAnimX.duration = d;
+                                                bgSylFlipAnimY.from = dy;
+                                                bgSylFlipAnimY.to = 0;
+                                                bgSylFlipAnimY.duration = d;
+                                                bgSylFlipAnim.start();
+                                            }
+
+                                            function collectPieceBoxes(lineIdx, trackId, rowIdx, wrapBaseX, containerW, trailingGap) {
+                                                var out = [];
+                                                for (var p = 0; p < bgPieceRepeater.count; ++p) {
+                                                    var pi = bgPieceRepeater.itemAt(p);
+                                                    if (!pi) continue;
+                                                    var isLast = (p === bgPieceRepeater.count - 1);
+                                                    out.push({
+                                                        lineIndex: lineIdx,
+                                                        wordIndex: pi.origIdx,
+                                                        rowIndex: rowIdx,
+                                                        rowX: wrapBaseX + bgLettersRow.x + pi.x,
+                                                        width: pi.width,
+                                                        wrapWidth: bgSylWrap.width,
+                                                        groupWidth: bgLettersRow.width,
+                                                        padding: root.bgPadX,
+                                                        gapAfter: isLast ? trailingGap : 0.0,
+                                                        rowContainerWidth: containerW,
+                                                        track: trackId
+                                                    });
+                                                }
+                                                if (trackId === 1 && bgSylWrap.showRubyTranslit && bgPieceRepeater.count > 0) {
+                                                    var firstP = bgPieceRepeater.itemAt(0);
+                                                    if (firstP) {
+                                                        out.push({
+                                                            lineIndex: lineIdx,
+                                                            wordIndex: firstP.origIdx,
+                                                            rowIndex: rowIdx,
+                                                            rowX: wrapBaseX + bgRubyText.x,
+                                                            width: bgRubyText.width,
+                                                            wrapWidth: bgSylWrap.width,
+                                                            groupWidth: bgRubyText.width,
+                                                            padding: root.bgRubyPadX,
+                                                            gapAfter: 0.0,
+                                                            rowContainerWidth: containerW,
+                                                            track: 4
+                                                        });
+                                                    }
+                                                }
+                                                return out;
+                                            }
+
+                                            readonly property int wrapMaskState: {
+                                                if (!lineRoot.isActive && !lineRoot.isCatchingUp) return 0;
+                                                if (!root.assembledData.isWordByWord) return 2;
+                                                if (pieces.length === 0) return 0;
+                                                var we = lineRoot.findWordEval(1, pieces[0].origIdx);
+                                                return we ? we.state : 0;
+                                            }
+
+                                            Row {
+                                                id: bgLettersRow
+                                                spacing: 0
+
+                                                Repeater {
+                                                    id: bgPieceRepeater
+                                                    model: bgSylWrap.pieces
+
+                                                    Item {
+                                                        id: bgSylItem
+                                                        required property var modelData
+                                                        required property int index
+
+                                                        readonly property var syl: modelData.syl
+                                                        readonly property int origIdx: modelData.origIdx
+                                                        readonly property var wordEval: lineRoot.findWordEval(1, origIdx)
+                                                        readonly property int maskState: {
+                                                            if (wordEval) return wordEval.state;
+                                                            if (!lineRoot.isActive) return 0;
+                                                            return root.assembledData.isWordByWord ? 0 : 2;
+                                                        }
+                                                        readonly property bool useMaskLayer: (lineRoot.isActive || lineRoot.isCatchingUp) && root.assembledData.isWordByWord && !root.isPlainTextMode
+                                                        property bool _wasBright: false
+                                                        onMaskStateChanged: {
+                                                            if (useMaskLayer && maskState >= 1) _wasBright = true;
+                                                            else if (lineRoot.isActive && maskState === 0) _wasBright = false;
+                                                        }
+                                                        onUseMaskLayerChanged: { if (useMaskLayer) _wasBright = (maskState >= 1); }
+
+                                                        width: bgText.implicitWidth
+                                                        height: bgSylWrap.sylHeight
+                                                        transform: Translate {
+                                                            y: bgSylItem.wordEval ? ((bgSylItem.wordEval.liftEm || 0) * root.fontSizePx * 0.6) : 0
+                                                        }
+
+                                                        Item {
+                                                            x: -root.bgPadX
+                                                            y: -root.bgPadY
+                                                            width: bgText.implicitWidth + root.bgPadX * 2
+                                                            height: bgSylWrap.sylHeight + root.bgPadY * 2
+                                                            layer.enabled: lineRoot.inViewport && bgSylItem.useMaskLayer
+                                                            layer.smooth: true
+                                                            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
+                                                            layer.effect: ShaderEffect {
+                                                                property real uMaskPosX: bgSylItem.wordEval ? bgSylItem.wordEval.maskPosX : 0.0
+                                                                property real uItemWidth: bgSylItem.wordEval ? bgSylItem.wordEval.itemWidth : Math.max(1.0, bgText.implicitWidth + root.bgPadX * 2)
+                                                                property real uFadeWidth: bgSylItem.wordEval ? bgSylItem.wordEval.fadeWidth : (0.88 * root.fontSizePx * 0.6)
+                                                                property real uDimAlpha: bgSylItem.wordEval ? bgSylItem.wordEval.dimAlpha : 0.35
+                                                                property real uRtl: (bgSylItem.wordEval && bgSylItem.wordEval.rtl) ? 1.0 : 0.0
+                                                                property real uState: bgSylItem.maskState
+                                                                fragmentShader: "qrc:/amuseic_lyrics/shaders/syllable_mask.frag.qsb"
+                                                            }
+                                                            Text {
+                                                                id: bgText
+                                                                x: root.bgPadX
+                                                                y: root.bgPadY
+                                                                height: bgSylWrap.sylHeight
+                                                                verticalAlignment: Text.AlignVCenter
+                                                                text: (bgSylItem.syl.text || "").replace(/\s+$/, "")
+                                                                color: root.lyricColor
+                                                                font.family: root.fontFamily
+                                                                font.pixelSize: Math.round(root.fontSizePx * 0.6)
+                                                                font.weight: Font.Bold
+                                                                font.features: lineRoot.isRtlLine ? ({}) : ({ "liga": 0 })
+                                                                opacity: bgSylItem.useMaskLayer ? 1.0 : (bgSylItem.maskState === 0 ? 0.35 : 1.0)
+                                                                Behavior on opacity {
+                                                                    enabled: !bgSylItem.useMaskLayer && bgSylItem._wasBright && !lineRoot.isNoFade
+                                                                    NumberAnimation {
+                                                                        duration: 500
+                                                                        easing.type: Easing.BezierSpline
+                                                                        easing.bezierCurve: [0.25, 0.1, 0.25, 1.0, 1.0, 1.0]
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Item {
+                                                id: bgRubyText
+                                                visible: bgSylWrap.showRubyTranslit
+                                                readonly property int rubyOrigIdx: bgSylWrap.pieces.length > 0 ? bgSylWrap.pieces[0].origIdx : -1
+                                                readonly property var rubyEval: rubyOrigIdx >= 0 ? lineRoot.findWordEval(4, rubyOrigIdx) : null
+                                                readonly property int rubyMaskState: {
+                                                    if (rubyEval) return rubyEval.state;
+                                                    return bgSylWrap.wrapMaskState;
+                                                }
+                                                readonly property string rubyString: (bgSylWrap.index === bgSylRepeater.count - 1 && bgGroupRow.trailingSpaceWidth > 0)
+                                                    ? bgSylWrap.wrapRubyText.replace(/\s+$/, "")
+                                                    : bgSylWrap.wrapRubyText
+                                                readonly property bool isRubyRtl: root.isRtlString(rubyString)
+                                                readonly property bool useRubyMask: bgSylWrap.showRubyTranslit && (lineRoot.isActive || lineRoot.isCatchingUp) && root.assembledData.isWordByWord && !root.isPlainTextMode
+                                                property bool _wasBright: false
+                                                onRubyMaskStateChanged: {
+                                                    if (useRubyMask && rubyMaskState >= 1) _wasBright = true;
+                                                    else if (lineRoot.isActive && rubyMaskState === 0) _wasBright = false;
+                                                }
+                                                onUseRubyMaskChanged: { if (useRubyMask) _wasBright = (rubyMaskState >= 1); }
+                                                anchors.right: isRubyRtl ? parent.right : undefined
+                                                width: bgRubyTextInner.implicitWidth
+                                                height: bgRubyTextInner.implicitHeight
+
+                                                Item {
+                                                    x: -root.bgRubyPadX
+                                                    y: -root.bgRubyPadY
+                                                    width: bgRubyTextInner.implicitWidth + root.bgRubyPadX * 2
+                                                    height: bgRubyTextInner.implicitHeight + root.bgRubyPadY * 2
+                                                    layer.enabled: lineRoot.inViewport && bgRubyText.useRubyMask
+                                                    layer.smooth: true
+                                                    layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
+                                                    layer.effect: ShaderEffect {
+                                                        property real uMaskPosX: bgRubyText.rubyEval ? bgRubyText.rubyEval.maskPosX : 0.0
+                                                        property real uItemWidth: bgRubyText.rubyEval ? bgRubyText.rubyEval.itemWidth : Math.max(1.0, bgRubyTextInner.implicitWidth + root.bgRubyPadX * 2)
+                                                        property real uFadeWidth: bgRubyText.rubyEval ? bgRubyText.rubyEval.fadeWidth : (0.88 * root.bgRubyFontSizePx)
+                                                        property real uDimAlpha: bgRubyText.rubyEval ? bgRubyText.rubyEval.dimAlpha : 0.35
+                                                        property real uRtl: (bgRubyText.rubyEval && bgRubyText.rubyEval.rtl) ? 1.0 : (bgRubyText.isRubyRtl ? 1.0 : 0.0)
+                                                        property real uState: bgRubyText.rubyMaskState
+                                                        fragmentShader: "qrc:/amuseic_lyrics/shaders/syllable_mask.frag.qsb"
+                                                    }
+                                                    Text {
+                                                        id: bgRubyTextInner
+                                                        x: root.bgRubyPadX
+                                                        y: root.bgRubyPadY
+                                                        text: bgRubyText.rubyString
+                                                        color: root.lyricColor
+                                                        font.family: root.fontFamily
+                                                        font.pixelSize: root.bgRubyFontSizePx
+                                                        font.weight: Font.Bold
+                                                        opacity: bgRubyText.useRubyMask ? 1.0 : (bgRubyText.rubyMaskState === 0 ? 0.35 : 1.0)
+                                                        Behavior on opacity {
+                                                            enabled: !bgRubyText.useRubyMask && bgRubyText._wasBright && !lineRoot.isNoFade
+                                                            NumberAnimation {
+                                                                duration: 500
+                                                                easing.type: Easing.BezierSpline
+                                                                easing.bezierCurve: [0.25, 0.1, 0.25, 1.0, 1.0, 1.0]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Item {
+                                        visible: (bgGroupRow.trailingSpaceWidth + bgGroupRow.rtlBreakPad) > 0
+                                        width: bgGroupRow.trailingSpaceWidth + bgGroupRow.rtlBreakPad
+                                        height: 1
+                                    }
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            id: bgRtlSubrowRepeater
+                            model: lineRoot.bgUseRtlSubrows ? lineRoot.bgRtlSubrowModels : []
+                            onItemAdded: Qt.callLater(lineRoot._measureBgRtlSubrowsDeferred)
+
+                            Item {
+                                id: bgRtlSubrowItem
+                                required property var modelData
+                                required property int index
+
+                                readonly property alias subrowFlow: bgRtlSubrowFlow
+                                readonly property alias subrowRepeater: bgRtlSubrowWordRepeater
+                                readonly property real topPad: Math.round(root.bgRubyFontSizePx * 0.1)
+                                readonly property real bottomPad: modelData.isLast ? 0 : Math.round(root.bgRubyFontSizePx * 0.25)
+
+                                x: 0
+                                y: modelData.rowY + modelData.rowH
+                                width: bgVocalStack.width
+                                height: bgRtlSubrowFlow.implicitHeight + topPad + bottomPad
+                                opacity: 0.8
+                                onHeightChanged: Qt.callLater(lineRoot._measureBgRtlSubrowsDeferred)
+
+                                Flow {
+                                    id: bgRtlSubrowFlow
+                                    width: parent.width
+                                    y: bgRtlSubrowItem.topPad
+                                    layoutDirection: lineRoot.bgStandaloneTranslitIsRtl ? Qt.RightToLeft : Qt.LeftToRight
+                                    spacing: 0
+
+                                    Repeater {
+                                        id: bgRtlSubrowWordRepeater
+                                        model: bgRtlSubrowItem.modelData.groups
+
+                                        Row {
+                                            id: bgRtlSubWordRow
+                                            required property var modelData
+                                            required property int index
+
+                                            property real rowShiftX: 0
+                                            readonly property real trailingSpaceWidth: modelData.hasTrailingSpace ? root.bgTrSpaceWidth : 0
+                                            spacing: 0
+                                            transform: Translate { x: bgRtlSubWordRow.rowShiftX }
+
+                                            function collectSyllableBoxes(lineIdx, trackId, rowIdx, wordBaseX, containerW) {
+                                                var out = [];
+                                                for (var k = 0; k < bgRtlSubSylRepeater.count; ++k) {
+                                                    var si = bgRtlSubSylRepeater.itemAt(k);
+                                                    if (!si) continue;
+                                                    var isLast = (k === bgRtlSubSylRepeater.count - 1);
+                                                    out.push({
+                                                        lineIndex: lineIdx,
+                                                        wordIndex: si.origIdx,
+                                                        rowIndex: rowIdx,
+                                                        rowX: wordBaseX + si.x,
+                                                        width: si.width,
+                                                        padding: root.bgRubyPadX,
+                                                        gapAfter: (isLast && bgRtlSubWordRow.modelData.hasTrailingSpace) ? root.bgTrSpaceWidth : 0.0,
+                                                        rowContainerWidth: containerW,
+                                                        track: trackId
+                                                    });
+                                                }
+                                                return out;
+                                            }
+
+                                            Repeater {
+                                                id: bgRtlSubSylRepeater
+                                                model: bgRtlSubWordRow.modelData.items
+
+                                                Item {
+                                                    id: bgRtlSubSylItem
+                                                    required property var modelData
+                                                    required property int index
+
+                                                    readonly property var syl: modelData.syl
+                                                    readonly property int origIdx: modelData.origIdx
+                                                    readonly property var wordEval: lineRoot.findWordEval(5, origIdx)
+                                                    readonly property int maskState: {
+                                                        if (wordEval) return wordEval.state;
+                                                        if (!lineRoot.isActive) return 0;
+                                                        return root.assembledData.isWordByWord ? 0 : 2;
+                                                    }
+                                                    readonly property bool useMaskLayer: (lineRoot.isActive || lineRoot.isCatchingUp) && root.assembledData.isWordByWord && !root.isPlainTextMode
+                                                    property bool _wasBright: false
+                                                    onMaskStateChanged: {
+                                                        if (useMaskLayer && maskState >= 1) _wasBright = true;
+                                                        else if (lineRoot.isActive && maskState === 0) _wasBright = false;
+                                                    }
+                                                    onUseMaskLayerChanged: {
+                                                        if (useMaskLayer) _wasBright = (maskState >= 1);
+                                                    }
+
+                                                    width: bgRtlSubSylText.implicitWidth
+                                                    height: root.bgRubyLineHeightPx
+
+                                                    Item {
+                                                        x: -root.bgRubyPadX
+                                                        y: -root.bgRubyPadY
+                                                        width: bgRtlSubSylText.implicitWidth + root.bgRubyPadX * 2
+                                                        height: root.bgRubyLineHeightPx + root.bgRubyPadY * 2
+                                                        layer.enabled: lineRoot.inViewport && bgRtlSubSylItem.useMaskLayer
+                                                        layer.smooth: true
+                                                        layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
+                                                        layer.effect: ShaderEffect {
+                                                            property variant src
+                                                            property real maskPosX: bgRtlSubSylItem.wordEval ? bgRtlSubSylItem.wordEval.maskPosX : 0.0
+                                                            property real itemWidth: Math.max(1.0, bgRtlSubSylText.implicitWidth + root.bgRubyPadX * 2)
+                                                            property real fadeWidth: bgRtlSubSylItem.wordEval ? bgRtlSubSylItem.wordEval.fadeWidth : Math.max(1.0, 0.88 * root.fontSizePx)
+                                                            property real dimAlpha: bgRtlSubSylItem.wordEval ? bgRtlSubSylItem.wordEval.dimAlpha : 0.35
+                                                            property real maskState: bgRtlSubSylItem.maskState
+                                                            property real rtl: (bgRtlSubSylItem.wordEval && bgRtlSubSylItem.wordEval.rtl) ? 1.0 : 0.0
+                                                            fragmentShader: root.sweepShaderUrl
+                                                        }
+                                                        Text {
+                                                            id: bgRtlSubSylText
+                                                            x: root.bgRubyPadX
+                                                            y: root.bgRubyPadY
+                                                            text: bgRtlSubSylItem.syl.text || ""
+                                                            color: root.lyricColor
+                                                            opacity: bgRtlSubSylItem.useMaskLayer ? 1.0 : (bgRtlSubSylItem.maskState === 0 ? 0.35 : 1.0)
+                                                            Behavior on opacity {
+                                                                enabled: !bgRtlSubSylItem.useMaskLayer && bgRtlSubSylItem._wasBright && !lineRoot.isNoFade
+                                                                NumberAnimation {
+                                                                    duration: 500
+                                                                    easing.type: Easing.BezierSpline
+                                                                    easing.bezierCurve: [0.25, 0.1, 0.25, 1.0, 1.0, 1.0]
+                                                                }
+                                                            }
+                                                            font.family: root.fontFamily
+                                                            font.pixelSize: root.bgRubyFontSizePx
+                                                            font.weight: Font.Bold
+                                                            font.features: lineRoot.bgStandaloneTranslitIsRtl ? ({}) : ({ "liga": 0 })
+                                                            lineHeightMode: Text.FixedHeight
+                                                            lineHeight: root.bgRubyLineHeightPx
+                                                            verticalAlignment: Text.AlignVCenter
+                                                            renderType: Text.QtRendering
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Item {
+                                                visible: bgRtlSubWordRow.trailingSpaceWidth > 0
+                                                width: bgRtlSubWordRow.trailingSpaceWidth
+                                                height: 1
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        }
+
+                        Flow {
+                            id: bgTranslitFlow
+                            visible: !lineRoot.bgUseRtlSubrows && root.showTranslit && !root.replaceWithRomanization && lineRoot.bgStandaloneTranslitGroups.length > 0
+                            width: parent.width
+                            topPadding: Math.round(root.fontSizePx * 0.12)
+                            opacity: 0.8
+                            layoutDirection: lineRoot.bgStandaloneTranslitIsRtl ? Qt.RightToLeft : Qt.LeftToRight
+                            spacing: 0
+
+                            Repeater {
+                                id: bgTranslitRepeater
+                                model: lineRoot.bgStandaloneTranslitGroups
+
+                                Row {
+                                    id: bgTrWordRow
+                                    required property var modelData
+                                    required property int index
+
+                                    property real rowShiftX: 0
+                                    readonly property real trailingSpaceWidth: modelData.hasTrailingSpace ? root.bgTrSpaceWidth : 0
+                                    spacing: 0
+                                    transform: Translate { x: bgTrWordRow.rowShiftX }
+
+                                    function collectSyllableBoxes(lineIdx, trackId, rowIdx, wordBaseX, containerW) {
+                                        var out = [];
+                                        for (var k = 0; k < bgTrSylRepeater.count; ++k) {
+                                            var si = bgTrSylRepeater.itemAt(k);
                                             if (!si) continue;
+                                            var isLast = (k === bgTrSylRepeater.count - 1);
                                             out.push({
                                                 lineIndex: lineIdx,
                                                 wordIndex: si.origIdx,
                                                 rowIndex: rowIdx,
                                                 rowX: wordBaseX + si.x,
                                                 width: si.width,
-                                                padding: root.bgPadX,
-                                                gapAfter: (k === bgSylRepeater.count - 1 && bgGroupRow.modelData.wg && bgGroupRow.modelData.wg.hasTrailingSpace) ? root.bgSpaceWidth : 0.0,
+                                                padding: root.bgRubyPadX,
+                                                gapAfter: (isLast && bgTrWordRow.modelData.hasTrailingSpace) ? root.bgTrSpaceWidth : 0.0,
                                                 rowContainerWidth: containerW,
                                                 track: trackId
                                             });
@@ -2634,17 +3872,17 @@ Item {
                                     }
 
                                     Repeater {
-                                        id: bgSylRepeater
-                                        model: bgGroupRow.modelData.items
+                                        id: bgTrSylRepeater
+                                        model: bgTrWordRow.modelData.items
 
                                         Item {
-                                            id: bgSylItem
+                                            id: bgTrSylItem
                                             required property var modelData
                                             required property int index
 
                                             readonly property var syl: modelData.syl
                                             readonly property int origIdx: modelData.origIdx
-                                            readonly property var wordEval: lineRoot.findWordEval(1, origIdx)
+                                            readonly property var wordEval: lineRoot.findWordEval(5, origIdx)
                                             readonly property int maskState: {
                                                 if (wordEval) return wordEval.state;
                                                 if (!lineRoot.isActive) return 0;
@@ -2658,44 +3896,43 @@ Item {
                                             }
                                             onUseMaskLayerChanged: { if (useMaskLayer) _wasBright = (maskState >= 1); }
 
-                                            width: bgText.implicitWidth
-                                            height: root.bgLineHeightPx
-                                            transform: Translate {
-                                                y: bgSylItem.wordEval ? ((bgSylItem.wordEval.liftEm || 0) * root.fontSizePx * 0.6) : 0
-                                            }
+                                            width: bgTrSylText.implicitWidth
+                                            height: Math.round(root.bgRubyFontSizePx * 1.25)
 
                                             Item {
-                                                x: -root.bgPadX
-                                                y: -root.bgPadY
-                                                width: bgText.implicitWidth + root.bgPadX * 2
-                                                height: root.bgLineHeightPx + root.bgPadY * 2
-                                                layer.enabled: lineRoot.inViewport && bgSylItem.useMaskLayer
+                                                x: -root.bgRubyPadX
+                                                y: -root.bgRubyPadY
+                                                width: bgTrSylText.implicitWidth + root.bgRubyPadX * 2
+                                                height: Math.round(root.bgRubyFontSizePx * 1.25) + root.bgRubyPadY * 2
+                                                layer.enabled: lineRoot.inViewport && bgTrSylItem.useMaskLayer
                                                 layer.smooth: true
                                                 layer.textureSize: Qt.size(Math.max(1, Math.ceil(width * root.dpr)), Math.max(1, Math.ceil(height * root.dpr)))
                                                 layer.effect: ShaderEffect {
-                                                    property real uMaskPosX: bgSylItem.wordEval ? bgSylItem.wordEval.maskPosX : 0.0
-                                                    property real uItemWidth: bgSylItem.wordEval ? bgSylItem.wordEval.itemWidth : Math.max(1.0, bgText.implicitWidth + root.bgPadX * 2)
-                                                    property real uFadeWidth: bgSylItem.wordEval ? bgSylItem.wordEval.fadeWidth : (0.88 * root.fontSizePx * 0.6)
-                                                    property real uDimAlpha: bgSylItem.wordEval ? bgSylItem.wordEval.dimAlpha : 0.35
-                                                    property real uRtl: (bgSylItem.wordEval && bgSylItem.wordEval.rtl) ? 1.0 : 0.0
-                                                    property real uState: bgSylItem.maskState
+                                                    property real uMaskPosX: bgTrSylItem.wordEval ? bgTrSylItem.wordEval.maskPosX : 0.0
+                                                    property real uItemWidth: bgTrSylItem.wordEval ? bgTrSylItem.wordEval.itemWidth : Math.max(1.0, bgTrSylText.implicitWidth + root.bgRubyPadX * 2)
+                                                    property real uFadeWidth: bgTrSylItem.wordEval ? bgTrSylItem.wordEval.fadeWidth : (0.88 * root.bgRubyFontSizePx)
+                                                    property real uDimAlpha: bgTrSylItem.wordEval ? bgTrSylItem.wordEval.dimAlpha : 0.35
+                                                    property real uRtl: (bgTrSylItem.wordEval && bgTrSylItem.wordEval.rtl) ? 1.0 : 0.0
+                                                    property real uState: bgTrSylItem.maskState
                                                     fragmentShader: "qrc:/amuseic_lyrics/shaders/syllable_mask.frag.qsb"
                                                 }
                                                 Text {
-                                                    id: bgText
-                                                    x: root.bgPadX
-                                                    y: root.bgPadY
-                                                    height: root.bgLineHeightPx
+                                                    id: bgTrSylText
+                                                    x: root.bgRubyPadX
+                                                    y: root.bgRubyPadY
+                                                    height: Math.round(root.bgRubyFontSizePx * 1.25)
                                                     verticalAlignment: Text.AlignVCenter
-                                                    text: (bgSylItem.syl.text || "").replace(/\s+$/, "")
+                                                    text: (bgTrSylItem.index === bgTrSylRepeater.count - 1 && bgTrWordRow.trailingSpaceWidth > 0)
+                                                        ? (bgTrSylItem.syl.text || "").replace(/\s+$/, "")
+                                                        : (bgTrSylItem.syl.text || "")
                                                     color: root.lyricColor
                                                     font.family: root.fontFamily
-                                                    font.pixelSize: Math.round(root.fontSizePx * 0.6)
+                                                    font.pixelSize: root.bgRubyFontSizePx
                                                     font.weight: Font.Bold
-                                                    font.features: lineRoot.isRtlLine ? ({}) : ({ "liga": 0 })
-                                                    opacity: bgSylItem.useMaskLayer ? 1.0 : (bgSylItem.maskState === 0 ? 0.35 : 1.0)
+                                                    font.features: lineRoot.bgStandaloneTranslitIsRtl ? ({}) : ({ "liga": 0 })
+                                                    opacity: bgTrSylItem.useMaskLayer ? 1.0 : (bgTrSylItem.maskState === 0 ? 0.35 : 1.0)
                                                     Behavior on opacity {
-                                                        enabled: !bgSylItem.useMaskLayer && bgSylItem._wasBright && !lineRoot.isNoFade
+                                                        enabled: !bgTrSylItem.useMaskLayer && bgTrSylItem._wasBright && !lineRoot.isNoFade
                                                         NumberAnimation {
                                                             duration: 500
                                                             easing.type: Easing.BezierSpline
@@ -2708,12 +3945,28 @@ Item {
                                     }
 
                                     Item {
-                                        visible: bgGroupRow.trailingSpaceWidth > 0
-                                        width: bgGroupRow.trailingSpaceWidth
+                                        visible: bgTrWordRow.trailingSpaceWidth > 0
+                                        width: bgTrWordRow.trailingSpaceWidth
                                         height: 1
                                     }
                                 }
                             }
+                        }
+
+                        Text {
+                            id: bgRomanizedFallback
+                            visible: root.showTranslit && !root.replaceWithRomanization && !lineRoot.hasInlineBgTranslit && lineRoot.bgStandaloneTranslitSyls.length === 0 && !!(modelData.bgRomanizedText && modelData.bgRomanizedText.length > 0)
+                            width: parent.width
+                            topPadding: Math.round(root.fontSizePx * 0.12)
+                            text: modelData.bgRomanizedText || ""
+                            color: root.lyricColor
+                            opacity: 0.72
+                            font.family: root.fontFamily
+                            font.pixelSize: root.bgRubyFontSizePx
+                            font.weight: Font.Bold
+                            wrapMode: Text.WordWrap
+                            horizontalAlignment: lineRoot.resolveSubtextAlign(text, true)
+                        }
                         }
                         }
                     }
@@ -2756,13 +4009,16 @@ Item {
                 visible: isGapLine && (isActive
                     || (evalState && evalState.gapEndedScale !== undefined && evalState.gapEndedScale > 0.001))
                 x: 0
-                y: linesColumn.y + (lineItem ? (isGapOpen ? lineItem.y : lineItem._lastGapY) : 0)
+                y: linesColumn.y + (lineItem ? ((isGapOpen || lineItem._lastGapY <= 0) ? lineItem.y : lineItem._lastGapY) : 0)
                 width: linesColumn.width
                 height: Math.round(root.fontSizePx * 1.8)
                 opacity: evalState && evalState.gapOpacity !== undefined ? evalState.gapOpacity : 0.0
                 z: 2
                 transform: Translate {
-                    y: gapOverlayItem.visible && gapOverlayItem.evalState ? (gapOverlayItem.evalState.scrollTranslateY || 0) : 0
+                    y: gapOverlayItem.visible
+                        ? ((gapOverlayItem.evalState ? (gapOverlayItem.evalState.scrollTranslateY || 0) : 0)
+                            + (gapOverlayItem.lineItem ? gapOverlayItem.lineItem._flipTranslateY : 0))
+                        : 0
                 }
 
                 Row {

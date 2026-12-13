@@ -871,7 +871,7 @@ fn build_word_groups_and_syllables(
             );
         }
 
-        translit_fg
+        let mut out: Vec<TimedSyllable> = translit_fg
             .iter()
             .enumerate()
             .map(|(ti, s)| {
@@ -899,7 +899,7 @@ fn build_word_groups_and_syllables(
                     start_time_ms: s.time,
                     duration_ms: s.duration,
                     end_time_ms: s.time + s.duration,
-                    is_background: s.is_background,
+                    is_background: false,
                     syllable_idx: ti,
                     is_word_end: s.text.ends_with(' ') || ti + 1 >= translit_fg.len(),
                     word_group_idx: ti,
@@ -915,7 +915,71 @@ fn build_word_groups_and_syllables(
                     ..Default::default()
                 }
             })
-            .collect()
+            .collect();
+
+        let bg_wgs: Vec<&TimedWordGroup> =
+            word_groups.iter().filter(|wg| wg.is_background).collect();
+        let mut wg_idx_to_bg_pos: HashMap<usize, usize> = HashMap::with_capacity(bg_wgs.len());
+        for (pos, wg) in bg_wgs.iter().enumerate() {
+            wg_idx_to_bg_pos.insert(wg.word_group_idx, pos);
+        }
+        let mut orig_to_bg_pos: HashMap<usize, usize> = HashMap::new();
+        for syl in &syllables {
+            if syl.is_background
+                && let Some(&pos) = wg_idx_to_bg_pos.get(&syl.word_group_idx)
+            {
+                orig_to_bg_pos.entry(syl.orig_syl_idx).or_insert(pos);
+            }
+        }
+        let translit_bg: Vec<&RawSyllable> =
+            raw_translit.iter().filter(|s| s.is_background).collect();
+        let exact_bg_match = line_or_translit_is_rtl
+            && !bg_indices.is_empty()
+            && translit_bg.len() == bg_indices.len();
+        for (bi, s) in translit_bg.iter().enumerate() {
+            let clean_text = strip_parens(&s.text);
+            let linked_word_group_idx = if !line_or_translit_is_rtl || bg_wgs.is_empty() {
+                None
+            } else if exact_bg_match {
+                orig_to_bg_pos.get(&bg_indices[bi]).copied()
+            } else {
+                let ts_start = s.time;
+                let ts_end = ts_start + s.duration.max(1.0);
+                let mut best_pos = 0usize;
+                let mut best_overlap = f64::NEG_INFINITY;
+                for (pos, wg) in bg_wgs.iter().enumerate() {
+                    let wg_end = wg.start_time_ms + wg.duration_ms.max(1.0);
+                    let overlap = ts_end.min(wg_end) - ts_start.max(wg.start_time_ms);
+                    if overlap > best_overlap {
+                        best_overlap = overlap;
+                        best_pos = pos;
+                    }
+                }
+                Some(best_pos)
+            };
+            let full_idx = out.len();
+            out.push(TimedSyllable {
+                text: clean_text.clone(),
+                start_time_ms: s.time,
+                duration_ms: s.duration,
+                end_time_ms: s.time + s.duration,
+                is_background: true,
+                syllable_idx: full_idx,
+                is_word_end: clean_text.ends_with(' ') || bi + 1 >= translit_bg.len(),
+                word_group_idx: full_idx,
+                word_start_ms: s.time,
+                word_duration_ms: s.duration,
+                word_char_len: count_graphemes(clean_text.trim()),
+                syl_char_len: count_graphemes(clean_text.trim()),
+                is_standalone_syl: true,
+                is_split_script: is_need_split_char(clean_text.trim()),
+                orig_syl_idx: full_idx,
+                orig_piece_count: 1,
+                linked_word_group_idx,
+                ..Default::default()
+            });
+        }
+        out
     };
 
     BuiltLine {
@@ -1245,95 +1309,167 @@ pub fn assemble_timed_lines_full(
         return assemble_timed_lines_with_options(raw_lines, agents, is_word_by_word, &base_opts);
     }
 
-    let effective_lines: Vec<RawLyricLine> =
-        if opts.larger_text_mode == LargerTextMode::Romanization {
-            raw_lines
-                .iter()
-                .map(|l| {
-                    let mut cloned = l.clone();
-                    if let Some(ref rom) = l.romanized_text
-                        && !rom.is_empty()
-                        && rom.trim() != l.text.trim()
-                    {
-                        cloned.text = rom.clone();
-                        cloned.romanized_text = Some(l.text.clone());
-                    }
-                    if !cloned.translit_syllabus.is_empty()
-                        && cloned.syllabus.iter().all(|s| s.romanized_text.is_none())
-                    {
-                        if cloned.translit_syllabus.len() == cloned.syllabus.len() {
-                            for (s, tw) in cloned
-                                .syllabus
-                                .iter_mut()
-                                .zip(cloned.translit_syllabus.iter())
-                            {
-                                if !tw.text.is_empty() {
-                                    s.romanized_text = Some(tw.text.clone());
-                                }
-                            }
-                            cloned.translit_syllabus.clear();
-                        } else {
-                            let fg_idx: Vec<usize> = cloned
-                                .syllabus
-                                .iter()
-                                .enumerate()
-                                .filter(|(_, s)| !s.is_background)
-                                .map(|(i, _)| i)
-                                .collect();
-                            let tr_fg: Vec<&RawSyllable> = cloned
-                                .translit_syllabus
-                                .iter()
-                                .filter(|s| !s.is_background)
-                                .collect();
-                            if !fg_idx.is_empty() && tr_fg.len() == fg_idx.len() {
-                                for (ti, &si) in fg_idx.iter().enumerate() {
-                                    if !tr_fg[ti].text.is_empty() {
-                                        cloned.syllabus[si].romanized_text =
-                                            Some(tr_fg[ti].text.clone());
-                                    }
-                                }
-                            }
-                            let bg_idx: Vec<usize> = cloned
-                                .syllabus
-                                .iter()
-                                .enumerate()
-                                .filter(|(_, s)| s.is_background)
-                                .map(|(i, _)| i)
-                                .collect();
-                            let tr_bg: Vec<&RawSyllable> = cloned
-                                .translit_syllabus
-                                .iter()
-                                .filter(|s| s.is_background)
-                                .collect();
-                            if !bg_idx.is_empty() && tr_bg.len() == bg_idx.len() {
-                                for (ti, &si) in bg_idx.iter().enumerate() {
-                                    if !tr_bg[ti].text.is_empty() {
-                                        cloned.syllabus[si].romanized_text =
-                                            Some(tr_bg[ti].text.clone());
-                                    }
-                                }
-                            }
-                            if fg_idx.len() == tr_fg.len() && bg_idx.len() == tr_bg.len() {
-                                cloned.translit_syllabus.clear();
-                            }
-                        }
-                    }
-                    for s in &mut cloned.syllabus {
-                        if let Some(ref rom) = s.romanized_text
-                            && !rom.is_empty()
-                            && rom.trim() != s.text.trim()
+    let effective_lines: Vec<RawLyricLine> = if opts.larger_text_mode
+        == LargerTextMode::Romanization
+    {
+        raw_lines
+            .iter()
+            .map(|l| {
+                let mut cloned = l.clone();
+                if let Some(ref rom) = l.romanized_text
+                    && !rom.is_empty()
+                    && rom.trim() != l.text.trim()
+                {
+                    cloned.text = rom.clone();
+                    cloned.romanized_text = Some(l.text.clone());
+                }
+                let orig_bg_joined: String = l
+                    .syllabus
+                    .iter()
+                    .filter(|s| s.is_background)
+                    .map(|s| strip_parens(&s.text))
+                    .collect();
+                if let Some(ref bg_rom) = l.bg_romanized_text
+                    && !bg_rom.is_empty()
+                    && !orig_bg_joined.trim().is_empty()
+                    && bg_rom.trim() != orig_bg_joined.trim()
+                {
+                    cloned.bg_romanized_text = Some(orig_bg_joined.trim().to_string());
+                }
+                if !cloned.translit_syllabus.is_empty()
+                    && cloned.syllabus.iter().all(|s| s.romanized_text.is_none())
+                {
+                    if cloned.translit_syllabus.len() == cloned.syllabus.len() {
+                        for (s, tw) in cloned
+                            .syllabus
+                            .iter_mut()
+                            .zip(cloned.translit_syllabus.iter())
                         {
-                            let orig = s.text.clone();
-                            s.text = rom.clone();
-                            s.romanized_text = Some(orig);
+                            if !tw.text.is_empty() {
+                                s.romanized_text = Some(tw.text.clone());
+                            }
                         }
+                        cloned.translit_syllabus.clear();
+                    } else {
+                        let fg_idx: Vec<usize> = cloned
+                            .syllabus
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, s)| !s.is_background)
+                            .map(|(i, _)| i)
+                            .collect();
+                        let tr_fg: Vec<&RawSyllable> = cloned
+                            .translit_syllabus
+                            .iter()
+                            .filter(|s| !s.is_background)
+                            .collect();
+                        let fg_exact = !fg_idx.is_empty() && tr_fg.len() == fg_idx.len();
+                        if fg_exact {
+                            for (ti, &si) in fg_idx.iter().enumerate() {
+                                if !tr_fg[ti].text.is_empty() {
+                                    cloned.syllabus[si].romanized_text =
+                                        Some(tr_fg[ti].text.clone());
+                                }
+                            }
+                        }
+                        let bg_idx: Vec<usize> = cloned
+                            .syllabus
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, s)| s.is_background)
+                            .map(|(i, _)| i)
+                            .collect();
+                        let tr_bg: Vec<&RawSyllable> = cloned
+                            .translit_syllabus
+                            .iter()
+                            .filter(|s| s.is_background)
+                            .collect();
+                        let bg_exact = !bg_idx.is_empty() && tr_bg.len() == bg_idx.len();
+                        if bg_exact {
+                            for (ti, &si) in bg_idx.iter().enumerate() {
+                                if !tr_bg[ti].text.is_empty() {
+                                    cloned.syllabus[si].romanized_text =
+                                        Some(tr_bg[ti].text.clone());
+                                }
+                            }
+                        }
+                        if (!fg_exact && !fg_idx.is_empty() && !tr_fg.is_empty())
+                            || (!bg_exact && !bg_idx.is_empty() && !tr_bg.is_empty())
+                        {
+                            let mut assigned: Vec<String> =
+                                vec![String::new(); cloned.syllabus.len()];
+                            for tw in &cloned.translit_syllabus {
+                                if tw.text.is_empty()
+                                    || (!tw.is_background && fg_exact)
+                                    || (tw.is_background && bg_exact)
+                                {
+                                    continue;
+                                }
+                                let ts_start = tw.time;
+                                let ts_end = ts_start + tw.duration.max(1.0);
+                                let ts_mid = 0.5 * (ts_start + ts_end);
+                                let mut best_idx: Option<usize> = None;
+                                let mut best_overlap = -1.0_f64;
+                                let mut best_start_diff = f64::INFINITY;
+                                let mut best_mid_diff = f64::INFINITY;
+                                for (i, s) in cloned.syllabus.iter().enumerate() {
+                                    if s.is_background != tw.is_background {
+                                        continue;
+                                    }
+                                    let s_start = s.time;
+                                    let s_end = s_start + s.duration.max(1.0);
+                                    let overlap = ts_end.min(s_end) - ts_start.max(s_start);
+                                    let start_diff = (s_start - ts_start).abs();
+                                    let mid_diff = (0.5 * (s_start + s_end) - ts_mid).abs();
+                                    let is_better = if overlap > best_overlap + 1e-6 {
+                                        true
+                                    } else if (overlap - best_overlap).abs() <= 1e-6 {
+                                        if start_diff + 1e-6 < best_start_diff {
+                                            true
+                                        } else if (start_diff - best_start_diff).abs() <= 1e-6 {
+                                            mid_diff < best_mid_diff
+                                        } else {
+                                            false
+                                        }
+                                    } else {
+                                        false
+                                    };
+                                    if is_better {
+                                        best_overlap = overlap;
+                                        best_start_diff = start_diff;
+                                        best_mid_diff = mid_diff;
+                                        best_idx = Some(i);
+                                    }
+                                }
+                                if let Some(idx) = best_idx {
+                                    assigned[idx].push_str(&tw.text);
+                                }
+                            }
+                            for (i, text) in assigned.into_iter().enumerate() {
+                                if cloned.syllabus[i].romanized_text.is_none() && !text.is_empty() {
+                                    cloned.syllabus[i].romanized_text = Some(text);
+                                }
+                            }
+                        }
+                        cloned.translit_syllabus.clear();
                     }
-                    cloned
-                })
-                .collect()
-        } else {
-            raw_lines.to_vec()
-        };
+                }
+                for s in &mut cloned.syllabus {
+                    if let Some(ref rom) = s.romanized_text
+                        && !rom.is_empty()
+                        && rom.trim() != s.text.trim()
+                    {
+                        let orig = s.text.clone();
+                        s.text = rom.clone();
+                        s.romanized_text = Some(orig);
+                    }
+                }
+                cloned
+            })
+            .collect()
+    } else {
+        raw_lines.to_vec()
+    };
 
     let mut assembled =
         assemble_timed_lines_with_options(&effective_lines, agents, is_word_by_word, &base_opts);
@@ -1561,5 +1697,87 @@ mod tests {
             .map(|s| s.romanized_text.as_deref())
             .collect();
         assert_eq!(romans, vec![Some("you shou "), None, Some("yi ge"), None]);
+    }
+
+    #[test]
+    fn background_vocal_inline_and_rtl_romanization_and_swap() {
+        let mk_syl = |text: &str, time: f64, duration: f64, is_bg: bool| RawSyllable {
+            text: text.to_string(),
+            time,
+            duration,
+            is_background: is_bg,
+            romanized_text: None,
+            is_line_ending: None,
+            parts: None,
+        };
+        // 1. Non-RTL CJK with background vocal inline romanization
+        let line = RawLyricLine {
+            time: 1.0,
+            duration: 3.0,
+            text: "愛してる".into(),
+            syllabus: vec![
+                mk_syl("愛", 1000.0, 500.0, false),
+                mk_syl("してる", 1500.0, 500.0, false),
+                mk_syl("(ずっと)", 2000.0, 1000.0, true),
+            ],
+            singer: None,
+            translated_text: None,
+            romanized_text: Some("aishiteru".into()),
+            translit_syllabus: vec![
+                mk_syl("ai", 1000.0, 500.0, false),
+                mk_syl("shiteru", 1500.0, 500.0, false),
+                mk_syl("(zutto)", 2000.0, 1000.0, true),
+            ],
+            bg_translated_text: None,
+            bg_romanized_text: Some("zutto".into()),
+        };
+        let assembled = assemble_timed_lines_full(
+            std::slice::from_ref(&line),
+            &HashMap::new(),
+            true,
+            &FullAssembleOptions::default(),
+        );
+        let tl = &assembled.lines[0];
+        let bg_syls: Vec<&TimedSyllable> =
+            tl.syllables.iter().filter(|s| s.is_background).collect();
+        assert!(!bg_syls.is_empty());
+        assert_eq!(bg_syls[0].romanized_text.as_deref(), Some("zutto"));
+
+        // 2. LargerTextMode::Romanization swaps both main and bg syllables
+        let swapped = assemble_timed_lines_full(
+            std::slice::from_ref(&line),
+            &HashMap::new(),
+            true,
+            &FullAssembleOptions {
+                larger_text_mode: LargerTextMode::Romanization,
+                ..Default::default()
+            },
+        );
+        let stl = &swapped.lines[0];
+        let sbg: Vec<&TimedSyllable> = stl.syllables.iter().filter(|s| s.is_background).collect();
+        assert_eq!(sbg[0].text, "zutto");
+        assert_eq!(sbg[0].romanized_text.as_deref(), Some("ずっと"));
+        assert_eq!(stl.bg_romanized_text.as_deref(), Some("ずっと"));
+
+        // 3. RTL line preserves background translit_syllables
+        let rtl_built = build_word_groups_and_syllables(
+            &[
+                mk_syl("سلام", 1000.0, 500.0, false),
+                mk_syl("(يا حبيبي)", 1500.0, 500.0, true),
+            ],
+            &[
+                mk_syl("salam", 1000.0, 500.0, false),
+                mk_syl("(ya habibi)", 1500.0, 500.0, true),
+            ],
+            &AssembleOptions::default(),
+            false,
+        );
+        let bg_tr: Vec<&TimedSyllable> = rtl_built
+            .translit_syllables
+            .iter()
+            .filter(|s| s.is_background)
+            .collect();
+        assert_eq!(bg_tr.len(), 1);
+        assert_eq!(bg_tr[0].text, "ya habibi");
     }
 }

@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::constants::{
-    CSS_BLUR_AMOUNT_EM, CSS_BLUR_AMOUNT_NEAR_EM, CSS_BORDER_RADIUS_BASE_EM, CSS_FONT_SIZE_BASE_PX,
+    CSS_BG_INACTIVE_SCALE, CSS_BG_SLIDE_Y_EM, CSS_BG_VOCAL_OPACITY, CSS_BLUR_AMOUNT_EM,
+    CSS_BLUR_AMOUNT_NEAR_EM, CSS_BORDER_RADIUS_BASE_EM, CSS_FONT_SIZE_BASE_PX,
     CSS_FONT_SIZE_SUBTEXT_EM, CSS_GAP_DOT_MARGIN_EM, CSS_GAP_DOT_SIZE_EM, CSS_LYRICS_ELEVATION_EM,
     CSS_MASK_DIM_ALPHA, CSS_PADDING_BASE_EM, CSS_PADDING_GAP_EM, CSS_PADDING_LINE_PX,
     CSS_SWEEP_GRADIENT_WIDTH_EM, EMPHASIS_LIFT_EM, EMPHASIS_SCALE_GAIN, EMPHASIS_SPREAD_EM,
@@ -404,14 +405,22 @@ pub fn resolve_line_style(
     };
 
     let subtext_fs = CSS_FONT_SIZE_SUBTEXT_EM * fs;
-    let bg_vocal_opacity = if line.is_active { 1.0 } else { 0.0 };
-    let bg_vocal_scale = if line.is_active { 1.0 } else { 0.9 };
+    let bg_vocal_opacity = if line.is_active {
+        CSS_BG_VOCAL_OPACITY
+    } else {
+        0.0
+    };
+    let bg_vocal_scale = if line.is_active {
+        1.0
+    } else {
+        CSS_BG_INACTIVE_SCALE
+    };
     let bg_vocal_slide_y_px = if line.is_active {
         0.0
     } else if line.bg_on_top {
-        1.4 * subtext_fs
+        -CSS_BG_SLIDE_Y_EM * subtext_fs
     } else {
-        -1.4 * subtext_fs
+        CSS_BG_SLIDE_Y_EM * subtext_fs
     };
     let (bg_wrap_padding_top_px, bg_wrap_padding_bottom_px) = if line.bg_on_top {
         (0.0, 0.6 * subtext_fs)

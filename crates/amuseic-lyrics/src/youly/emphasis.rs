@@ -1,22 +1,25 @@
 use serde::{Deserialize, Serialize};
 
 use super::constants::{
-    EMPHASIS_DRIFT_RESYNC_MS, EMPHASIS_FALL_MAX_MS, EMPHASIS_FRAME_COUNT, EMPHASIS_FRAME_STEPS,
-    EMPHASIS_GLOW_MAX_SCALE, EMPHASIS_GLOW_RAMP_DIVISOR, EMPHASIS_LIFT_EM, EMPHASIS_SCALE_GAIN,
-    EMPHASIS_SPREAD_EM,
+    CSS_SPRING_ELEVATION_DURATION_MS, EMPHASIS_DRIFT_RESYNC_MS, EMPHASIS_FRAME_COUNT,
+    EMPHASIS_FRAME_STEPS, EMPHASIS_GLOW_MAX_SCALE, EMPHASIS_SCALE_GAIN,
 };
-use super::easing::spring_progress;
+use super::easing::{am_emphasis_ease, spring_progress};
 use super::text_utils::js_to_fixed;
+
+const DEFAULT_CHAR_WIDTH_EM: f64 = 0.6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EmphasisParams {
     pub delay: f64,
     pub hold: f64,
-    pub response: f64,
-    pub emphasis: f64,
+    pub phase_dur: f64,
+    pub max_scale: f64,
+    pub peak_envelope: f64,
     pub glow: f64,
     pub span_duration: f64,
+    pub word_span_duration: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -26,6 +29,7 @@ pub struct EmphasisFrame {
     pub translate_x_em: f64,
     pub translate_y_val: f64,
     pub scale: f64,
+    pub glow_opacity: f64,
     pub transform_css: String,
 }
 
@@ -63,6 +67,7 @@ pub struct WordEmphasisRuntime {
     pub word_start_ms: f64,
     pub word_duration_ms: f64,
     pub char_count: usize,
+    pub char_widths_em: Vec<f64>,
     pub elevation_em: f64,
     pub params: EmphasisParams,
     pub triggered: bool,
@@ -84,16 +89,18 @@ impl WordEmphasisRuntime {
             EmphasisParams {
                 delay: 0.0,
                 hold: 0.0,
-                response: duration_sec,
-                emphasis: 0.0,
+                phase_dur: duration_sec,
+                max_scale: 1.0,
+                peak_envelope: 0.0,
                 glow: 0.0,
                 span_duration: 0.0,
+                word_span_duration: 0.0,
             }
         };
         let span_duration_ms = params.span_duration * 1000.0;
         let mut chars = Vec::with_capacity(char_count);
         for i in 0..char_count {
-            let start_delay_ms = (i as f64 + 1.0) * params.delay * 1000.0;
+            let start_delay_ms = (i as f64) * params.delay * 1000.0;
             chars.push(CharEmphasisState {
                 char_index: i,
                 start_delay_ms,
@@ -114,6 +121,7 @@ impl WordEmphasisRuntime {
             word_start_ms,
             word_duration_ms,
             char_count,
+            char_widths_em: vec![DEFAULT_CHAR_WIDTH_EM; char_count],
             elevation_em,
             params,
             triggered: false,
@@ -211,8 +219,17 @@ impl WordEmphasisRuntime {
             return false;
         }
         self.chars.iter().any(|c| {
+            if !c.is_active {
+                return false;
+            }
+            if let Some(fall_wall) = c.fall_start_wall_ms {
+                let fall_dur = CSS_SPRING_ELEVATION_DURATION_MS.max(c.fall_remaining_ms);
+                if (now_ms - fall_wall) < fall_dur {
+                    return true;
+                }
+            }
             let t = Self::live_char_time(c, now_ms);
-            c.is_active && t < c.end_ms
+            t < c.end_ms
         })
     }
 
@@ -223,12 +240,10 @@ impl WordEmphasisRuntime {
         self.deferred_cleanup = true;
         for c in &mut self.chars {
             let cur = Self::live_char_time(c, now_ms);
-            let remaining = c.end_ms - cur;
-            if remaining > 0.0 {
-                c.fall_start_anim_ms = Some(cur);
-                c.fall_start_wall_ms = Some(now_ms);
-                c.fall_remaining_ms = remaining;
-            }
+            let remaining = (c.end_ms - cur).max(0.0);
+            c.fall_start_anim_ms = Some(cur);
+            c.fall_start_wall_ms = Some(now_ms);
+            c.fall_remaining_ms = remaining;
         }
     }
 
@@ -277,23 +292,24 @@ impl WordEmphasisRuntime {
         }
 
         let live_elapsed = Self::live_char_time(c, now_ms);
-        let mut sample = eval_emphasis_at_elapsed_ms(
+        let mut sample = eval_emphasis_at_elapsed_ms_with_widths(
             self.word_duration_ms,
             self.char_count,
             char_index,
             live_elapsed,
             self.elevation_em,
+            Some(&self.char_widths_em),
         );
 
         if let (Some(fall_start_anim), Some(fall_start_wall)) =
             (c.fall_start_anim_ms, c.fall_start_wall_ms)
         {
             let elapsed_since_deact = (now_ms - fall_start_wall).max(0.0);
-            let fall_em = eval_emphasis_fall_em(
+            let fall_em = eval_emphasis_fall_em_at_snapshot(
                 self.word_duration_ms,
                 self.char_count,
                 char_index,
-                fall_start_anim + elapsed_since_deact,
+                fall_start_anim,
                 elapsed_since_deact,
                 self.elevation_em,
             );
@@ -305,46 +321,168 @@ impl WordEmphasisRuntime {
 }
 
 pub fn get_emphasis_params(duration: f64, count: usize) -> EmphasisParams {
-    let count_f = count as f64;
-    let delay = ((duration / count_f) * 0.4).min(0.4);
-    let hold = (2.0 * duration) / count_f;
-    let response = 3.0_f64.min(duration);
-    let emphasis = (duration - 1.0).clamp(0.0, 1.0);
-    let glow =
-        EMPHASIS_GLOW_MAX_SCALE * ((duration - 1.0) / EMPHASIS_GLOW_RAMP_DIVISOR).clamp(0.0, 1.0);
-    let span_duration = hold + response * 2.0;
+    let raw_dur = duration.max(0.001);
+    let count_f = count.max(1) as f64;
+    let phase_dur = 3.0_f64.min(raw_dur);
+    let delay = ((0.4 * raw_dur) / count_f).min(0.4);
+    let hold = (2.0 * raw_dur) / count_f;
+    let scale_t = raw_dur.clamp(1.0, 2.0) - 1.0;
+    let max_scale = 1.0 + EMPHASIS_SCALE_GAIN * scale_t;
+    let peak_envelope = am_emphasis_ease((hold / phase_dur).min(1.0));
+    let glow = EMPHASIS_GLOW_MAX_SCALE * peak_envelope;
+    let span_duration = hold + phase_dur;
+    let word_span_duration = (count.saturating_sub(1) as f64) * delay + span_duration;
     EmphasisParams {
         delay,
         hold,
-        response,
-        emphasis,
+        phase_dur,
+        max_scale,
+        peak_envelope,
         glow,
         span_duration,
+        word_span_duration,
     }
 }
 
-#[inline]
-fn eval_emphasis_step(
-    frame: usize,
-    side: f64,
+fn eval_word_step_all_chars(
     params: &EmphasisParams,
+    count: usize,
+    char_widths_em: Option<&[f64]>,
+    word_t_sec: f64,
+    is_final_step: bool,
     elevation_num: f64,
-) -> (f64, f64, f64) {
-    let time = (params.span_duration * frame as f64) / EMPHASIS_FRAME_STEPS as f64;
-    let rise = if frame == EMPHASIS_FRAME_STEPS {
-        1.0
-    } else {
-        spring_progress(time, params.response)
-    };
-    let envelope = if frame == EMPHASIS_FRAME_STEPS {
-        0.0
-    } else {
-        rise * (1.0 - spring_progress(time - params.hold, params.response))
-    };
-    let x = side * EMPHASIS_SPREAD_EM * params.emphasis * envelope;
-    let y = elevation_num * rise - EMPHASIS_LIFT_EM * params.emphasis * envelope;
-    let scale = 1.0 + EMPHASIS_SCALE_GAIN * params.emphasis * envelope;
-    (x, y, scale)
+) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut tx = vec![0.0_f64; count];
+    let mut ty = vec![0.0_f64; count];
+    let mut scales = vec![1.0_f64; count];
+    let mut envs = vec![0.0_f64; count];
+    let mut half_expand = vec![0.0_f64; count];
+
+    for j in 0..count {
+        let local_t = word_t_sec - (j as f64) * params.delay;
+        let env = if !is_final_step && local_t > 0.0 && local_t < params.span_duration {
+            if local_t <= params.hold {
+                am_emphasis_ease(local_t / params.phase_dur)
+            } else {
+                params.peak_envelope
+                    * (1.0 - am_emphasis_ease((local_t - params.hold) / params.phase_dur))
+            }
+        } else {
+            0.0
+        };
+        let sc = 1.0 + (params.max_scale - 1.0) * env;
+        let char_w = char_widths_em
+            .and_then(|w| w.get(j).copied())
+            .filter(|&w| w.is_finite() && w > 0.0)
+            .unwrap_or(DEFAULT_CHAR_WIDTH_EM);
+        half_expand[j] = ((sc - 1.0) * char_w) * 0.5;
+        scales[j] = sc;
+        envs[j] = env;
+
+        let rise = if is_final_step {
+            1.0
+        } else {
+            spring_progress(local_t)
+        };
+        ty[j] = elevation_num * rise;
+    }
+
+    if count > 1 {
+        let mid = if count.is_multiple_of(2) {
+            (count as f64) * 0.5 - 0.5
+        } else {
+            ((count as f64) * 0.5).floor()
+        };
+        let ceil_idx = if mid.ceil() == mid {
+            (mid + 1.0) as usize
+        } else {
+            mid.ceil() as usize
+        };
+        let floor_idx = if mid.floor() == mid {
+            (mid - 1.0) as isize
+        } else {
+            mid.floor() as isize
+        };
+
+        let mut j = floor_idx;
+        while j >= 0 {
+            let ju = j as usize;
+            let mut shift = half_expand[ju];
+            let next = ju + 1;
+            if (next as f64) <= mid {
+                shift += half_expand[next];
+            }
+            if (next as f64) < mid {
+                shift += tx[next].abs();
+            }
+            tx[ju] = -shift * 0.5;
+            j -= 1;
+        }
+        for ju in ceil_idx..count {
+            let mut shift = half_expand[ju];
+            if ju > 0 {
+                let prev = ju - 1;
+                if (prev as f64) >= mid {
+                    shift += half_expand[prev];
+                }
+                if (prev as f64) > mid {
+                    shift += tx[prev].abs();
+                }
+            }
+            tx[ju] = shift * 0.5;
+        }
+    }
+
+    (tx, ty, scales, envs)
+}
+
+pub fn build_emphasis_word_frames(
+    duration: f64,
+    char_widths_em: &[f64],
+    elevation_num: f64,
+    elevation_unit: &str,
+) -> Vec<Vec<EmphasisFrame>> {
+    let count = char_widths_em.len();
+    if count == 0 {
+        return Vec::new();
+    }
+    let params = get_emphasis_params(duration, count);
+    let mut per_char: Vec<Vec<EmphasisFrame>> = (0..count)
+        .map(|_| Vec::with_capacity(EMPHASIS_FRAME_COUNT))
+        .collect();
+
+    for step in 0..=EMPHASIS_FRAME_STEPS {
+        let offset = step as f64 / EMPHASIS_FRAME_STEPS as f64;
+        let word_t = params.word_span_duration * offset;
+        let is_final = step == EMPHASIS_FRAME_STEPS;
+        let (tx, ty, scales, envs) = eval_word_step_all_chars(
+            &params,
+            count,
+            Some(char_widths_em),
+            word_t,
+            is_final,
+            elevation_num,
+        );
+        for j in 0..count {
+            let transform_css = format!(
+                "translate3d({}em, {}{}, 1px) scale({})",
+                js_to_fixed(tx[j], 4),
+                js_to_fixed(ty[j], 4),
+                elevation_unit,
+                js_to_fixed(scales[j], 4)
+            );
+            per_char[j].push(EmphasisFrame {
+                offset,
+                translate_x_em: tx[j],
+                translate_y_val: ty[j],
+                scale: scales[j],
+                glow_opacity: EMPHASIS_GLOW_MAX_SCALE * envs[j],
+                transform_css,
+            });
+        }
+    }
+
+    per_char
 }
 
 pub fn get_emphasis_frames(
@@ -354,46 +492,12 @@ pub fn get_emphasis_frames(
     elevation_num: f64,
     elevation_unit: &str,
 ) -> Vec<EmphasisFrame> {
-    let params = get_emphasis_params(duration, count);
-    let half = 1.0_f64.max((count as f64 - 1.0) / 2.0);
-    let side = (index as f64 - (count as f64 - 1.0) / 2.0) / half;
-
-    let mut frames = Vec::with_capacity(EMPHASIS_FRAME_COUNT);
-    for frame in 0..=EMPHASIS_FRAME_STEPS {
-        let (x, y, scale) = eval_emphasis_step(frame, side, &params, elevation_num);
-
-        let transform_css = format!(
-            "translate3d({}em, {}{}, 1px) scale({})",
-            js_to_fixed(x, 4),
-            js_to_fixed(y, 4),
-            elevation_unit,
-            js_to_fixed(scale, 4)
-        );
-        frames.push(EmphasisFrame {
-            offset: frame as f64 / EMPHASIS_FRAME_STEPS as f64,
-            translate_x_em: x,
-            translate_y_val: y,
-            scale,
-            transform_css,
-        });
+    if count == 0 || index >= count {
+        return Vec::new();
     }
-    frames
-}
-
-pub fn eval_char_glow(progress: f64, max_glow: f64) -> f64 {
-    if max_glow <= 0.0 || progress <= 0.0 || progress >= 1.0 {
-        return 0.0;
-    }
-    let factor = if progress < 0.15 {
-        0.8 * (progress / 0.15)
-    } else if progress < 0.30 {
-        0.8 + 0.2 * ((progress - 0.15) / 0.15)
-    } else if progress < 0.60 {
-        1.0 - 0.7 * ((progress - 0.30) / 0.30)
-    } else {
-        0.3 * (1.0 - (progress - 0.60) / 0.40)
-    };
-    max_glow * factor
+    let widths = vec![DEFAULT_CHAR_WIDTH_EM; count];
+    let mut all = build_emphasis_word_frames(duration, &widths, elevation_num, elevation_unit);
+    all.swap_remove(index)
 }
 
 pub fn eval_emphasis_fall_em_at_snapshot(
@@ -409,19 +513,36 @@ pub fn eval_emphasis_fall_em_at_snapshot(
     }
     let duration_sec = (word_duration_ms / 1000.0).max(0.001);
     let params = get_emphasis_params(duration_sec, char_count);
-    let start_delay_ms = (char_index as f64 + 1.0) * params.delay * 1000.0;
+    let fall_ms = CSS_SPRING_ELEVATION_DURATION_MS;
+    let start_delay_ms = (char_index as f64) * params.delay * 1000.0;
     let total_end_ms = start_delay_ms + params.span_duration * 1000.0;
     let remaining = (total_end_ms - cur_at_deact_ms).max(0.0);
-    if remaining <= 0.0 || elapsed_since_deactivate_ms >= remaining {
+
+    if remaining <= 0.0 {
+        if elapsed_since_deactivate_ms >= fall_ms {
+            return -elevation_em;
+        }
+        let f = (elapsed_since_deactivate_ms / fall_ms).clamp(0.0, 1.0);
+        return (-elevation_em) * spring_progress(f * (fall_ms / 1000.0));
+    }
+
+    let total_wall_dur = fall_ms.max(remaining);
+    if elapsed_since_deactivate_ms >= total_wall_dur {
         return -elevation_em;
     }
-    let fall_ms = EMPHASIS_FALL_MAX_MS.min(remaining);
-    let ms = elapsed_since_deactivate_ms.min(remaining);
-    let r = (ms / fall_ms).clamp(0.0, 1.0);
-    let ramp = r * r * (3.0 - 2.0 * r);
-    let t = (cur_at_deact_ms + ms - start_delay_ms) / 1000.0;
-    let rise = spring_progress(t, params.response);
-    (-elevation_em) * rise * ramp
+    let ms = elapsed_since_deactivate_ms;
+    let anim_t = cur_at_deact_ms + ms;
+    let rise = if anim_t >= total_end_ms {
+        1.0
+    } else {
+        spring_progress((anim_t - start_delay_ms) / 1000.0)
+    };
+    let fall_progress = if ms >= fall_ms {
+        1.0
+    } else {
+        spring_progress(ms / 1000.0)
+    };
+    (-elevation_em) * rise * fall_progress
 }
 
 pub fn eval_emphasis_fall_em(
@@ -442,14 +563,15 @@ pub fn eval_emphasis_fall_em(
     )
 }
 
-pub fn eval_emphasis_at_elapsed_ms(
+pub fn eval_emphasis_at_elapsed_ms_with_widths(
     word_duration_ms: f64,
     char_count: usize,
     char_index: usize,
     elapsed_ms: f64,
     elevation_em: f64,
+    char_widths_em: Option<&[f64]>,
 ) -> EmphasisSample {
-    if char_count == 0 {
+    if char_count == 0 || char_index >= char_count || elapsed_ms < 0.0 {
         return EmphasisSample {
             translate_x_em: 0.0,
             translate_y_em: 0.0,
@@ -460,56 +582,81 @@ pub fn eval_emphasis_at_elapsed_ms(
     }
     let duration_sec = (word_duration_ms / 1000.0).max(0.001);
     let params = get_emphasis_params(duration_sec, char_count);
-    let start_delay_ms = (char_index as f64 + 1.0) * params.delay * 1000.0;
-    let span_duration_ms = params.span_duration * 1000.0;
+    let word_span_ms = params.word_span_duration * 1000.0;
+    let is_final = elapsed_ms >= word_span_ms;
+    let word_t_sec = (elapsed_ms / 1000.0).clamp(0.0, params.word_span_duration);
 
-    if elapsed_ms < 0.0 {
-        return EmphasisSample {
-            translate_x_em: 0.0,
-            translate_y_em: 0.0,
-            scale: 1.0,
-            glow_opacity: 0.0,
-            is_active: false,
-        };
-    }
-
-    let local_ms = elapsed_ms - start_delay_ms;
-    let t_norm = if span_duration_ms > 0.0 {
-        (local_ms / span_duration_ms).clamp(0.0, 1.0)
-    } else {
-        1.0
-    };
-
-    let half = 1.0_f64.max((char_count as f64 - 1.0) / 2.0);
-    let side = (char_index as f64 - (char_count as f64 - 1.0) / 2.0) / half;
-    let pos_f = t_norm * EMPHASIS_FRAME_STEPS as f64;
-    let idx_lo = (pos_f.floor() as usize).min(EMPHASIS_FRAME_STEPS);
-    let idx_hi = (idx_lo + 1).min(EMPHASIS_FRAME_STEPS);
-    let frac = pos_f - idx_lo as f64;
-
-    let (ax, ay, asc) = eval_emphasis_step(idx_lo, side, &params, elevation_em);
-    let (tx, ty, sc) = if idx_hi == idx_lo || frac == 0.0 {
-        (ax, ay, asc)
-    } else {
-        let (bx, by, bsc) = eval_emphasis_step(idx_hi, side, &params, elevation_em);
-        (
-            ax + (bx - ax) * frac,
-            ay + (by - ay) * frac,
-            asc + (bsc - asc) * frac,
-        )
-    };
-
-    let glow = if params.glow > 0.0 && local_ms >= 0.0 && local_ms <= span_duration_ms {
-        eval_char_glow(t_norm, params.glow)
-    } else {
-        0.0
-    };
+    let (tx, ty, scales, envs) = eval_word_step_all_chars(
+        &params,
+        char_count,
+        char_widths_em,
+        word_t_sec,
+        is_final,
+        elevation_em,
+    );
 
     EmphasisSample {
-        translate_x_em: tx,
-        translate_y_em: ty,
-        scale: sc,
-        glow_opacity: glow,
-        is_active: elapsed_ms >= 0.0 && elapsed_ms <= (span_duration_ms + start_delay_ms),
+        translate_x_em: tx[char_index],
+        translate_y_em: ty[char_index],
+        scale: scales[char_index],
+        glow_opacity: EMPHASIS_GLOW_MAX_SCALE * envs[char_index],
+        is_active: elapsed_ms >= 0.0 && elapsed_ms <= word_span_ms,
+    }
+}
+
+pub fn eval_emphasis_at_elapsed_ms(
+    word_duration_ms: f64,
+    char_count: usize,
+    char_index: usize,
+    elapsed_ms: f64,
+    elevation_em: f64,
+) -> EmphasisSample {
+    eval_emphasis_at_elapsed_ms_with_widths(
+        word_duration_ms,
+        char_count,
+        char_index,
+        elapsed_ms,
+        elevation_em,
+        None,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn emphasis_params_and_outward_shift_match_js_reference() {
+        let params = get_emphasis_params(2.0, 4);
+        assert!((params.delay - 0.2).abs() < 1e-6);
+        assert!((params.hold - 1.0).abs() < 1e-6);
+        assert!((params.max_scale - 1.14).abs() < 1e-6);
+        assert!((params.word_span_duration - (3.0 * 0.2 + 3.0)).abs() < 1e-6);
+
+        let widths = [0.5, 0.8, 0.8, 0.5];
+        let s0 =
+            eval_emphasis_at_elapsed_ms_with_widths(2000.0, 4, 0, 500.0, -0.059, Some(&widths));
+        let s3 =
+            eval_emphasis_at_elapsed_ms_with_widths(2000.0, 4, 3, 500.0, -0.059, Some(&widths));
+        assert!(
+            s0.translate_x_em < 0.0,
+            "left char shifts left: {}",
+            s0.translate_x_em
+        );
+        assert!(
+            s3.translate_x_em > 0.0,
+            "right char shifts right: {}",
+            s3.translate_x_em
+        );
+        assert!(s0.glow_opacity > 0.0 && s0.glow_opacity <= 0.5);
+        assert!(s0.scale > 1.0 && s0.scale <= 1.14);
+    }
+
+    #[test]
+    fn emphasis_fall_reaches_full_negative_elevation_at_1400ms() {
+        let fall_mid = eval_emphasis_fall_em_at_snapshot(1500.0, 4, 0, 4000.0, 700.0, -0.059);
+        assert!(fall_mid > 0.0 && fall_mid < 0.059, "fall_mid={fall_mid}");
+        let fall_end = eval_emphasis_fall_em_at_snapshot(1500.0, 4, 0, 4000.0, 1400.0, -0.059);
+        assert!((fall_end - 0.059).abs() < 1e-6, "fall_end={fall_end}");
     }
 }

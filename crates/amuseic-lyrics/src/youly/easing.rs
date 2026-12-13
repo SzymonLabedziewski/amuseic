@@ -3,14 +3,14 @@ use std::collections::VecDeque;
 use std::f64::consts::PI;
 use std::sync::{Mutex, OnceLock};
 
-pub const LYRICS_ELEVATION_EM: f64 = -0.05;
+pub const LYRICS_ELEVATION_EM: f64 = -0.059;
 
-pub const SPRING_ELEVATION_DURATION_MS: f64 = 1300.0;
+pub const SPRING_ELEVATION_DURATION_MS: f64 = 1400.0;
 
 pub const SPRING_ELEVATION_TIMING_POINTS: [f64; 41] = [
-    0.0, 0.012, 0.044, 0.089, 0.143, 0.201, 0.261, 0.322, 0.381, 0.438, 0.492, 0.543, 0.590, 0.633,
-    0.673, 0.709, 0.741, 0.771, 0.797, 0.821, 0.842, 0.861, 0.878, 0.893, 0.906, 0.918, 0.928,
-    0.937, 0.945, 0.952, 0.958, 0.964, 0.968, 0.972, 0.976, 0.979, 0.982, 0.984, 0.986, 0.988, 1.0,
+    0.0, 0.014, 0.049, 0.100, 0.160, 0.225, 0.292, 0.359, 0.425, 0.487, 0.545, 0.599, 0.648, 0.693,
+    0.733, 0.769, 0.801, 0.830, 0.855, 0.877, 0.895, 0.912, 0.926, 0.938, 0.949, 0.957, 0.965,
+    0.971, 0.977, 0.981, 0.985, 0.988, 0.990, 0.992, 0.994, 0.996, 0.997, 0.998, 0.998, 0.999, 1.0,
 ];
 
 pub const SPRING_ZETA_TIGHT_GAP: f64 = 0.85;
@@ -162,12 +162,39 @@ pub fn get_spring_easing(
 }
 
 #[inline]
-pub fn spring_progress(time: f64, response: f64) -> f64 {
+pub fn spring_progress(time: f64) -> f64 {
     if time <= 0.0 {
         return 0.0;
     }
-    let phase = (2.0 * PI * time) / response.max(0.001);
-    1.0 - (1.0 + phase) * (-phase).exp()
+    let zeta = 0.93_f64;
+    let omega_0 = 5.0_f64;
+    let omega_d = omega_0 * (1.0 - zeta * zeta).sqrt();
+    let decay = (-zeta * omega_0 * time).exp();
+    let p = 1.0
+        - decay * ((omega_d * time).cos() + (zeta * omega_0 / omega_d) * (omega_d * time).sin());
+    p.clamp(0.0, 1.0)
+}
+
+#[inline]
+pub fn am_emphasis_ease(x: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    if x >= 1.0 {
+        return 1.0;
+    }
+    let mut u = x;
+    for _ in 0..5 {
+        let inv = 1.0 - u;
+        let bx = 0.75 * inv * inv * u + 0.75 * inv * u * u + u * u * u;
+        let d = 0.75 - 1.5 * u + 3.0 * u * u;
+        if d.abs() < 1e-6 {
+            break;
+        }
+        u = (u - (bx - x) / d).clamp(0.0, 1.0);
+    }
+    let inv = 1.0 - u;
+    0.3 * inv * inv * u + 3.0 * inv * u * u + u * u * u
 }
 
 pub fn eval_linear_easing(points: &[f64], progress: f64) -> f64 {
@@ -290,4 +317,32 @@ pub fn eval_waapi_scalar(
     }
 
     Some(last.value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spring_progress_matches_android_6_5_3_curve() {
+        assert_eq!(spring_progress(0.0), 0.0);
+        assert_eq!(spring_progress(-0.2), 0.0);
+        let mid = spring_progress(0.35);
+        assert!(mid > 0.3 && mid < 0.9, "mid={mid}");
+        let near_end = spring_progress(1.4);
+        assert!(near_end > 0.99 && near_end <= 1.0, "near_end={near_end}");
+    }
+
+    #[test]
+    fn am_emphasis_ease_is_monotonic_on_unit_interval() {
+        assert_eq!(am_emphasis_ease(0.0), 0.0);
+        assert_eq!(am_emphasis_ease(1.0), 1.0);
+        let mut prev = 0.0;
+        for step in 1..=20 {
+            let x = step as f64 / 20.0;
+            let y = am_emphasis_ease(x);
+            assert!(y >= prev && y <= 1.0, "step={step} prev={prev} y={y}");
+            prev = y;
+        }
+    }
 }

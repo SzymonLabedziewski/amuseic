@@ -4,18 +4,91 @@ use serde::{Deserialize, Serialize};
 
 use super::constants::{
     BG_HEIGHT_EPSILON_PX, CSS_SPRING_SETTLE_RATIO, CSS_SPRING_SETTLE_RATIO_RELAX, CSS_SPRING_ZETA,
-    CSS_SPRING_ZETA_RELAX, FLIP_EPSILON_PX, NATIVE_SCROLL_DISTANCE_RATIO,
-    SCROLL_DELAY_INCREMENT_NORMAL, SCROLL_DELAY_INCREMENT_RELAX, SCROLL_DURATION_CAP_MS,
-    SCROLL_FLAT_CUBIC_BEZIER, SCROLL_FLIP_DURATION_MS, SCROLL_FLIP_MAX_STAGGER,
-    SCROLL_RELAX_DURATION_MULT, SCROLL_TAIL_MARGIN_PX, SCROLL_TAIL_MIN_LINES,
-    SCROLL_UNLOCK_BASE_DURATION_MS, SPRING_ZETA_TIGHT_GAP, SPRING_ZETA_WIDE_GAP,
-    TOUCH_SCROLL_THRESHOLD_PX, USER_SCROLL_IDLE_MS,
+    CSS_SPRING_ZETA_RELAX, FLIP_EPSILON_PX, NATIVE_SCROLL_DISTANCE_RATIO, SCROLL_DURATION_CAP_MS,
+    SCROLL_FLAT_CUBIC_BEZIER, SCROLL_FLIP_DURATION_MS, SCROLL_RELAX_DURATION_MULT,
+    SCROLL_TAIL_MARGIN_PX, SCROLL_TAIL_MIN_LINES, SCROLL_UNLOCK_BASE_DURATION_MS,
+    SPRING_ZETA_TIGHT_GAP, SPRING_ZETA_WIDE_GAP, TOUCH_SCROLL_THRESHOLD_PX, USER_SCROLL_IDLE_MS,
 };
 use super::easing::{SpringEasing, cubic_bezier_y, eval_linear_easing, get_spring_easing};
 
 #[inline]
 fn js_round(x: f64) -> f64 {
     (x + 0.5).floor()
+}
+
+pub fn compute_am_stagger_delay(step: usize, is_relax_mode: bool) -> f64 {
+    if step == 0 {
+        return 0.0;
+    }
+    let base_ms = if is_relax_mode { 32.0 } else { 25.0 };
+    let k = step.min(4) as f64;
+    js_round((base_ms * 0.25) * (5.0 * k - (k * (k + 1.0)) * 0.5))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreLeadContext {
+    pub real_vis_start: usize,
+    pub target_idx: usize,
+    pub active_group_end: usize,
+    pub steps: usize,
+    pub pre_lead_ms: f64,
+    pub late_ms: f64,
+    pub transition_time_ms: f64,
+}
+
+pub fn get_real_viewport_start_index(
+    lines: &[LineGeometry],
+    scroll_top: f64,
+    start_hint: usize,
+    max_idx: usize,
+    shifts: &[LayoutShift],
+) -> usize {
+    let len = lines.len();
+    if len == 0 {
+        return 0;
+    }
+    let cap = max_idx.min(len - 1);
+    let mut idx = start_hint.min(cap);
+    let shift_at = |i: usize| -> f64 {
+        let mut sum = 0.0;
+        for s in shifts {
+            if s.idx < i {
+                sum += s.shift;
+            }
+        }
+        sum
+    };
+    while idx < cap {
+        let bottom = lines[idx].offset_top + shift_at(idx) + lines[idx].offset_height;
+        if bottom > scroll_top + 1.0 {
+            break;
+        }
+        idx += 1;
+    }
+    idx
+}
+
+pub fn resolve_pre_lead_window(
+    lines: &[LineGeometry],
+    real_vis_start: usize,
+    target_idx: usize,
+    max_steps: usize,
+) -> (usize, usize) {
+    if target_idx == 0 || target_idx <= real_vis_start || lines.is_empty() {
+        return (real_vis_start, 0);
+    }
+    let mut steps = 0usize;
+    let mut first_stagger_idx = target_idx;
+    let mut i = target_idx;
+    while i > real_vis_start && steps < max_steps {
+        i -= 1;
+        first_stagger_idx = i;
+        if !lines[i].is_gap {
+            steps += 1;
+        }
+    }
+    (first_stagger_idx, steps)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -809,6 +882,38 @@ pub fn plan_animate_scroll(
     last_active_group_end_index: usize,
     gap_shifts: &[LayoutShift],
 ) -> ScrollAnimationPlan {
+    plan_animate_scroll_with_pre_lead(
+        lines,
+        snapshot,
+        cfg,
+        raw_duration_ms,
+        is_relax_mode,
+        is_lightweight,
+        force_scroll,
+        click_seek,
+        scroll_gap_t,
+        last_active_index,
+        last_active_group_end_index,
+        gap_shifts,
+        None,
+    )
+}
+
+pub fn plan_animate_scroll_with_pre_lead(
+    lines: &[LineGeometry],
+    snapshot: &ScrollSnapshot,
+    cfg: &SpringConfig,
+    raw_duration_ms: f64,
+    is_relax_mode: bool,
+    is_lightweight: bool,
+    force_scroll: bool,
+    click_seek: bool,
+    scroll_gap_t: Option<f64>,
+    last_active_index: usize,
+    last_active_group_end_index: usize,
+    gap_shifts: &[LayoutShift],
+    pre_lead: Option<PreLeadContext>,
+) -> ScrollAnimationPlan {
     let target_top = snapshot.target_top;
     let prev_offset = -snapshot.scroll_top;
     let delta = prev_offset - (-target_top);
@@ -864,13 +969,6 @@ pub fn plan_animate_scroll(
     } else {
         (None, duration + settle_tail)
     };
-
-    let delay_increment = duration
-        * if is_relax_mode {
-            SCROLL_DELAY_INCREMENT_RELAX
-        } else {
-            SCROLL_DELAY_INCREMENT_NORMAL
-        };
 
     let gap_shift_at = |i: usize| -> f64 {
         let mut sh = 0.0;
@@ -945,7 +1043,7 @@ pub fn plan_animate_scroll(
                     counter += 1;
                 }
                 let delay = if i > anchor_idx {
-                    counter.min(SCROLL_FLIP_MAX_STAGGER) as f64 * delay_increment
+                    compute_am_stagger_delay(counter, is_relax_mode)
                 } else {
                     0.0
                 };
@@ -965,12 +1063,12 @@ pub fn plan_animate_scroll(
                     counter += 1;
                 }
                 let mut delay = if i < anchor_idx {
-                    counter.min(SCROLL_FLIP_MAX_STAGGER) as f64 * delay_increment
+                    compute_am_stagger_delay(counter, is_relax_mode)
                 } else {
                     0.0
                 };
                 if is_relax_mode {
-                    delay *= 0.5;
+                    delay = js_round(delay * 0.5);
                 }
                 let d = delta - gap_shift_at(i);
                 if d.abs() >= FLIP_EPSILON_PX {
@@ -997,7 +1095,9 @@ pub fn plan_animate_scroll(
     }
 
     let total_shift: f64 = gap_shifts.iter().map(|g| g.shift).sum();
-    let scrolling_down = if last_active_index > snapshot.reference_index {
+    let scrolling_down = if let Some(pl) = pre_lead {
+        pl.target_idx >= snapshot.reference_index
+    } else if last_active_index > snapshot.reference_index {
         true
     } else if last_active_index < snapshot.reference_index {
         false
@@ -1010,35 +1110,74 @@ pub fn plan_animate_scroll(
     let end = snapshot.end.min(lines.len());
 
     if scrolling_down {
-        let stagger_after_index = snapshot
-            .reference_index
-            .max(last_active_index)
-            .max(last_active_group_end_index);
-        let mut delay_counter = 0usize;
-        for i in start..end {
-            if i > stagger_after_index && !lines[i].is_gap {
-                delay_counter += 1;
+        if let Some(pl) = pre_lead.filter(|p| p.steps > 0) {
+            let pre_vis_start = pl.real_vis_start;
+            let target_idx = pl.target_idx;
+            let group_end_idx = pl.active_group_end.max(target_idx);
+            let pre_lead_ms = pl.pre_lead_ms;
+            let late_ms = pl.late_ms.max(0.0);
+            let mut above_counter = 0usize;
+            let mut below_counter = 0usize;
+            for i in start..end {
+                let delay = if i < pre_vis_start {
+                    0.0
+                } else if i < target_idx {
+                    let d_ms =
+                        (compute_am_stagger_delay(above_counter, is_relax_mode) - late_ms).max(0.0);
+                    if !lines[i].is_gap {
+                        above_counter += 1;
+                    }
+                    d_ms
+                } else if i <= group_end_idx {
+                    (pre_lead_ms - late_ms).max(0.0)
+                } else {
+                    if !lines[i].is_gap {
+                        below_counter += 1;
+                    }
+                    (pre_lead_ms + compute_am_stagger_delay(below_counter, is_relax_mode) - late_ms)
+                        .max(0.0)
+                };
+                let d = delta - gap_shift_at(i);
+                if d.abs() >= FLIP_EPSILON_PX {
+                    line_anims.push(LineScrollAnim {
+                        line_index: i,
+                        start_translate_y_px: d,
+                        delay_ms: delay,
+                        duration_ms: scroll_duration,
+                    });
+                }
             }
-            let delay = if i > stagger_after_index {
-                delay_counter as f64 * delay_increment
-            } else {
-                0.0
-            };
-            let d = delta - gap_shift_at(i);
-            if d.abs() >= FLIP_EPSILON_PX {
-                line_anims.push(LineScrollAnim {
-                    line_index: i,
-                    start_translate_y_px: d,
-                    delay_ms: delay,
-                    duration_ms: scroll_duration,
-                });
+        } else {
+            let stagger_after_index = snapshot
+                .reference_index
+                .max(last_active_index)
+                .max(last_active_group_end_index);
+            let mut delay_counter = 0usize;
+            for i in start..end {
+                if i > stagger_after_index && !lines[i].is_gap {
+                    delay_counter += 1;
+                }
+                let delay = if i > stagger_after_index {
+                    compute_am_stagger_delay(delay_counter, is_relax_mode)
+                } else {
+                    0.0
+                };
+                let d = delta - gap_shift_at(i);
+                if d.abs() >= FLIP_EPSILON_PX {
+                    line_anims.push(LineScrollAnim {
+                        line_index: i,
+                        start_translate_y_px: d,
+                        delay_ms: delay,
+                        duration_ms: scroll_duration,
+                    });
+                }
             }
         }
     } else {
         let mut delay_counter = 0usize;
         for i in (start..end).rev() {
             let mut delay = if i <= snapshot.reference_index {
-                delay_counter as f64 * delay_increment
+                compute_am_stagger_delay(delay_counter, is_relax_mode)
             } else {
                 0.0
             };
@@ -1046,7 +1185,7 @@ pub fn plan_animate_scroll(
                 delay_counter += 1;
             }
             if is_relax_mode {
-                delay *= 0.5;
+                delay = js_round(delay * 0.5);
             }
             let d = delta - gap_shift_at(i);
             if d.abs() >= FLIP_EPSILON_PX {
@@ -1330,5 +1469,59 @@ mod tests {
         // Current behavior: scrolling_down is true when last_active_index > reference_index
         assert!(up_plan.scrolling_down);
         assert_eq!(up_plan.line_anims[0].line_index, 0);
+    }
+
+    #[test]
+    fn compute_am_stagger_delay_matches_tapering_schedule() {
+        let normal: Vec<f64> = (0..=5)
+            .map(|s| compute_am_stagger_delay(s, false))
+            .collect();
+        assert_eq!(normal, vec![0.0, 25.0, 44.0, 56.0, 63.0, 63.0]);
+
+        let relax: Vec<f64> = (0..=5).map(|s| compute_am_stagger_delay(s, true)).collect();
+        assert_eq!(relax, vec![0.0, 32.0, 56.0, 72.0, 80.0, 80.0]);
+    }
+
+    #[test]
+    fn pre_lead_scroll_assigns_early_above_stagger_and_pre_lead_target_delay() {
+        let lines = sample_lines();
+        let snap = sample_snapshot(0.0, 120.0, 1);
+        let cfg = SpringConfig::default();
+        let pre_lead = PreLeadContext {
+            real_vis_start: 0,
+            target_idx: 2,
+            active_group_end: 2,
+            steps: 2,
+            pre_lead_ms: 44.0,
+            late_ms: 4.0,
+            transition_time_ms: 5000.0,
+        };
+        let plan = plan_animate_scroll_with_pre_lead(
+            &lines,
+            &snap,
+            &cfg,
+            350.0,
+            false,
+            false,
+            false,
+            false,
+            Some(0.5),
+            1,
+            1,
+            &[],
+            Some(pre_lead),
+        );
+        assert_eq!(plan.mode, ScrollMode::FlipSpring);
+        let delay_of = |idx: usize| {
+            plan.line_anims
+                .iter()
+                .find(|a| a.line_index == idx)
+                .map(|a| a.delay_ms)
+                .unwrap()
+        };
+        assert_eq!(delay_of(0), 0.0);
+        assert_eq!(delay_of(1), 21.0);
+        assert_eq!(delay_of(2), 40.0);
+        assert_eq!(delay_of(3), 65.0);
     }
 }
