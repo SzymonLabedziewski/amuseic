@@ -664,6 +664,10 @@ impl MusicKitController {
                     if g.is_video || g.loading_video {
                         return;
                     }
+                    // Our own backend.stop() reports Stopped after the switch has already entered Loading.
+                    if matches!(bs, BackendState::Stopped) && g.state == PlaybackStates::Loading {
+                        return;
+                    }
                 }
                 let mapped = match bs {
                     BackendState::Idle => PlaybackStates::None,
@@ -1430,8 +1434,41 @@ enum LoadOutcome {
 }
 
 impl MusicKitController {
+    /// Stops the current track and shows Loading while the caller resolves what to play next.
+    /// Pass the returned seq to `abort_switch` if nothing ends up playing.
+    pub async fn begin_switch(&self) -> u64 {
+        let seq = self.play_seq.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
+        let _ = self.backend.stop().await;
+        self.inner.write().await.state = PlaybackStates::Loading;
+        self.emit_snapshot().await;
+        seq
+    }
+
+    /// Leaves Loading after a failed switch, unless a newer play request already owns the state.
+    pub async fn abort_switch(&self, seq: u64) {
+        if self.play_seq.load(Ordering::SeqCst) != seq {
+            return;
+        }
+        {
+            let mut g = self.inner.write().await;
+            if g.state != PlaybackStates::Loading {
+                return;
+            }
+            g.state = PlaybackStates::Stopped;
+        }
+        self.emit_snapshot().await;
+    }
+
     async fn start_current_item(&self) -> Result<(), ControllerError> {
         let my_seq = self.play_seq.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
+        let result = self.load_current_item(my_seq).await;
+        if result.is_err() {
+            self.abort_switch(my_seq).await;
+        }
+        result
+    }
+
+    async fn load_current_item(&self, my_seq: u64) -> Result<(), ControllerError> {
         let _ = self.backend.stop().await;
         let (mut item, lang, cur_idx, resume_pos) = {
             let mut g = self.inner.write().await;

@@ -293,6 +293,7 @@ Item {
                     PlayerIconButton {
                         objectName: "playPauseButton"
                         iconSource: (root.playerBridge && root.playerBridge.is_playing) ? "qrc:/icons/pause.svg" : "qrc:/icons/play.svg"
+                        loading: root.playerBridge ? root.playerBridge.is_loading : false
                         iconSize: 22
                         buttonSize: 38
                         isHero: true
@@ -673,6 +674,7 @@ Item {
         property bool isHero: false
         property color iconColorOverride: active ? Theme.accentColor : root.barFgSecondary
         property bool triggerOnPress: false
+        property bool loading: false
         signal clicked()
 
         width: buttonSize
@@ -702,8 +704,18 @@ Item {
             height: iconSize
             iconWidth: iconSize
             iconHeight: iconSize
+            visible: !btnRoot.loading
             source: iconSource
             iconColor: iconColorOverride
+        }
+
+        Spinner {
+            anchors.centerIn: parent
+            width: iconSize
+            height: iconSize
+            running: btnRoot.loading
+            visible: running
+            color: iconColorOverride
         }
 
         MouseArea {

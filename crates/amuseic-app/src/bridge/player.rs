@@ -992,15 +992,18 @@ impl qobject::PlayerBridge {
             wait_for_session_boot().await;
             let (sf, lang) = current_locale();
             ctrl.set_locale(&sf, &lang).await;
+            let switch_seq = ctrl.begin_switch().await;
             match resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
                 Ok((tracks, cid)) => {
                     if let Err(err) = ctrl.play_tracks(tracks, 0, shuffled, cid).await {
+                        ctrl.abort_switch(switch_seq).await;
                         let msg = err.to_string();
                         let _ = qt_thread
                             .queue(move |mut q| q.as_mut().set_playback_error(QString::from(&msg)));
                     }
                 }
                 Err(err) => {
+                    ctrl.abort_switch(switch_seq).await;
                     let _ = qt_thread
                         .queue(move |mut q| q.as_mut().set_playback_error(QString::from(&err)));
                 }
@@ -1046,6 +1049,7 @@ impl qobject::PlayerBridge {
             wait_for_session_boot().await;
             let (sf, lang) = current_locale();
             ctrl.set_locale(&sf, &lang).await;
+            let switch_seq = ctrl.begin_switch().await;
             let seeds = vec![(sid.clone(), skind.clone(), None)];
             match endpoints::create_continuous_station(&client, &lang, &seeds).await {
                 Ok((station_id, mut tracks)) => {
@@ -1057,6 +1061,7 @@ impl qobject::PlayerBridge {
                         tracks = next_tracks;
                     }
                     if tracks.is_empty() {
+                        ctrl.abort_switch(switch_seq).await;
                         let msg = format!("Create station returned no tracks for {skind}/{sid}");
                         log_error("playback", &msg);
                         let _ = qt_thread.queue(move |mut q| {
@@ -1071,6 +1076,7 @@ impl qobject::PlayerBridge {
                     }
                 }
                 Err(e) => {
+                    ctrl.abort_switch(switch_seq).await;
                     let msg = format!("Create station failed: {e}");
                     log_error("playback", &msg);
                     let _ = qt_thread.queue(move |mut q| {
