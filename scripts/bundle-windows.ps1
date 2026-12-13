@@ -120,9 +120,32 @@ if ($WindeployQt) {
 
     $qmlRoot = Join-Path $BundleDir "qml"
     if (Test-Path -LiteralPath $qmlRoot -PathType Container) {
+        # Ensure every deployed QML module directory retains its qmldir manifest
+        $qtQmlDir = $null
+        if (-not [string]::IsNullOrWhiteSpace($env:QMAKE) -and (Test-Path -LiteralPath $env:QMAKE -PathType Leaf)) {
+            $qtQmlDir = (& $env:QMAKE -query QT_INSTALL_QML 2>$null | Out-String).Trim()
+        }
+        if ([string]::IsNullOrWhiteSpace($qtQmlDir) -or -not (Test-Path -LiteralPath $qtQmlDir -PathType Container)) {
+            $qtQmlDir = Join-Path (Split-Path -Parent (Split-Path -Parent $WindeployQt)) "qml"
+        }
+        if (Test-Path -LiteralPath $qtQmlDir -PathType Container) {
+            Get-ChildItem -LiteralPath $qmlRoot -Recurse -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+                $rel = $_.FullName.Substring($qmlRoot.Length).TrimStart('\', '/')
+                $srcQmldir = Join-Path (Join-Path $qtQmlDir $rel) "qmldir"
+                $dstQmldir = Join-Path $_.FullName "qmldir"
+                if ((Test-Path -LiteralPath $srcQmldir -PathType Leaf) -and -not (Test-Path -LiteralPath $dstQmldir -PathType Leaf)) {
+                    Copy-Item -LiteralPath $srcQmldir -Destination $dstQmldir -Force
+                }
+            }
+        }
+
         Get-ChildItem -LiteralPath $qmlRoot -Recurse -Directory -Filter "designer" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
         Get-ChildItem -LiteralPath $qmlRoot -Recurse -File -Include "*.qmltypes", "*.pdb" -ErrorAction SilentlyContinue | Remove-Item -Force
     }
+
+    # Point Qt 6 at the bundled ./qml and plugin directories on machines without Qt installed.
+    $qtConfContent = "[Paths]`r`nPrefix = .`r`nPlugins = .`r`nQmlImports = qml`r`nQml2Imports = qml`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $BundleDir "qt.conf"), $qtConfContent, [System.Text.UTF8Encoding]::new($false))
 
     foreach ($dllPat in @(
         "Qt6QuickControls2FluentWinUI3*.dll",

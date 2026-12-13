@@ -30,6 +30,24 @@ pub fn install() {
     }));
 }
 
+pub fn record_fatal(message: &str) {
+    let Some(dir) = crate::bridge::state::app_support_dir() else {
+        return;
+    };
+    let path = dir.join("panic.log");
+    let unix_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or_default();
+    let entry = format!(
+        "--- unix={unix_secs} version={} fatal\n{message}\n",
+        env!("CARGO_PKG_VERSION"),
+    );
+    if let Err(err) = append(&dir, &path, &entry) {
+        eprintln!("[amuseic-panic] could not write {}: {err}", path.display());
+    }
+}
+
 fn append(dir: &std::path::Path, path: &std::path::Path, entry: &str) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::OpenOptions::new()

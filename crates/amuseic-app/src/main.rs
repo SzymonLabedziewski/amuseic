@@ -121,6 +121,13 @@ fn main() {
             qml_patcher::clear_qml_overrides();
             theme_manager::reset_active_theme_to_default();
             engine.as_mut().load(&main_qml);
+            if unsafe { amuseic_qml_has_root_objects() } == 0 {
+                let msg =
+                    "[amuseic] Main.qml failed to create any root objects after fallback; exiting.";
+                eprintln!("{msg}");
+                panic_log::record_fatal(msg);
+                std::process::exit(1);
+            }
         }
     }
 
