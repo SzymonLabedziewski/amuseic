@@ -549,51 +549,51 @@
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
-    "value": "Cloud Library Activity"
+    "value": "Aktywność biblioteki w chmurze"
   },
   "Amuseic.LibrarySync.Error": {
     "description": "Label shown when library sync encounters an error",
-    "value": "Sync Error"
+    "value": "Błąd synchronizacji"
   },
   "Amuseic.LibrarySync.StageAlbums": {
     "description": "Sync stage label while updating albums",
-    "value": "Updating albums…"
+    "value": "Aktualizowanie albumów…"
   },
   "Amuseic.LibrarySync.StageArtists": {
     "description": "Sync stage label while updating artists",
-    "value": "Updating artists…"
+    "value": "Aktualizowanie wykonawców…"
   },
   "Amuseic.LibrarySync.StageChecking": {
     "description": "Sync stage label while checking for remote library updates",
-    "value": "Checking for updates…"
+    "value": "Sprawdzanie aktualizacji…"
   },
   "Amuseic.LibrarySync.StageMadeForYou": {
     "description": "Sync stage label while updating Made for You playlists",
-    "value": "Updating Made for You…"
+    "value": "Aktualizowanie sekcji Specjalnie dla Ciebie…"
   },
   "Amuseic.LibrarySync.StageMusicVideos": {
     "description": "Sync stage label while updating music videos",
-    "value": "Updating music videos…"
+    "value": "Aktualizowanie teledysków…"
   },
   "Amuseic.LibrarySync.StagePlaylists": {
     "description": "Sync stage label while updating playlists",
-    "value": "Updating playlists…"
+    "value": "Aktualizowanie playlist…"
   },
   "Amuseic.LibrarySync.StageRecentlyAdded": {
     "description": "Sync stage label while updating recently added items",
-    "value": "Updating recently added…"
+    "value": "Aktualizowanie ostatnio dodanych…"
   },
   "Amuseic.LibrarySync.StageSongs": {
     "description": "Sync stage label while updating songs",
-    "value": "Updating songs…"
+    "value": "Aktualizowanie utworów…"
   },
   "Amuseic.LibrarySync.SyncNow": {
     "description": "Account menu action to manually sync the cloud library",
-    "value": "Sync Library"
+    "value": "Synchronizuj bibliotekę"
   },
   "Amuseic.LibrarySync.Updating": {
     "description": "Sidebar status bar label while cloud library sync is active",
-    "value": "Updating Cloud Library"
+    "value": "Aktualizowanie biblioteki w chmurze"
   },
   "Amuseic.Lyrics.HidePronunciation": {
     "description": "Tooltip or toggle label in the lyrics view to hide romanized pronunciation lines.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Wyczyszczono pamięć podręczną okładek"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Zawsze steruj AMuseic klawiszami multimedialnymi"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Odtwórz/Pauza, Następny i Poprzedni sterują AMuseic, nawet gdy odtwarza inna aplikacja. Wymaga uprawnienia Dostępność."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Klawisze multimedialne"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1389,11 +1401,11 @@
   },
   "Amuseic.Settings.General.ConfirmDeauthorizeBtn": {
     "description": "Confirm button label to deauthorize and reset this device.",
-    "value": "Yes, Deauthorize & Reset"
+    "value": "Tak, cofnij autoryzację i zresetuj"
   },
   "Amuseic.Settings.General.ConfirmDeauthorizePrompt": {
     "description": "Confirmation prompt shown before deauthorizing and resetting this device.",
-    "value": "Are you sure you want to deauthorize and reset this device? You will be signed out and a new device profile will be created on next sign-in."
+    "value": "Czy na pewno chcesz cofnąć autoryzację i zresetować to urządzenie? Nastąpi wylogowanie, a przy następnym logowaniu zostanie utworzony nowy profil urządzenia."
   },
   "Amuseic.Settings.General.ConfirmManageDevicesBtn": {
     "description": "Confirm button label to open Apple Account device management.",
@@ -1401,7 +1413,7 @@
   },
   "Amuseic.Settings.General.ConfirmManageDevicesPrompt": {
     "description": "Confirmation prompt shown before opening Apple Account device management.",
-    "value": "Are you sure you want to open Apple Account device management? This will open Apple Music or your browser to manage authorized devices."
+    "value": "Czy na pewno chcesz otworzyć zarządzanie urządzeniami konta Apple? Otworzy się Apple Music lub przeglądarka, w której możesz zarządzać autoryzowanymi urządzeniami."
   },
   "Amuseic.Settings.General.ConfirmSignOutDeviceBtn": {
     "description": "Confirm button label to sign out of this device.",
@@ -1413,15 +1425,15 @@
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
-    "value": "Deauthorize & Reset Device"
+    "value": "Cofnij autoryzację i zresetuj urządzenie"
   },
   "Amuseic.Settings.General.DeviceAuthorization": {
     "description": "Row title in General settings for Apple Account device authorization controls.",
-    "value": "Device Authorization"
+    "value": "Autoryzacja urządzenia"
   },
   "Amuseic.Settings.General.DeviceAuthorizedDesc": {
     "description": "Status subtitle when this device is authorized as an Android Device with Lossless and Dolby Atmos enabled.",
-    "value": "Authorized as Android Device · Lossless and Dolby Atmos enabled"
+    "value": "Autoryzowano jako urządzenie Android · Włączono Lossless i Dolby Atmos"
   },
   "Amuseic.Settings.General.DeviceLimitBanner": {
     "description": "Warning banner shown when the Apple Account device authorization limit is reached.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Zezwalaj na użycie zewnętrznych usług do wymowy i tłumaczenia, gdy tekst ich nie zawiera"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Ciasne odstępy romanizacji"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Rozsuwaj słowa tylko wtedy, gdy ich romanizacja jest szersza"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Romanizuj angielskie słowa"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Pokazuj angielskie słowa także w wierszu romanizacji"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

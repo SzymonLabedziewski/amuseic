@@ -61,6 +61,10 @@ pub enum OsMediaCommand {
 
 pub struct OsMediaControls {
     inner: Mutex<Option<MediaControls>>,
+    #[cfg(target_os = "macos")]
+    cmd_tx: mpsc::Sender<OsMediaCommand>,
+    #[cfg(target_os = "macos")]
+    key_tap: Mutex<Option<crate::media_key_tap::MediaKeyTap>>,
     #[cfg(target_os = "windows")]
     dummy_hwnd: *mut std::ffi::c_void,
 }
@@ -85,6 +89,8 @@ impl Drop for OsMediaControls {
 
 impl OsMediaControls {
     pub fn new(cmd_tx: mpsc::Sender<OsMediaCommand>) -> Self {
+        #[cfg(target_os = "macos")]
+        let key_tap_tx = cmd_tx.clone();
         #[cfg(target_os = "windows")]
         let mut dummy_hwnd = create_hidden_smtc_hwnd();
 
@@ -163,9 +169,29 @@ impl OsMediaControls {
 
         Self {
             inner: Mutex::new(controls),
+            #[cfg(target_os = "macos")]
+            cmd_tx: key_tap_tx,
+            #[cfg(target_os = "macos")]
+            key_tap: Mutex::new(None),
             #[cfg(target_os = "windows")]
             dummy_hwnd,
         }
+    }
+
+    /// Grabs the media keys system-wide while enabled. macOS only; a no-op elsewhere.
+    pub fn set_capture_media_keys(&self, enabled: bool) {
+        #[cfg(target_os = "macos")]
+        {
+            let Ok(mut tap) = self.key_tap.lock() else {
+                return;
+            };
+            if enabled != tap.is_some() {
+                *tap =
+                    enabled.then(|| crate::media_key_tap::MediaKeyTap::start(self.cmd_tx.clone()));
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = enabled;
     }
 
     pub fn update_metadata(&self, meta: &MediaMetadata) {

@@ -2264,6 +2264,10 @@ impl qobject::PlayerBridge {
         shared_controller().set_sound_check_enabled(enabled);
     }
 
+    pub fn set_capture_media_keys(&self, enabled: bool) {
+        shared_controller().set_capture_media_keys(enabled);
+    }
+
     pub fn set_museic_eq(self: Pin<&mut Self>, config_json: &QString) {
         let raw = config_json.to_string();
         if let Ok(cfg) = serde_json::from_str::<amuseic_playback::MuseicEqConfig>(&raw) {

@@ -549,51 +549,51 @@
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
-    "value": "Cloud Library Activity"
+    "value": "Bulut Kitaplığı Etkinliği"
   },
   "Amuseic.LibrarySync.Error": {
     "description": "Label shown when library sync encounters an error",
-    "value": "Sync Error"
+    "value": "Eşitleme Hatası"
   },
   "Amuseic.LibrarySync.StageAlbums": {
     "description": "Sync stage label while updating albums",
-    "value": "Updating albums…"
+    "value": "Albümler güncelleniyor…"
   },
   "Amuseic.LibrarySync.StageArtists": {
     "description": "Sync stage label while updating artists",
-    "value": "Updating artists…"
+    "value": "Sanatçılar güncelleniyor…"
   },
   "Amuseic.LibrarySync.StageChecking": {
     "description": "Sync stage label while checking for remote library updates",
-    "value": "Checking for updates…"
+    "value": "Güncellemeler denetleniyor…"
   },
   "Amuseic.LibrarySync.StageMadeForYou": {
     "description": "Sync stage label while updating Made for You playlists",
-    "value": "Updating Made for You…"
+    "value": "Sizin İçin güncelleniyor…"
   },
   "Amuseic.LibrarySync.StageMusicVideos": {
     "description": "Sync stage label while updating music videos",
-    "value": "Updating music videos…"
+    "value": "Müzik videoları güncelleniyor…"
   },
   "Amuseic.LibrarySync.StagePlaylists": {
     "description": "Sync stage label while updating playlists",
-    "value": "Updating playlists…"
+    "value": "Çalma listeleri güncelleniyor…"
   },
   "Amuseic.LibrarySync.StageRecentlyAdded": {
     "description": "Sync stage label while updating recently added items",
-    "value": "Updating recently added…"
+    "value": "Son eklenenler güncelleniyor…"
   },
   "Amuseic.LibrarySync.StageSongs": {
     "description": "Sync stage label while updating songs",
-    "value": "Updating songs…"
+    "value": "Şarkılar güncelleniyor…"
   },
   "Amuseic.LibrarySync.SyncNow": {
     "description": "Account menu action to manually sync the cloud library",
-    "value": "Sync Library"
+    "value": "Kitaplığı Eşitle"
   },
   "Amuseic.LibrarySync.Updating": {
     "description": "Sidebar status bar label while cloud library sync is active",
-    "value": "Updating Cloud Library"
+    "value": "Bulut Kitaplığı Güncelleniyor"
   },
   "Amuseic.Lyrics.HidePronunciation": {
     "description": "Tooltip or toggle label in the lyrics view to hide romanized pronunciation lines.",
@@ -657,7 +657,7 @@
   },
   "Amuseic.MiniPlayer.Title": {
     "description": "Window title for the compact floating MiniPlayer window.",
-    "value": "Amuseic MiniPlayer"
+    "value": "Amuseic Mini Oynatıcı"
   },
   "Amuseic.Offline.DownloadForOffline": {
     "description": "Context menu action to download an encrypted copy of a song for offline playback.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Albüm kapağı önbelleği temizlendi"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Medya Tuşlarını Her Zaman AMuseic'i Kontrol Etmeye Zorla"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Oynat/Duraklat, Sonraki ve Önceki tuşları, başka bir uygulama çalarken bile AMuseic'i kontrol eder. Erişilebilirlik izni gerektirir."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Medya Tuşları"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1389,11 +1401,11 @@
   },
   "Amuseic.Settings.General.ConfirmDeauthorizeBtn": {
     "description": "Confirm button label to deauthorize and reset this device.",
-    "value": "Yes, Deauthorize & Reset"
+    "value": "Evet, Yetkiyi Kaldır ve Sıfırla"
   },
   "Amuseic.Settings.General.ConfirmDeauthorizePrompt": {
     "description": "Confirmation prompt shown before deauthorizing and resetting this device.",
-    "value": "Are you sure you want to deauthorize and reset this device? You will be signed out and a new device profile will be created on next sign-in."
+    "value": "Bu aygıtın yetkisini kaldırıp sıfırlamak istediğinizden emin misiniz? Oturumunuz kapatılacak ve bir sonraki girişte yeni bir aygıt profili oluşturulacak."
   },
   "Amuseic.Settings.General.ConfirmManageDevicesBtn": {
     "description": "Confirm button label to open Apple Account device management.",
@@ -1401,7 +1413,7 @@
   },
   "Amuseic.Settings.General.ConfirmManageDevicesPrompt": {
     "description": "Confirmation prompt shown before opening Apple Account device management.",
-    "value": "Are you sure you want to open Apple Account device management? This will open Apple Music or your browser to manage authorized devices."
+    "value": "Apple Hesabı aygıt yönetimini açmak istediğinizden emin misiniz? Bu işlem, yetkili aygıtları yönetmeniz için Apple Music'i veya tarayıcınızı açar."
   },
   "Amuseic.Settings.General.ConfirmSignOutDeviceBtn": {
     "description": "Confirm button label to sign out of this device.",
@@ -1413,15 +1425,15 @@
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
-    "value": "Deauthorize & Reset Device"
+    "value": "Yetkiyi Kaldır ve Aygıtı Sıfırla"
   },
   "Amuseic.Settings.General.DeviceAuthorization": {
     "description": "Row title in General settings for Apple Account device authorization controls.",
-    "value": "Device Authorization"
+    "value": "Aygıt Yetkilendirmesi"
   },
   "Amuseic.Settings.General.DeviceAuthorizedDesc": {
     "description": "Status subtitle when this device is authorized as an Android Device with Lossless and Dolby Atmos enabled.",
-    "value": "Authorized as Android Device · Lossless and Dolby Atmos enabled"
+    "value": "Android Aygıtı olarak yetkilendirildi · Lossless ve Dolby Atmos etkin"
   },
   "Amuseic.Settings.General.DeviceLimitBanner": {
     "description": "Warning banner shown when the Apple Account device authorization limit is reached.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Şarkı sözlerinde bulunmadığında telaffuz ve çeviri için harici hizmetlerin kullanılmasına izin ver"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Sıkı Romanizasyon Aralığı"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Sözcükler arasına yalnızca romanizasyonları daha genişse boşluk ekle"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "İngilizce Sözcükleri Romanize Et"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "İngilizce sözcükleri romanizasyon satırında da göster"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

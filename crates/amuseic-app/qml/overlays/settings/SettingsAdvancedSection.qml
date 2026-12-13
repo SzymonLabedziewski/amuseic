@@ -65,6 +65,22 @@ ColumnLayout {
         }
     }
 
+    SettingsSectionTitle {
+        visible: Qt.platform.os === "osx"
+        text: Strings.t("Amuseic.Settings.Advanced.MediaKeysSection")
+        topGap: 6
+    }
+
+    SettingsInsetGroup {
+        visible: Qt.platform.os === "osx"
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.Advanced.CaptureMediaKeys")
+            subtitle: Strings.t("Amuseic.Settings.Advanced.CaptureMediaKeysDesc")
+            checked: Theme.captureMediaKeys
+            onToggled: (v) => Theme.captureMediaKeys = v
+        }
+    }
+
     SettingsSectionTitle { text: Strings.t("Amuseic.Settings.Advanced.OfflineDownloadsSection"); topGap: 6 }
 
     SettingsInsetGroup {

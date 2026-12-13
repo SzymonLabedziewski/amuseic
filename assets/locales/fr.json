@@ -657,7 +657,7 @@
   },
   "Amuseic.MiniPlayer.Title": {
     "description": "Window title for the compact floating MiniPlayer window.",
-    "value": "Amuseic MiniPlayer"
+    "value": "Mini-lecteur Amuseic"
   },
   "Amuseic.Offline.DownloadForOffline": {
     "description": "Context menu action to download an encrypted copy of a song for offline playback.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Cache des pochettes vidé"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Toujours faire contrôler AMuseic par les touches multimédias"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Lecture/Pause, Suivant et Précédent contrôlent AMuseic même lorsqu’une autre app est en cours de lecture. Nécessite l’autorisation d’accessibilité."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Touches multimédias"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Autoriser l'utilisation de services externes pour la prononciation et la traduction lorsque les paroles n'en contiennent pas"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Espacement serré de la romanisation"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "N’espacer les mots que si leur romanisation est plus large"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Romaniser les mots anglais"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Afficher aussi les mots anglais dans la ligne de romanisation"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

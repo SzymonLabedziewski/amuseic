@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "OFF"
+    "value": "オフ"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -85,7 +85,7 @@
   },
   "ASE.Web.Music.IXDisplayableKind.brand.one": {
     "description": "Content type label identifying an Apple Music curator or editorial brand.",
-    "value": "Curator"
+    "value": "キュレーター"
   },
   "ASE.Web.Music.IXDisplayableKind.playlist.one": {
     "description": "Content type label identifying a playlist item.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "アートワークキャッシュを消去しました"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "メディアキーで常にAMuseicを操作"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "他のAppが再生中でも、再生/一時停止、次へ、前へのキーでAMuseicを操作します。アクセシビリティの権限が必要です。"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "メディアキー"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1609,7 +1621,7 @@
   },
   "Amuseic.Settings.Integrations.LastfmSection": {
     "description": "Section heading in Integrations settings for Last.fm Scrobbling.",
-    "value": "Last.fm Scrobbling"
+    "value": "Last.fm スクロブル"
   },
   "Amuseic.Settings.Integrations.LastfmSharedSecret": {
     "description": "Password field label for entering the user's Last.fm shared secret.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "歌詞に発音や翻訳が含まれていない場合、外部サービスの使用を許可します。"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "発音の間隔を詰める"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "発音が単語より幅広い場合のみ、単語の間隔を空けます"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "英単語にも発音を表示"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "発音の行にも英単語を表示します"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

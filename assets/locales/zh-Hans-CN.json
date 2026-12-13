@@ -795,6 +795,18 @@
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "已清除插图缓存"
   },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "强制媒体键始终控制 AMuseic"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "即使其他 App 正在播放，播放/暂停、下一首和上一首键也会控制 AMuseic。需要辅助功能权限。"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "媒体键"
+  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "清除缓存"
@@ -1729,7 +1741,7 @@
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
-    "value": "DeepL API Key"
+    "value": "DeepL API 密钥"
   },
   "Amuseic.Settings.Lyrics.DeepLSection": {
     "description": "Section heading for DeepL configuration.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "当歌词不包含发音或翻译时，允许使用外部服务。"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "紧凑发音间距"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "仅当发音比单词更宽时才拉开单词间距"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "为英文单词标注发音"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "在发音行中同时显示英文单词"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

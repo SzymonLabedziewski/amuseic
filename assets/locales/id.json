@@ -161,7 +161,7 @@
   },
   "ASE.Web.Music.MediaComponents.Common.Badge.Live": {
     "description": "Status badge shown on live radio streams and live broadcasts.",
-    "value": "LIVE"
+    "value": "LANGSUNG"
   },
   "ASE.Web.Music.MediaComponents.Lyrics.Header": {
     "description": "Header for the Lyrics sidebar, fullscreen tab, and Lyrics section in Settings.",
@@ -177,7 +177,7 @@
   },
   "ASE.Web.Music.Pins.ContextMenu.Pin.album": {
     "description": "Context menu action to pin an album to the top of the library.",
-    "value": "Pin Album"
+    "value": "Sematkan Album"
   },
   "ASE.Web.Music.Pins.ContextMenu.Pin.artist": {
     "description": "Context menu action to pin an artist to the top of the library.",
@@ -657,7 +657,7 @@
   },
   "Amuseic.MiniPlayer.Title": {
     "description": "Window title for the compact floating MiniPlayer window.",
-    "value": "Amuseic MiniPlayer"
+    "value": "Pemutar Mini Amuseic"
   },
   "Amuseic.Offline.DownloadForOffline": {
     "description": "Context menu action to download an encrypted copy of a song for offline playback.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Cache sampul dibersihkan"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Selalu Paksa Tombol Media Mengontrol AMuseic"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Putar/Jeda, Berikutnya, dan Sebelumnya mengontrol AMuseic bahkan saat app lain sedang memutar. Memerlukan izin Aksesibilitas."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Tombol Media"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1305,7 +1317,7 @@
   },
   "Amuseic.Settings.Eq.TruePeakLimiter": {
     "description": "Toggle label in Equalizer settings for the stereo-linked true peak limiter.",
-    "value": "True Peak Limiter"
+    "value": "Pembatas True Peak"
   },
   "Amuseic.Settings.Eq.TruePeakLimiterDesc": {
     "description": "Description explaining that the true peak limiter protects transients cleanly without distortion.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Izinkan penggunaan layanan eksternal untuk pelafalan dan terjemahan saat lirik tidak menyertakannya"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Spasi Romanisasi Rapat"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Beri spasi antarkata hanya jika romanisasinya lebih lebar"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Romanisasikan Kata Bahasa Inggris"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Tampilkan juga kata bahasa Inggris di baris romanisasi"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

@@ -795,6 +795,18 @@
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Artwork cache cleared"
   },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Force Media Keys to Always Control AMuseic"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Play/Pause, Next and Previous control AMuseic even when another app is playing. Requires Accessibility permission."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Media Keys"
+  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "Clear Cache"

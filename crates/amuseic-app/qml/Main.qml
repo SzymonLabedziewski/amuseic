@@ -704,6 +704,7 @@ ApplicationWindow {
         function onEqClarityFreqHzChanged() { _scheduleEqSync() }
         function onUseListeningHistoryChanged() { playerBridge.set_listening_history(Theme.useListeningHistory) }
         function onSoundCheckChanged() { playerBridge.set_sound_check(Theme.soundCheck) }
+        function onCaptureMediaKeysChanged() { playerBridge.set_capture_media_keys(Theme.captureMediaKeys) }
         function onDolbyPassthroughChanged() { playerBridge.set_dolby_passthrough(Theme.dolbyPassthrough) }
         function onCastTvVisualsChanged() { playerBridge.set_cast_tv_visuals(Theme.castTvVisuals) }
         function onCastTvPresetChanged() { playerBridge.set_cast_tv_video_config(Theme.castTvWidth, Theme.castTvHeight, Theme.castTvFps, Theme.castTvBitrateKbps) }
@@ -736,6 +737,7 @@ ApplicationWindow {
             update_integrations_config(Theme.integrationsConfigJson())
             set_listening_history(Theme.useListeningHistory)
             set_sound_check(Theme.soundCheck)
+            set_capture_media_keys(Theme.captureMediaKeys)
             set_dolby_passthrough(Theme.dolbyPassthrough)
             set_cast_tv_visuals(Theme.castTvVisuals)
             set_cast_tv_video_config(Theme.castTvWidth, Theme.castTvHeight, Theme.castTvFps, Theme.castTvBitrateKbps)

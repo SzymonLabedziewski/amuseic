@@ -89,7 +89,7 @@
   },
   "ASE.Web.Music.IXDisplayableKind.playlist.one": {
     "description": "Content type label identifying a playlist item.",
-    "value": "Playlist"
+    "value": "Lista de reproducción"
   },
   "ASE.Web.Music.Library.Album.ShowCompleteAlbum": {
     "description": "Button on a partial library album page to view the full catalog version of the album.",
@@ -141,7 +141,7 @@
   },
   "ASE.Web.Music.Library.Playlists": {
     "description": "Sidebar section heading grouping the user's playlists.",
-    "value": "Playlists"
+    "value": "Listas de reproducción"
   },
   "ASE.Web.Music.Library.Playlists.Suggested": {
     "description": "Header title for the suggested songs section on editable playlists.",
@@ -657,7 +657,7 @@
   },
   "Amuseic.MiniPlayer.Title": {
     "description": "Window title for the compact floating MiniPlayer window.",
-    "value": "Amuseic MiniPlayer"
+    "value": "Minirreproductor de Amuseic"
   },
   "Amuseic.Offline.DownloadForOffline": {
     "description": "Context menu action to download an encrypted copy of a song for offline playback.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Caché de carátulas vaciada"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Forzar que las teclas multimedia controlen siempre AMuseic"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Reproducir/Pausa, Siguiente y Anterior controlan AMuseic aunque otra app esté reproduciendo. Requiere el permiso de Accesibilidad."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Teclas multimedia"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Permitir el uso de servicios externos para pronunciación y traducción cuando la letra no las incluya"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Espaciado compacto de romanización"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Separar las palabras solo cuando su romanización sea más ancha"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Romanizar palabras en inglés"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Mostrar también las palabras en inglés en la fila de romanización"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

@@ -979,6 +979,10 @@ impl MusicKitController {
         self.backend.set_dolby_passthrough(enabled);
     }
 
+    pub fn set_capture_media_keys(&self, enabled: bool) {
+        self.media_controls.set_capture_media_keys(enabled);
+    }
+
     pub fn set_sound_check_enabled(&self, enabled: bool) {
         self.sound_check_enabled.store(enabled, Ordering::SeqCst);
         self.backend.set_sound_check(enabled);

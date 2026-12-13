@@ -549,51 +549,51 @@
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
-    "value": "Cloud Library Activity"
+    "value": "क्लाउड लाइब्रेरी गतिविधि"
   },
   "Amuseic.LibrarySync.Error": {
     "description": "Label shown when library sync encounters an error",
-    "value": "Sync Error"
+    "value": "सिंक त्रुटि"
   },
   "Amuseic.LibrarySync.StageAlbums": {
     "description": "Sync stage label while updating albums",
-    "value": "Updating albums…"
+    "value": "ऐल्बम अपडेट हो रहे हैं…"
   },
   "Amuseic.LibrarySync.StageArtists": {
     "description": "Sync stage label while updating artists",
-    "value": "Updating artists…"
+    "value": "कलाकार अपडेट हो रहे हैं…"
   },
   "Amuseic.LibrarySync.StageChecking": {
     "description": "Sync stage label while checking for remote library updates",
-    "value": "Checking for updates…"
+    "value": "अपडेट जाँचे जा रहे हैं…"
   },
   "Amuseic.LibrarySync.StageMadeForYou": {
     "description": "Sync stage label while updating Made for You playlists",
-    "value": "Updating Made for You…"
+    "value": "ख़ास आपके लिए अपडेट हो रहा है…"
   },
   "Amuseic.LibrarySync.StageMusicVideos": {
     "description": "Sync stage label while updating music videos",
-    "value": "Updating music videos…"
+    "value": "संगीत वीडियो अपडेट हो रहे हैं…"
   },
   "Amuseic.LibrarySync.StagePlaylists": {
     "description": "Sync stage label while updating playlists",
-    "value": "Updating playlists…"
+    "value": "प्लेलिस्ट अपडेट हो रही हैं…"
   },
   "Amuseic.LibrarySync.StageRecentlyAdded": {
     "description": "Sync stage label while updating recently added items",
-    "value": "Updating recently added…"
+    "value": "हाल ही में जोड़े गए अपडेट हो रहे हैं…"
   },
   "Amuseic.LibrarySync.StageSongs": {
     "description": "Sync stage label while updating songs",
-    "value": "Updating songs…"
+    "value": "गीत अपडेट हो रहे हैं…"
   },
   "Amuseic.LibrarySync.SyncNow": {
     "description": "Account menu action to manually sync the cloud library",
-    "value": "Sync Library"
+    "value": "लाइब्रेरी सिंक करें"
   },
   "Amuseic.LibrarySync.Updating": {
     "description": "Sidebar status bar label while cloud library sync is active",
-    "value": "Updating Cloud Library"
+    "value": "क्लाउड लाइब्रेरी अपडेट हो रही है"
   },
   "Amuseic.Lyrics.HidePronunciation": {
     "description": "Tooltip or toggle label in the lyrics view to hide romanized pronunciation lines.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "आर्टवर्क कैश साफ़ किया गया"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "मीडिया कुंजियों को हमेशा AMuseic नियंत्रित करने के लिए बाध्य करें"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "चलाएँ/रोकें, अगला और पिछला कुंजियाँ AMuseic को नियंत्रित करती हैं, भले ही कोई अन्य ऐप चल रहा हो। सुलभता अनुमति आवश्यक है।"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "मीडिया कुंजियाँ"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1389,11 +1401,11 @@
   },
   "Amuseic.Settings.General.ConfirmDeauthorizeBtn": {
     "description": "Confirm button label to deauthorize and reset this device.",
-    "value": "Yes, Deauthorize & Reset"
+    "value": "हाँ, अनधिकृत करें और रीसेट करें"
   },
   "Amuseic.Settings.General.ConfirmDeauthorizePrompt": {
     "description": "Confirmation prompt shown before deauthorizing and resetting this device.",
-    "value": "Are you sure you want to deauthorize and reset this device? You will be signed out and a new device profile will be created on next sign-in."
+    "value": "क्या आप वाकई इस डिवाइस को अनधिकृत करके रीसेट करना चाहते हैं? आप साइन आउट हो जाएँगे और अगली बार साइन इन करने पर एक नई डिवाइस प्रोफ़ाइल बनाई जाएगी।"
   },
   "Amuseic.Settings.General.ConfirmManageDevicesBtn": {
     "description": "Confirm button label to open Apple Account device management.",
@@ -1401,7 +1413,7 @@
   },
   "Amuseic.Settings.General.ConfirmManageDevicesPrompt": {
     "description": "Confirmation prompt shown before opening Apple Account device management.",
-    "value": "Are you sure you want to open Apple Account device management? This will open Apple Music or your browser to manage authorized devices."
+    "value": "क्या आप वाकई Apple खाता डिवाइस प्रबंधन खोलना चाहते हैं? इससे अधिकृत डिवाइस प्रबंधित करने के लिए Apple Music या आपका ब्राउज़र खुलेगा।"
   },
   "Amuseic.Settings.General.ConfirmSignOutDeviceBtn": {
     "description": "Confirm button label to sign out of this device.",
@@ -1413,15 +1425,15 @@
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
-    "value": "Deauthorize & Reset Device"
+    "value": "डिवाइस को अनधिकृत करें और रीसेट करें"
   },
   "Amuseic.Settings.General.DeviceAuthorization": {
     "description": "Row title in General settings for Apple Account device authorization controls.",
-    "value": "Device Authorization"
+    "value": "डिवाइस प्राधिकरण"
   },
   "Amuseic.Settings.General.DeviceAuthorizedDesc": {
     "description": "Status subtitle when this device is authorized as an Android Device with Lossless and Dolby Atmos enabled.",
-    "value": "Authorized as Android Device · Lossless and Dolby Atmos enabled"
+    "value": "Android डिवाइस के रूप में अधिकृत · Lossless और Dolby Atmos सक्षम"
   },
   "Amuseic.Settings.General.DeviceLimitBanner": {
     "description": "Warning banner shown when the Apple Account device authorization limit is reached.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "जब गीत में उच्चारण या अनुवाद न हों तो बाहरी सेवाओं के उपयोग की अनुमति दें"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "सघन लिप्यंतरण स्पेसिंग"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "शब्दों के बीच तभी जगह दें जब उनका लिप्यंतरण चौड़ा हो"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "अंग्रेज़ी शब्दों का लिप्यंतरण करें"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "लिप्यंतरण पंक्ति में अंग्रेज़ी शब्द भी दिखाएँ"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

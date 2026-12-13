@@ -10,6 +10,8 @@ pub mod hls;
 pub mod iec61937;
 pub mod loudness;
 pub mod media_controls;
+#[cfg(target_os = "macos")]
+mod media_key_tap;
 pub mod native_hls;
 pub(crate) mod resampler;
 pub mod sing;

@@ -21,6 +21,16 @@ fn main() {
             .flag("-fobjc-arc")
             .flag("-std=c++17")
             .compile("amuseic_coreml_sing");
+
+        println!("cargo::rerun-if-changed=src/media_key_tap.mm");
+        cc::Build::new()
+            .file("src/media_key_tap.mm")
+            .cpp(true)
+            .flag("-fobjc-arc")
+            .flag("-std=c++17")
+            .compile("amuseic_media_key_tap");
+        println!("cargo::rustc-link-lib=framework=AppKit");
+        println!("cargo::rustc-link-lib=framework=ApplicationServices");
         println!("cargo::rustc-link-lib=framework=CoreML");
         println!("cargo::rustc-link-lib=framework=Foundation");
 

@@ -25,3 +25,8 @@ account, storefront and device. See [Audio quality and effects](audio-quality-an
 
 Desktop media controls and the macOS application menu can also control
 playback. See [Keyboard shortcuts](../keyboard-shortcuts.md).
+
+On macOS, Settings → Advanced → **Force Media Keys to Always Control AMuseic** sends the
+Play/Pause, Next and Previous keys to AMuseic even when another app is the
+Now Playing app. It needs the Accessibility permission; macOS asks for it the
+first time the option is turned on.

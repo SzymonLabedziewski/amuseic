@@ -4,17 +4,17 @@ Guardrails and architectural rules for AI coding agents working in **AMuseic** (
 
 ## 1. Workflow & Git Discipline
 
-- **Inspect before editing:** Check `git status` first and preserve any existing uncommitted work. Read the target file, its callers, and connected modules before making changes.
-- **One task per change:** Keep each change strictly focused on the requested task. Never include unrelated features, opportunistic refactors, formatting sweeps, or unrequested dependency bumps.
-- **Keep docs in sync:** When changing user-facing behavior, settings, keyboard shortcuts, build prerequisites, or crate/rendering architecture, update the directly affected guide under `docs/` (e.g. `docs/features/`, `docs/configuration.md`, `docs/keyboard-shortcuts.md`, `docs/installation.md`, `docs/architecture.md`) or `README.md`. Do not create new standalone doc files unless requested.
-- **No autonomous git actions:** Never `git commit`, `git push`, open a PR, merge, or rewrite history without explicit user approval.
-- **No hacks or silent fallbacks:** Do not introduce placeholder values, hardcoded fallback defaults (e.g. `"en"` or `"us"` storefront/locale fallbacks when user/system settings exist), or workaround hacks that mask real errors.
-- **Minimal, non-obvious comments only:** Across Rust, QML, JS, and C++, never write verbose, narrated, step-by-step, or decorative section-banner comments that restate *what* the code does. Only add brief comments explaining *why* for non-obvious invariants or workarounds, and preserve existing unrelated comments/docstrings (including QML `@style`/`@slot` directives). When writing or cleaning up comments, follow [`skill/deslop.md`](skill/deslop.md).
+- **Preserve uncommitted work:** Check `git status` first and leave existing uncommitted changes intact.
+- **One task per change:** Scope each change to the requested task. Refactors, formatting sweeps and dependency bumps go in their own change, and only when asked.
+- **Keep docs in sync:** When changing user-facing behavior, settings, keyboard shortcuts, build prerequisites, or crate/rendering architecture, update the affected guide under `docs/` or `README.md`. Add a new doc file only when asked.
+- **Git actions need approval:** Commit, push, open a PR, merge, or rewrite history only when the user explicitly asks.
+- **Surface real errors:** Read values from user/system settings and let a missing one fail visibly. Placeholder values, hardcoded fallback defaults (e.g. `"en"` or `"us"` storefront/locale) and workarounds that mask errors hide bugs.
+- **Comments explain why:** In Rust, QML, JS and C++, write a brief comment only for a non-obvious invariant or workaround. Keep existing comments you aren't changing, including QML `@style`/`@slot` directives. When writing or cleaning up comments, follow [`skill/deslop.md`](skill/deslop.md).
 - **Verify cross-platform impact:** AMuseic targets macOS (`arm64`, `x86_64`), Linux (`x86_64`, `aarch64`), and Windows (`x64`, `arm64`). Gate OS-specific code with `#[cfg(target_os = ...)]` and keep shared paths/APIs portable.
 
 ## 2. Crate Boundaries
 
-All 8 workspace crates live under `crates/` (defined in `Cargo.toml`; see `docs/architecture.md`):
+Workspace crates live under `crates/` (see `docs/architecture.md`):
 
 | Crate | Owns | Must NOT bleed into |
 |---|---|---|
@@ -27,35 +27,31 @@ All 8 workspace crates live under `crates/` (defined in `Cargo.toml`; see `docs/
 | `amuseic-auth-helper` | Separate webview executable for Apple sign-in | Main app binary |
 | `amuseic-app` | `AMuseic` binary, `cxx-qt` bridge, Qt 6/QML UI, shaders, settings, Discord/Last.fm/Wrapper integrations | Domain business logic |
 
-Put new logic in the crate that owns that domain—never dump API mapping, playback/DRM, queue state, or lyrics parsing into `amuseic-app` or QML.
+Put new logic in the crate that owns its domain. `amuseic-app` and QML only wire that logic to the UI.
 
 ## 3. Rust & `cxx-qt` Bridge Rules
 
-- **Thin bridge:** `crates/amuseic-app/src/bridge.rs` holds only the `#[cxx_qt::bridge]` declarations. Put implementations in `crates/amuseic-app/src/bridge/` (`app.rs`, `auth.rs`, `lyrics.rs`, `page.rs`, `player.rs`, `router.rs`, `state.rs`) or delegate to the owning crate.
-- **Edition & profile:** Workspace uses Rust `edition = "2024"` and `incremental = false` (`CARGO_INCREMENTAL=0`).
-- **Error handling & style:** Propagate or log/surface errors explicitly; avoid `.unwrap()` / `.expect()` on runtime, network, file I/O, or playback paths. Match surrounding Rust/C++20/Obj-C++ style.
+- **Thin bridge:** `crates/amuseic-app/src/bridge.rs` holds only the `#[cxx_qt::bridge]` declarations. Put implementations in `crates/amuseic-app/src/bridge/` or delegate to the owning crate.
+- **Explicit errors:** Propagate or log/surface errors. On runtime, network, file I/O and playback paths, handle the `Result`/`Option` instead of calling `.unwrap()` / `.expect()`.
 
 ## 4. QML, Styling, Localization & Build Rules
 
-- **No hardcoded UI strings:** Every user-facing string in QML MUST use `Strings.t(...)` or `Strings.plural(...)` (`crates/amuseic-app/qml/singletons/Strings.qml`) backed by `assets/locales/`. Never hardcode English text in QML or Rust UI code.
+- **No hardcoded UI strings:** Every user-facing string comes from `assets/locales/`: in QML through `Strings.t(...)` or `Strings.plural(...)` (`crates/amuseic-app/qml/singletons/Strings.qml`), in Rust UI code through `amuseic-core`'s i18n.
+- **Translate every new key:** When adding or rewording a string key, write a real translation into every non-English `assets/locales/*.json`. A missing key falls back to `en-GB`, so a skipped locale shows English just like a copied one. Brand names, URLs/paths and format strings (`1080p 30fps`, `@@mbps@@ Mbps`) stay as-is. Done when no non-English locale's `value` equals the en-US text except those and words the language genuinely shares (city names, "OK", "Radio").
 - **Use QML singletons** (`crates/amuseic-app/qml/singletons/`):
-  - `Theme` (`Theme.qml`) for all colors, theme tokens, radii, and appearance state — never hardcode hex colors or ad-hoc theme constants.
-  - `Typography` (`Typography.qml`) for font family, scale, sizes, weights, and line heights.
-  - `Router` (`Router.qml`) for navigation.
-- **Preserve QML preprocessor directives:** `crates/amuseic-app/build_qml_preprocess.rs` parses `// @style`, `// @style-prop`, `// @slot`, and `// @slot-height` comments at build time for themes and custom slots. Never delete, rename, or break these directives when editing QML.
-- **Explicit registration in `crates/amuseic-app/build.rs`:**
-  - Any new `.qml` file MUST be added to `QML_FILES`.
-  - Any new `.js` file MUST be added to `JS_FILES`.
-  - Any new `.vert` / `.frag` shader in `crates/amuseic-app/shaders/` MUST be added to `shader_files`.
-  - Files omitted from `build.rs` are excluded from the `.qrc` bundle. Keep `build.rs` content-change checks intact so unchanged `.qsb`/`.qrc`/preprocessed files do not trigger full `cxx-qt-build` rebuilds.
-- **Reuse existing components & preserve rendering invariants:**
-  - Components: `crates/amuseic-app/qml/components/` (`GlassBackdrop`, `ArtworkImage`, `TrackRow`, `Spinner`, `ContextMenu`, `SvgIcon`, `MarqueeText`, `LockupCard`, etc.).
-  - Settings rows: `crates/amuseic-app/qml/overlays/settings/` (`SettingsInsetGroup`, `SettingsSwitchRow`, `SettingsPopupSelectRow`, `SettingsButtonRow`, `SettingsInlineSliderRow`, `SettingsExpandRow`, `SettingsSortableListRow`).
-  - Use `GlassBackdrop` (shared Kawase blur pyramid) instead of creating per-overlay blur passes; respect `ArtworkImage` animated-media unload/reload lifecycle; keep `MiniPlayerWindow` and `VideoPlayer` lazy-loaded.
+  - `Theme` for all colors, theme tokens, radii and appearance state.
+  - `Typography` for font family, scale, sizes, weights and line heights.
+  - `Router` for navigation.
+- **Keep QML preprocessor directives intact:** `crates/amuseic-app/build_qml_preprocess.rs` parses `// @style`, `// @style-prop`, `// @slot` and `// @slot-height` comments at build time for themes and custom slots. Keep them exactly as written when editing QML.
+- **Register new files in `crates/amuseic-app/build.rs`:** `.qml` in `QML_FILES`, `.js` in `JS_FILES`, `.vert`/`.frag` shaders in `shader_files`. Unregistered files are left out of the `.qrc` bundle. Keep the content-change checks in `build.rs` so unchanged `.qsb`/`.qrc`/preprocessed files don't trigger a full `cxx-qt-build` rebuild.
+- **Reuse existing components** from `crates/amuseic-app/qml/components/` and settings rows from `crates/amuseic-app/qml/overlays/settings/`. Rendering invariants:
+  - `GlassBackdrop` is the shared Kawase blur pyramid; use it for every overlay blur.
+  - `ArtworkImage` unloads and reloads animated media; keep that lifecycle intact.
+  - `MiniPlayerWindow` and `VideoPlayer` stay lazy-loaded.
 
 ## 5. Testing & Verification
 
-- **Where tests matter most:** Add/update unit tests at critical boundaries where regressions are silent—API response mapping (`amuseic-api`), lyrics parsing/sync (`amuseic-lyrics`), CBCS/CENC/HLS/playback (`amuseic-playback`), queue/preemption/offline cache (`amuseic-musickit`), and routing/i18n/models (`amuseic-core`).
+- **Where tests matter most:** Add/update unit tests at boundaries where regressions are silent: API response mapping (`amuseic-api`), lyrics parsing/sync (`amuseic-lyrics`), CBCS/CENC/HLS/playback (`amuseic-playback`), queue/preemption/offline cache (`amuseic-musickit`), and routing/i18n/models (`amuseic-core`).
 - **Required checks before finishing** (use `.\build.ps1` on Windows PowerShell):
 
 ```sh
@@ -65,13 +61,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ./build.sh check   # requires Qt 6; review qmllint output directly (warnings are non-fatal)
 ```
 
-For targeted runs or full builds:
-
-```sh
-cargo test -p amuseic-core -p amuseic-api -p amuseic-lyrics -p amuseic-musickit -p amuseic-playback -p amuseic-app
-./build.sh doctor
-./build.sh build
-```
+Use `cargo test -p <crate>` for a targeted run, `./build.sh build` for a full build, and `./build.sh doctor` when prerequisites are missing.
 
 ## 6. Secrets & Artifacts
 

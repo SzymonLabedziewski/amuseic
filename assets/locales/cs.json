@@ -549,51 +549,51 @@
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
-    "value": "Cloud Library Activity"
+    "value": "Aktivita cloudové knihovny"
   },
   "Amuseic.LibrarySync.Error": {
     "description": "Label shown when library sync encounters an error",
-    "value": "Sync Error"
+    "value": "Chyba synchronizace"
   },
   "Amuseic.LibrarySync.StageAlbums": {
     "description": "Sync stage label while updating albums",
-    "value": "Updating albums…"
+    "value": "Aktualizace alb…"
   },
   "Amuseic.LibrarySync.StageArtists": {
     "description": "Sync stage label while updating artists",
-    "value": "Updating artists…"
+    "value": "Aktualizace umělců…"
   },
   "Amuseic.LibrarySync.StageChecking": {
     "description": "Sync stage label while checking for remote library updates",
-    "value": "Checking for updates…"
+    "value": "Kontrola aktualizací…"
   },
   "Amuseic.LibrarySync.StageMadeForYou": {
     "description": "Sync stage label while updating Made for You playlists",
-    "value": "Updating Made for You…"
+    "value": "Aktualizace sekce Sestaveno pro vás…"
   },
   "Amuseic.LibrarySync.StageMusicVideos": {
     "description": "Sync stage label while updating music videos",
-    "value": "Updating music videos…"
+    "value": "Aktualizace hudebních videí…"
   },
   "Amuseic.LibrarySync.StagePlaylists": {
     "description": "Sync stage label while updating playlists",
-    "value": "Updating playlists…"
+    "value": "Aktualizace playlistů…"
   },
   "Amuseic.LibrarySync.StageRecentlyAdded": {
     "description": "Sync stage label while updating recently added items",
-    "value": "Updating recently added…"
+    "value": "Aktualizace naposledy přidaných…"
   },
   "Amuseic.LibrarySync.StageSongs": {
     "description": "Sync stage label while updating songs",
-    "value": "Updating songs…"
+    "value": "Aktualizace skladeb…"
   },
   "Amuseic.LibrarySync.SyncNow": {
     "description": "Account menu action to manually sync the cloud library",
-    "value": "Sync Library"
+    "value": "Synchronizovat knihovnu"
   },
   "Amuseic.LibrarySync.Updating": {
     "description": "Sidebar status bar label while cloud library sync is active",
-    "value": "Updating Cloud Library"
+    "value": "Aktualizace cloudové knihovny"
   },
   "Amuseic.Lyrics.HidePronunciation": {
     "description": "Tooltip or toggle label in the lyrics view to hide romanized pronunciation lines.",
@@ -794,6 +794,18 @@
   "Amuseic.Settings.Advanced.ArtworkCacheCleared": {
     "description": "Confirmation message shown after clearing cached album artwork in Advanced settings.",
     "value": "Mezipaměť obalů vymazána"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeys": {
+    "description": "Toggle label in Advanced settings (macOS) for grabbing the keyboard media keys system-wide while AMuseic runs.",
+    "value": "Vynutit ovládání AMuseic mediálními klávesami"
+  },
+  "Amuseic.Settings.Advanced.CaptureMediaKeysDesc": {
+    "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
+    "value": "Přehrát/pozastavit, Další a Předchozí ovládají AMuseic, i když přehrává jiná aplikace. Vyžaduje oprávnění Zpřístupnění."
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Mediální klávesy"
   },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
@@ -1389,11 +1401,11 @@
   },
   "Amuseic.Settings.General.ConfirmDeauthorizeBtn": {
     "description": "Confirm button label to deauthorize and reset this device.",
-    "value": "Yes, Deauthorize & Reset"
+    "value": "Ano, zrušit autorizaci a resetovat"
   },
   "Amuseic.Settings.General.ConfirmDeauthorizePrompt": {
     "description": "Confirmation prompt shown before deauthorizing and resetting this device.",
-    "value": "Are you sure you want to deauthorize and reset this device? You will be signed out and a new device profile will be created on next sign-in."
+    "value": "Opravdu chcete zrušit autorizaci a resetovat toto zařízení? Budete odhlášeni a při příštím přihlášení se vytvoří nový profil zařízení."
   },
   "Amuseic.Settings.General.ConfirmManageDevicesBtn": {
     "description": "Confirm button label to open Apple Account device management.",
@@ -1401,7 +1413,7 @@
   },
   "Amuseic.Settings.General.ConfirmManageDevicesPrompt": {
     "description": "Confirmation prompt shown before opening Apple Account device management.",
-    "value": "Are you sure you want to open Apple Account device management? This will open Apple Music or your browser to manage authorized devices."
+    "value": "Opravdu chcete otevřít správu zařízení účtu Apple? Otevře se Apple Music nebo prohlížeč, kde můžete spravovat autorizovaná zařízení."
   },
   "Amuseic.Settings.General.ConfirmSignOutDeviceBtn": {
     "description": "Confirm button label to sign out of this device.",
@@ -1413,15 +1425,15 @@
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
-    "value": "Deauthorize & Reset Device"
+    "value": "Zrušit autorizaci a resetovat zařízení"
   },
   "Amuseic.Settings.General.DeviceAuthorization": {
     "description": "Row title in General settings for Apple Account device authorization controls.",
-    "value": "Device Authorization"
+    "value": "Autorizace zařízení"
   },
   "Amuseic.Settings.General.DeviceAuthorizedDesc": {
     "description": "Status subtitle when this device is authorized as an Android Device with Lossless and Dolby Atmos enabled.",
-    "value": "Authorized as Android Device · Lossless and Dolby Atmos enabled"
+    "value": "Autorizováno jako zařízení Android · Lossless a Dolby Atmos povoleny"
   },
   "Amuseic.Settings.General.DeviceLimitBanner": {
     "description": "Warning banner shown when the Apple Account device authorization limit is reached.",
@@ -1798,6 +1810,22 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Povolit použití externích služeb pro výslovnost a překlad, když je text neobsahuje"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Těsné rozestupy přepisu"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Slova oddělit mezerou jen tehdy, když je jejich přepis širší"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Přepisovat anglická slova"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Zobrazovat anglická slova i v řádku přepisu"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",

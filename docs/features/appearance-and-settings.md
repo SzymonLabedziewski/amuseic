@@ -46,6 +46,7 @@ Settings are organized into seven sections and saved automatically:
 
 - Artwork cache and animated artwork cache management.
 - Encrypted song cache limits and clearing.
+- Force Media Keys to Always Control AMuseic (macOS): keep the media keys on AMuseic while it runs.
 - Offline downloads status, 30-day lease verification, and download removal.
 - Sing Mode model cache management and reset-to-defaults controls.
 
