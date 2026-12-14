@@ -9,7 +9,7 @@ Guardrails and architectural rules for AI coding agents working in **AMuseic** (
 - **Keep docs in sync:** When changing user-facing behavior, settings, keyboard shortcuts, build prerequisites, or crate/rendering architecture, update the affected guide under `docs/` or `README.md`. Add a new doc file only when asked.
 - **Git actions need approval:** Commit, push, open a PR, merge, or rewrite history only when the user explicitly asks.
 - **Surface real errors:** Read values from user/system settings and let a missing one fail visibly. Placeholder values, hardcoded fallback defaults (e.g. `"en"` or `"us"` storefront/locale) and workarounds that mask errors hide bugs.
-- **Comments explain why:** In Rust, QML, JS and C++, write a brief comment only for a non-obvious invariant or workaround. Keep existing comments you aren't changing, including QML `@style`/`@slot` directives. When writing or cleaning up comments, follow [`skill/deslop.md`](skill/deslop.md).
+- **Comments explain why:** Default to no comment. In Rust, QML, JS and C++, add one only where the code alone can't carry a non-obvious invariant or workaround: one line, two at most when the second carries a distinct fact. State the constraint itself, not the history or the because-chain behind it. Keep existing comments you aren't changing, including QML `@style`/`@slot` directives. When writing or cleaning up comments, follow [`skill/deslop.md`](skill/deslop.md).
 - **Verify cross-platform impact:** AMuseic targets macOS (`arm64`, `x86_64`), Linux (`x86_64`, `aarch64`), and Windows (`x64`, `arm64`). Gate OS-specific code with `#[cfg(target_os = ...)]` and keep shared paths/APIs portable.
 
 ## 2. Crate Boundaries

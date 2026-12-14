@@ -727,10 +727,11 @@ Item {
             readonly property real autoplaySecTop: root.historyBlockHeight
                 + (root.showContinueSection ? (root.continueTopGap + root.continueBodyHeight) : 0)
                 + root.autoplayTopGap
+            // Use each section's own header height; stickyHeaderBar.height is derived from this property.
             readonly property string activeStickySection: {
-                const y = flick.contentY + stickyHeaderBar.height + 2
-                if (root.showAutoplaySection && y >= autoplaySecTop) return "autoplay"
-                if (root.showContinueSection && y >= continueSecTop) return "continue"
+                const y = flick.contentY + 2
+                if (root.showAutoplaySection && y + root.autoplayHeaderHeight >= autoplaySecTop) return "autoplay"
+                if (root.showContinueSection && y + root.continueHeaderHeight >= continueSecTop) return "continue"
                 if (root.historyEntries.length > 0) return "history"
                 if (root.showContinueSection) return "continue"
                 if (root.showAutoplaySection) return "autoplay"
