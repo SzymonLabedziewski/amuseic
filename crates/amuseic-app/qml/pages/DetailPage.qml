@@ -2031,6 +2031,12 @@ ColumnLayout {
             }
         }
 
+        TrackSelection {
+            id: detailTrackSelection
+            tracks: root.sortedTracks
+            dragEnabled: !detailTrackList.canReorderPlaylist
+        }
+
         Repeater {
             model: root.sortedTracks
             delegate: Item {
@@ -2082,6 +2088,7 @@ ColumnLayout {
                     opacity: detailTrackList.dragFromIndex === detailTrackSlot.index ? 0.35 : 1.0
                     trackData: detailTrackSlot.modelData
                     rowIndex: detailTrackSlot.index
+                    selection: detailTrackSelection
                     isPlaylist: root.isPlaylist
                     hasAmbientBg: root.hasAmbientBg
                     isDarkAmbient: root.effectiveDark

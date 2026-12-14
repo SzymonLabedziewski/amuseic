@@ -654,6 +654,78 @@ mod tests {
     }
 
     #[test]
+    fn play_at_inserts_after_current_without_moving_it() {
+        let mut q = QueueManager::default();
+        q.replace_queue(
+            vec![
+                make_item("a"),
+                make_item("b"),
+                make_item("c"),
+                make_item("d"),
+            ],
+            1,
+            None,
+            None,
+            None,
+        );
+
+        q.play_at(3, vec![make_item("x"), make_item("y")]);
+        assert_eq!(ids(&q), vec!["a", "b", "c", "x", "y", "d"]);
+        assert_eq!(q.current_index, Some(1));
+    }
+
+    #[test]
+    fn play_at_after_current_keeps_current_index() {
+        let mut q = QueueManager::default();
+        q.replace_queue(
+            vec![
+                make_item("a"),
+                make_item("b"),
+                make_item("c"),
+                make_item("d"),
+            ],
+            1,
+            None,
+            None,
+            None,
+        );
+
+        q.play_at(2, vec![make_item("x")]);
+        assert_eq!(ids(&q), vec!["a", "b", "x", "c", "d"]);
+        assert_eq!(q.current_index, Some(1));
+    }
+
+    #[test]
+    fn play_at_on_empty_queue_starts_at_first_item() {
+        let mut q = QueueManager::default();
+
+        q.play_at(0, vec![make_item("x"), make_item("y")]);
+        assert_eq!(ids(&q), vec!["x", "y"]);
+        assert_eq!(q.current_index, Some(0));
+    }
+
+    #[test]
+    fn play_at_past_the_end_appends() {
+        let mut q = QueueManager::default();
+        q.replace_queue(
+            vec![
+                make_item("a"),
+                make_item("b"),
+                make_item("c"),
+                make_item("d"),
+            ],
+            1,
+            None,
+            None,
+            None,
+        );
+
+        q.play_at(10, vec![make_item("x")]);
+        assert_eq!(ids(&q), vec!["a", "b", "c", "d", "x"]);
+        assert_eq!(q.current_index, Some(1));
+    }
+
+    #[test]
     fn move_items_follows_the_current_index() {
         let mut q = QueueManager::default();
         q.replace_queue(

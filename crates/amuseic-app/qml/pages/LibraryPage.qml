@@ -931,6 +931,11 @@ ColumnLayout {
             }
         }
 
+        TrackSelection {
+            id: songsSelection
+            tracks: root.sortedTracks
+        }
+
         Repeater {
             model: root.sortedTracks
             delegate: Item {
@@ -954,6 +959,7 @@ ColumnLayout {
                     visible: trackSlot.inRenderWindow
                     trackData: trackSlot.modelData
                     rowIndex: trackSlot.index
+                    selection: songsSelection
                     isPlaylist: true
                     showNumber: false
                     showArtwork: true

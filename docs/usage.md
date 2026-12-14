@@ -31,6 +31,9 @@ upcoming list you can play an item, move it up or down, remove it, or clear
 upcoming tracks. Context menus offer play-next and play-later actions for
 supported items. Autoplay can be toggled from the queue panel.
 
+In track lists, click to select a song, Shift+click to extend the selection,
+double-click to play, and drag the selected songs onto **Up Next** to queue them.
+
 The visible playback history is session history; the queue implementation
 retains a bounded recent history rather than a permanent listening log.
 

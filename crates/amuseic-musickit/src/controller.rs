@@ -960,6 +960,26 @@ impl MusicKitController {
         }
     }
 
+    pub async fn insert_tracks_at(&self, tracks: Vec<TrackItem>, slot: usize) {
+        let items: Vec<MediaItem> = tracks
+            .iter()
+            .map(|t| MediaItem::from_track_item(t, None))
+            .collect();
+        let was_empty = {
+            let mut g = self.inner.write().await;
+            let empty = g.queue.items.is_empty();
+            g.queue.play_at(slot, items);
+            empty
+        };
+        let len = self.inner.read().await.queue.items.len();
+        self.instance
+            .emit(MusicKitEvent::QueueItemsDidChange { len });
+        self.emit_snapshot().await;
+        if was_empty {
+            let _ = self.start_current_item().await;
+        }
+    }
+
     pub async fn set_crossfade_config(&self, config: CrossfadeConfig) {
         {
             let mut g = self.inner.write().await;

@@ -553,6 +553,11 @@ async fn resolve_tracks_from_payload_json(
 ) -> Result<(Vec<TrackItem>, Option<String>), String> {
     let val: serde_json::Value =
         serde_json::from_str(payload_str).map_err(|e| format!("invalid payload: {e}"))?;
+    if val.is_array() {
+        let tracks: Vec<TrackItem> =
+            serde_json::from_value(val).map_err(|e| format!("invalid tracks payload: {e}"))?;
+        return Ok((tracks, None));
+    }
     let kind = val
         .get("kind")
         .and_then(|v| v.as_str())
@@ -1037,6 +1042,19 @@ impl qobject::PlayerBridge {
             ctrl.set_locale(&sf, &lang).await;
             if let Ok((tracks, _)) = resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
                 ctrl.play_later_tracks(tracks).await;
+            }
+        });
+    }
+
+    pub fn insert_queue_tracks_json(self: Pin<&mut Self>, payload_json: &QString, slot: i32) {
+        let raw = payload_json.to_string();
+        let ctrl = Arc::clone(shared_controller());
+        shared_runtime().spawn(async move {
+            let (sf, lang) = current_locale();
+            ctrl.set_locale(&sf, &lang).await;
+            match resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
+                Ok((tracks, _)) => ctrl.insert_tracks_at(tracks, slot.max(0) as usize).await,
+                Err(err) => log_error("playback", &err),
             }
         });
     }

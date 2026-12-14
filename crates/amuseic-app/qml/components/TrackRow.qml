@@ -15,6 +15,7 @@ Rectangle {
     property string activeTrackId: ""
     property string highlightedTrackId: ""
     property bool isPlaying: false
+    property var selection: null
     signal playRequested(var trackData, int rowIndex)
     signal contextMenuRequested(var payload, real gx, real gy)
     signal toggleFavoriteRequested(var payload)
@@ -30,6 +31,8 @@ Rectangle {
     readonly property bool isDownloading: Theme.isTrackDownloading(trackIdVal, trackCatalogIdVal)
 
     readonly property bool rowHovered: rowHoverHandler.hovered
+    readonly property bool isSelected: selection !== null && selection.indices.indexOf(rowIndex) >= 0
+    readonly property color rowSelected: effDark ? "#2bffffff" : "#17000000"
 
     readonly property var artistSegments: {
         const raw = (root.trackData && root.trackData.artist_name) ? String(root.trackData.artist_name).trim() : ""
@@ -166,7 +169,26 @@ Rectangle {
     implicitHeight: isPlaylist ? 56 : (showArtwork ? 54 : 48)
     height: implicitHeight
     radius: 6
-    color: root.rowHovered ? rowHover : (root.isCurrentTrack ? rowHighlight : "transparent")
+    color: root.isSelected ? rowSelected : (root.rowHovered ? rowHover : (root.isCurrentTrack ? rowHighlight : "transparent"))
+
+    DragHandler {
+        target: null
+        dragThreshold: 8
+        enabled: root.selection !== null && root.selection.dragEnabled
+        onActiveChanged: {
+            if (!root.selection) return
+            if (active) {
+                root.selection.beginDrag(root.rowIndex, centroid.scenePosition.x, centroid.scenePosition.y)
+            } else {
+                root.selection.endDrag()
+            }
+        }
+        onCentroidChanged: {
+            if (active && root.selection) {
+                root.selection.moveDrag(centroid.scenePosition.x, centroid.scenePosition.y)
+            }
+        }
+    }
 
     // @slot TrackRow trackData=root.trackData isCurrentTrack=root.isCurrentTrack isPlaying=root.isPlaying
     Item {
@@ -174,7 +196,7 @@ Rectangle {
 
         // @style "TrackRow > .divider"
         Rectangle {
-        visible: root.rowIndex > 0 && !root.rowHovered && !root.isCurrentTrack
+        visible: root.rowIndex > 0 && !root.rowHovered && !root.isCurrentTrack && !root.isSelected
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -194,6 +216,7 @@ Rectangle {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: (mouse) => {
+            if (root.selection !== null) return
             if (mouse.button === Qt.LeftButton) {
                 root.playRequested(root.trackData, root.rowIndex)
             }
@@ -201,8 +224,18 @@ Rectangle {
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton) {
                 const pt = rowMouse.mapToGlobal(mouse.x, mouse.y)
-                root.contextMenuRequested(root.trackData, pt.x, pt.y)
+                const payload = root.selection ? root.selection.contextPayload(root.rowIndex, root.trackData) : root.trackData
+                root.contextMenuRequested(payload, pt.x, pt.y)
+                return
             }
+            if (mouse.button === Qt.LeftButton && root.selection !== null) {
+                root.selection.select(root.rowIndex, mouse.modifiers)
+            }
+        }
+        onDoubleClicked: (mouse) => {
+            if (root.selection === null) return
+            if (mouse.button !== Qt.LeftButton) return
+            root.playRequested(root.trackData, root.rowIndex)
         }
     }
 
@@ -268,6 +301,13 @@ Rectangle {
                 source: (root.isCurrentTrack && root.isPlaying && !root.rowHovered) ? "qrc:/icons/volume.svg" : "qrc:/icons/play.svg"
                 iconColor: Theme.systemRed
             }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.selection !== null && (root.rowHovered || root.isCurrentTrack)
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.playRequested(root.trackData, root.rowIndex)
+            }
         }
 
         Item {
@@ -299,6 +339,13 @@ Rectangle {
                     source: (root.isCurrentTrack && root.isPlaying && !root.rowHovered) ? "qrc:/icons/volume.svg" : "qrc:/icons/play.svg"
                     iconColor: "#ffffff"
                 }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.selection !== null && root.rowHovered
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.playRequested(root.trackData, root.rowIndex)
             }
         }
 
@@ -569,7 +616,8 @@ Rectangle {
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
                         const pt = trackMoreBtn.mapToGlobal(trackMoreBtn.width / 2, trackMoreBtn.height)
-                        root.contextMenuRequested(root.trackData, pt.x, pt.y)
+                        const payload = root.selection ? root.selection.contextPayload(root.rowIndex, root.trackData) : root.trackData
+                        root.contextMenuRequested(payload, pt.x, pt.y)
                     }
                 }
             }

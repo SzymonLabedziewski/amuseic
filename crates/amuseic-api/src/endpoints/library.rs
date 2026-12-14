@@ -1405,16 +1405,22 @@ pub async fn add_to_playlist(
     client: &AmpClient,
     lang: &str,
     playlist_id: &str,
-    track_id: &str,
+    track_ids: &[&str],
     track_type: &str,
 ) -> Result<(), ApiError> {
-    let norm_type = normalize_resource_type(track_type, track_id);
     let q = AmpQuery::new(lang)
         .without_format_map()
         .param("representation", "resources");
-    let body = serde_json::json!({
-        "data": [{ "id": track_id, "type": norm_type }]
-    });
+    let data: Vec<Value> = track_ids
+        .iter()
+        .map(|&id| {
+            serde_json::json!({
+                "id": id,
+                "type": normalize_resource_type(track_type, id),
+            })
+        })
+        .collect();
+    let body = serde_json::json!({ "data": data });
     client
         .post_json(
             &format!("/v1/me/library/playlists/{playlist_id}/tracks"),

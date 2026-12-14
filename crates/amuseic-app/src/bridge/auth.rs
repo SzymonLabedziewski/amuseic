@@ -728,13 +728,24 @@ impl qobject::AuthBridge {
         track_kind: &QString,
     ) {
         let pid = playlist_id.to_string();
-        let tid = track_id.to_string();
         let tkind = track_kind.to_string();
+        let id_strings: Vec<String> = track_id
+            .to_string()
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if id_strings.is_empty() {
+            log_error("library", "Add to Playlist failed: no track ids");
+            return;
+        }
         let qt_thread = self.qt_thread();
         let client = Arc::clone(shared_client());
         shared_runtime().spawn(async move {
             let (_, lang) = current_locale();
-            match endpoints::add_to_playlist(&client, &lang, &pid, &tid, &tkind).await {
+            let ids: Vec<&str> = id_strings.iter().map(String::as_str).collect();
+            match endpoints::add_to_playlist(&client, &lang, &pid, &ids, &tkind).await {
                 Ok(()) => {
                     super::state::shared_library_store()
                         .invalidate_detail(LibraryDetailKind::Playlist, &pid);
@@ -785,8 +796,14 @@ impl qobject::AuthBridge {
                         .to_owned();
                     if !new_pid.is_empty()
                         && !tid.is_empty()
-                        && let Err(e) =
-                            endpoints::add_to_playlist(&client, &lang, &new_pid, &tid, &tkind).await
+                        && let Err(e) = endpoints::add_to_playlist(
+                            &client,
+                            &lang,
+                            &new_pid,
+                            &[tid.as_str()],
+                            &tkind,
+                        )
+                        .await
                     {
                         log_error(
                             "library",

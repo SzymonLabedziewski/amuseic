@@ -150,6 +150,7 @@ Item {
     property real dropIndicatorContentY: -1
     property var dragItemData: null
     property var dragBlockIndices: []
+    property bool externalDropActive: false
 
     // Click-to-select state. A selection is always a contiguous run in on-screen order.
     property var selectedQueueIndices: []
@@ -306,7 +307,8 @@ Item {
                 })
             }
         }
-        if (root.showAutoplaySection && root.autoplayEntries.length > 0) {
+        // Dropped tracks are not autoplay items, so external drops only target Continue Playing.
+        if (root.showAutoplaySection && root.autoplayEntries.length > 0 && !root.externalDropActive) {
             const baseY = root.historyBlockHeight
                 + (root.showContinueSection ? (root.continueTopGap + root.continueBodyHeight) : 0)
                 + root.autoplayTopGap + root.autoplayHeaderHeight
@@ -338,6 +340,7 @@ Item {
         }
 
         if (!best) {
+            root.dragTargetQueueIdx = -1
             root.dropIndicatorContentY = -1
             return
         }
@@ -1221,10 +1224,41 @@ Item {
                     }
                 }
             }
+
+            DropArea {
+                anchors.fill: flick
+                keys: ["amuseic-tracks"]
+                enabled: !root.dragActive
+
+                onEntered: (drag) => {
+                    root.externalDropActive = true
+                    root.recomputeDropTarget(drag.y)
+                }
+                onPositionChanged: (drag) => root.recomputeDropTarget(drag.y)
+                onExited: {
+                    root.externalDropActive = false
+                    root.dragTargetQueueIdx = -1
+                    root.dropIndicatorContentY = -1
+                }
+                onDropped: (drop) => {
+                    root.recomputeDropTarget(drop.y)
+                    const slot = root.dragTargetQueueIdx >= 0
+                        ? (root.dragInsertAfter ? root.dragTargetQueueIdx + 1 : root.dragTargetQueueIdx)
+                        : Math.max(0, root.curIdx + 1)
+                    const tracks = drop.source ? drop.source.tracks : []
+                    if (root.playerBridge && tracks.length > 0) {
+                        root.playerBridge.insert_queue_tracks_json(JSON.stringify(tracks), slot)
+                    }
+                    drop.accept()
+                    root.externalDropActive = false
+                    root.dragTargetQueueIdx = -1
+                    root.dropIndicatorContentY = -1
+                }
+            }
             }
 
             Item {
-                visible: root.dragActive && root.dropIndicatorContentY >= 0
+                visible: (root.dragActive || root.externalDropActive) && root.dropIndicatorContentY >= 0
                 z: 90
                 x: 4
                 width: flick.width - 8

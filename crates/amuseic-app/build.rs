@@ -263,6 +263,7 @@ fn main() {
         "qml/components/SongGridShelf.qml",
         "qml/components/MoreToExploreShelf.qml",
         "qml/components/TrackRow.qml",
+        "qml/components/TrackSelection.qml",
         "qml/components/ContextMenu.qml",
         "qml/components/AppleQueueView.qml",
         "qml/components/FrostedPillBackdrop.qml",

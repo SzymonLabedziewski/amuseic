@@ -602,6 +602,13 @@ pub mod qobject {
         fn play_later_json(self: Pin<&mut PlayerBridge>, payload_json: &QString);
 
         #[qinvokable]
+        fn insert_queue_tracks_json(
+            self: Pin<&mut PlayerBridge>,
+            payload_json: &QString,
+            slot: i32,
+        );
+
+        #[qinvokable]
         fn toggle_play(self: Pin<&mut PlayerBridge>);
 
         #[qinvokable]
