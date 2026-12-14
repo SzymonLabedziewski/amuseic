@@ -192,11 +192,8 @@ mod tests {
     #[test]
     fn known_loudness_maps_to_minus_16_lufs() {
         assert!((loudness_db_to_gain(-16.0) - 1.0).abs() < 1e-6);
-        // -10 LUFS track should be attenuated by 6 dB (~0.5012)
         assert!((loudness_db_to_gain(-10.0) - 0.5011872).abs() < 1e-4);
-        // -22 LUFS track should be boosted by 6 dB (~1.9953)
         assert!((loudness_db_to_gain(-22.0) - 1.9952623).abs() < 1e-4);
-        // Invalid/NaN returns unity
         assert_eq!(loudness_db_to_gain(f32::NAN), 1.0);
     }
 

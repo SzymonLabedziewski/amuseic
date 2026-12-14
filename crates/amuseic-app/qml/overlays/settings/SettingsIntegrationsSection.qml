@@ -34,7 +34,6 @@ ColumnLayout {
 
         SettingsRowSep { visible: Theme.discordRpcEnabled }
 
-        // Live Discord RPC Preview Card
         Item {
             visible: Theme.discordRpcEnabled
             Layout.fillWidth: true

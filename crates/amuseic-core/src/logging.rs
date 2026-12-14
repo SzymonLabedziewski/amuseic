@@ -37,14 +37,12 @@ pub fn recent(limit: usize) -> Vec<String> {
     guard.iter().skip(skip).cloned().collect()
 }
 
-/// Logs an informational line to stderr and the ring buffer.
 pub fn info(scope: &str, msg: &str) {
     let line = format!("[amuseic][INFO][{scope}] {msg}");
     eprintln!("{line}");
     record(line);
 }
 
-/// Logs an error line to stderr and the ring buffer.
 pub fn error(scope: &str, msg: &str) {
     let line = format!("[amuseic][ERROR][{scope}] {msg}");
     eprintln!("{line}");

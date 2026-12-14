@@ -1152,7 +1152,7 @@ impl AudioDeviceThread {
                             let _ = reply_tx.send(current_sr);
                         }
                         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                            // 1. Recover immediately if cpal reported a stream error.
+                            // Recover immediately if cpal reported a stream error.
                             if stream_errored.swap(false, Ordering::AcqRel) {
                                 eprintln!(
                                     "[amuseic-audio] recovering from output stream error; rebuilding stream"
@@ -1172,7 +1172,7 @@ impl AudioDeviceThread {
                                 continue;
                             }
 
-                            // 2. Periodically retry if no output stream is currently active.
+                            // Periodically retry if no output stream is currently active.
                             if current_stream.is_none() {
                                 if last_retry.elapsed() >= Duration::from_secs(1) {
                                     last_retry = Instant::now();
@@ -1190,9 +1190,9 @@ impl AudioDeviceThread {
                                 continue;
                             }
 
-                            // 3. Detect macOS/OS default output device changes (AirPods,
-                            //    headphones, HDMI/DisplayPort, Control Center switch) and
-                            //    external CoreAudio nominal sample-rate changes.
+                            // Detect macOS/OS default output device changes (AirPods,
+                            // headphones, HDMI/DisplayPort, Control Center switch) and
+                            // external CoreAudio nominal sample-rate changes.
                             if last_device_poll.elapsed() >= Duration::from_millis(500) {
                                 last_device_poll = Instant::now();
                                 match host.default_output_device() {
@@ -1247,8 +1247,8 @@ impl AudioDeviceThread {
                                 }
                             }
 
-                            // 4. Watchdog for silent CoreAudio callback stalls (no error
-                            //    callback fired, e.g. after sleep/wake or Sequoia HAL glitch).
+                            // Watchdog for silent CoreAudio callback stalls (no error
+                            // callback fired, e.g. after sleep/wake or Sequoia HAL glitch).
                             let is_playing = !shared.paused.load(Ordering::Relaxed)
                                 && u8_to_state(shared.state.load(Ordering::Relaxed))
                                     == BackendState::Playing;

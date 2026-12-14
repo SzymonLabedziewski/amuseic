@@ -1135,15 +1135,11 @@ mod tests {
             lyric_line(2, 5000.0, 6000.0),
         ];
 
-        // Before first line
         assert_eq!(get_line_index_at_time(&lines, 500.0, -1), -1);
-        // Hint hit, next, prev
         assert_eq!(get_line_index_at_time(&lines, 1500.0, 0), 0);
         assert_eq!(get_line_index_at_time(&lines, 3000.0, 0), 1);
         assert_eq!(get_line_index_at_time(&lines, 1500.0, 1), 0);
-        // Binary search in gap between lines returns preceding line
         assert_eq!(get_line_index_at_time(&lines, 2200.0, 2), 0);
-        // After last line
         assert_eq!(get_line_index_at_time(&lines, 7000.0, 0), 2);
     }
 
@@ -1176,7 +1172,6 @@ mod tests {
         ];
         let mut state = SyncState::default();
 
-        // First tick activates line 0
         let r1 = update_lyrics_highlight_with_fade_durations(
             &lines, &mut state, 1100.0, false, false, false, None,
         );
@@ -1185,14 +1180,12 @@ mod tests {
         assert!(r1.active_set_changed);
         assert!(r1.should_scroll);
 
-        // User controlling scroll suppresses should_scroll on non-forced advance
         let r2 = update_lyrics_highlight_with_fade_durations(
             &lines, &mut state, 5200.0, false, false, true, None,
         );
         assert_eq!(r2.active_indices, vec![2]);
         assert!(!r2.should_scroll);
 
-        // Backward seek (> BACKWARD_SEEK_THRESHOLD_MS) resets back to line 0
         let r3 = update_lyrics_highlight_with_fade_durations(
             &lines, &mut state, 1200.0, false, false, false, None,
         );
@@ -1219,7 +1212,6 @@ mod tests {
             false,
             Some(&fades),
         );
-        // Line start (1000) + fade_dur (1500) = 2500
         assert_eq!(res.next_boundary_ms, Some(2500.0));
     }
 }

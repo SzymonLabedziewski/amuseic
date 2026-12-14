@@ -9,15 +9,11 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::sync::{RwLock, broadcast};
 
-/// Power-of-two capacity in interleaved `i16` samples (~1.36s stereo at 48 kHz).
-const TAP_RING_CAP: usize = 1 << 18; // 262,144 i16 samples = 131,072 stereo frames (~2.7s @ 48kHz)
+const TAP_RING_CAP: usize = 1 << 18;
 const TAP_RING_MASK: usize = TAP_RING_CAP - 1;
 
 pub type BoxSegmentFuture<'a> = Pin<Box<dyn Future<Output = Option<Arc<Vec<u8>>>> + Send + 'a>>;
 
-/// Lazy decrypted HLS segment provider backed by `NativeHlsBackend`'s
-/// `SegmentedStreamState`, allowing direct proxied playback with zero
-/// transcoding or re-encoding.
 pub trait CastHlsSource: Send + Sync {
     fn init_plain(&self) -> Arc<Vec<u8>>;
     fn segment_durations_ms(&self) -> Vec<u64>;
@@ -25,18 +21,14 @@ pub trait CastHlsSource: Send + Sync {
     fn fetch_segment(&self, idx: usize) -> BoxSegmentFuture<'_>;
 }
 
-/// Direct (un-transcoded) audio source for non-Sing Mode casting.
 #[derive(Clone)]
 pub enum CastDirectSource {
-    /// Complete decrypted audio file already in memory (M4A/MP4/AAC/FLAC/MP3).
     Progressive {
         bytes: Arc<Vec<u8>>,
         content_type: &'static str,
         ext: &'static str,
     },
-    /// Segmented fMP4 HLS track decrypted lazily on demand.
     Hls(Arc<dyn CastHlsSource>),
-    /// Direct URL (live internet radio / ICY or LAN-accessible HLS music video).
     DirectUrl {
         url: String,
         content_type: String,
@@ -44,7 +36,6 @@ pub enum CastDirectSource {
     },
 }
 
-/// Resolved media target handed to Chromecast, AirPlay, or DLNA.
 #[derive(Debug, Clone)]
 pub struct ResolvedCastMedia {
     pub url: String,
@@ -54,9 +45,6 @@ pub struct ResolvedCastMedia {
     pub uses_live_tap: bool,
 }
 
-/// Lock-free single-producer / single-consumer ring buffer for tapping stereo
-/// 16-bit PCM directly from the real-time CPAL audio callback (used only when
-/// real-time audio processing like Sing Mode is active).
 pub struct CastAudioTap {
     local_muted: AtomicBool,
     capture_active: AtomicBool,
@@ -143,8 +131,6 @@ impl CastAudioTap {
         self.read_pos.store(w, Ordering::Release);
     }
 
-    /// Real-time safe push of one stereo f32 frame from the CPAL callback.
-    /// No-ops immediately when direct proxying (capture_active == false).
     #[inline]
     pub fn push_stereo_f32(&self, left: f32, right: f32) {
         if !self.capture_active.load(Ordering::Relaxed) {
@@ -164,7 +150,6 @@ impl CastAudioTap {
         self.write_pos.store(w.wrapping_add(2), Ordering::Release);
     }
 
-    /// Drains up to `max_samples` interleaved `i16` samples into `out`.
     pub fn drain_i16(&self, out: &mut Vec<i16>, max_samples: usize) -> usize {
         let r = self.read_pos.load(Ordering::Relaxed);
         let w = self.write_pos.load(Ordering::Acquire);
@@ -225,8 +210,6 @@ pub fn build_streaming_wav_header(sample_rate: u32) -> [u8; 44] {
     hdr
 }
 
-/// Live WebM/Matroska video+audio stream buffer fed by the Qt `CastTvEncoder`
-/// when "Cast lyrics & visuals to TV" is enabled.
 pub struct CastVideoTap {
     active: AtomicBool,
     header_ready: AtomicBool,
@@ -306,9 +289,6 @@ impl CastVideoTap {
         }
     }
 
-    /// Pushes encoded WebM/Matroska bytes from the Qt encoder.
-    /// Captures everything before the first EBML Cluster (`0x1F 0x43 0xB6 0x75`)
-    /// as the reusable stream initialization header.
     pub fn push_chunk(&self, data: &[u8]) {
         if data.is_empty() || !self.active.load(Ordering::Relaxed) {
             return;
@@ -459,9 +439,6 @@ fn build_unencrypted_hls_playlist(durations_ms: &[u64], is_live: bool) -> String
     m3u8
 }
 
-/// Zero-ffmpeg LAN HTTP server supporting BOTH:
-/// 1. Direct proxied decrypted audio (`/proxy/...`) for non-Sing Mode (instant start, native bitrate, seeking).
-/// 2. Pure-Rust lossless streaming FLAC (`/stream/<token>.flac`) for Sing Mode live vocal reduction.
 pub struct CastAudioServer {
     port: u16,
     lan_ip: Ipv4Addr,
@@ -820,9 +797,6 @@ impl CastAudioServer {
         *self.proxy_source.write().await = source;
     }
 
-    /// Chooses the optimal zero-ffmpeg media URL for the given cast protocol:
-    /// - Non-Sing Mode with a direct source -> direct proxied audio (HLS `.m3u8` for Chromecast/AirPlay, progressive `.m4a` for DLNA/Progressive, or direct URL for live radio).
-    /// - Sing Mode (or no direct source) -> pure-Rust compressed live FLAC stream.
     pub async fn resolve_media(
         &self,
         protocol: CastProtocol,

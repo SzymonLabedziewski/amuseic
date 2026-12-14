@@ -5,9 +5,6 @@ use nucleo_matcher::chars::{normalize, to_lower_case};
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 
-/// One local library search: each query word must match an item fuzzily
-/// (fzf-style, skipped letters allowed) or, failing that, as a typo of one of
-/// the item's words. Typo matches score zero, so they rank below fuzzy ones.
 pub struct LibraryQuery {
     pattern: Pattern,
     words: Vec<String>,
@@ -15,10 +12,7 @@ pub struct LibraryQuery {
     indices: Vec<u32>,
 }
 
-/// A fuzzy match may spread over at most this many times the query word's
-/// length. In long titles the letters of almost any word turn up scattered
-/// in order, and nucleo's word-start bonuses score those as high as real
-/// matches; "dfpnk" over "Daft Punk" spreads 1.8 times.
+// Cap fuzzy span so scattered letters in long titles do not outscore real matches.
 const MAX_MATCH_SPREAD: usize = 2;
 
 impl LibraryQuery {
@@ -42,12 +36,10 @@ impl LibraryQuery {
         }
     }
 
-    /// True for a blank query, which matches nothing.
     pub fn is_empty(&self) -> bool {
         self.words.is_empty()
     }
 
-    /// Keeps the matching items, best match first; equal scores keep library order.
     pub fn rank<T: Clone>(&mut self, items: &[T], haystack: fn(&T) -> String) -> Vec<T> {
         let mut buf = Vec::new();
         let mut scored: Vec<(u32, &T)> = items
@@ -82,7 +74,6 @@ impl LibraryQuery {
     }
 }
 
-/// Characters from the first matched character to the last, inclusive.
 fn match_span(indices: &[u32]) -> usize {
     match (indices.iter().min(), indices.iter().max()) {
         (Some(first), Some(last)) => (last - first + 1) as usize,
@@ -90,14 +81,10 @@ fn match_span(indices: &[u32]) -> usize {
     }
 }
 
-/// Lowercases and strips accents so "Déjà" compares equal to "deja".
 fn fold(chars: impl Iterator<Item = char>) -> String {
     chars.map(|c| to_lower_case(normalize(c))).collect()
 }
 
-/// True when `query` is within a few edits of `word` or of the start of
-/// `word` (for half-typed words). Short words get no tolerance: one edit
-/// away from a three-letter word matches far too much.
 fn is_typo_of(query: &str, word: &str) -> bool {
     let len = query.chars().count();
     let max_edits = match len {
@@ -105,8 +92,6 @@ fn is_typo_of(query: &str, word: &str) -> bool {
         4..=7 => 1,
         _ => 2,
     };
-    // Every library word reaches this check, so lengths that can't be within
-    // `max_edits` skip the distance calculation.
     let word_len = word.chars().count();
     if word_len + max_edits < len {
         return false;
@@ -121,12 +106,10 @@ fn is_typo_of(query: &str, word: &str) -> bool {
             && strsim::osa_distance(query, word) <= max_edits)
 }
 
-/// Text a library song is searched by: title, artist and album.
 pub fn track_search_text(track: &TrackItem) -> String {
     format!("{} {} {}", track.title, track.artist_name, track.album_name)
 }
 
-/// Text a library album, artist, playlist or video is searched by.
 pub fn lockup_search_text(item: &LockupItem) -> String {
     format!("{} {}", item.title, item.subtitle)
 }

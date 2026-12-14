@@ -212,7 +212,6 @@ Rectangle {
         anchors.rightMargin: root.rowPaddingRight
         spacing: root.colSpacing
 
-        // Fixed left pointer-dot gutter (points to linked song on album / playlist)
         Item {
             visible: root.dotColW > 0
             Layout.preferredWidth: root.dotColW
@@ -241,7 +240,6 @@ Rectangle {
             }
         }
 
-        // Fixed track number / play indicator column (album view)
         Item {
             visible: root.showNumber
             Layout.preferredWidth: root.numColW
@@ -272,7 +270,6 @@ Rectangle {
             }
         }
 
-        // Fixed 40x40 artwork column (playlist / songlist / artist top songs)
         Item {
             visible: root.showArtwork
             Layout.preferredWidth: root.artColW
@@ -305,7 +302,6 @@ Rectangle {
             }
         }
 
-        // Title + Explicit badge (+ subtitle artist in non-playlist views)
         ColumnLayout {
             Layout.fillWidth: !root.isPlaylist
             Layout.preferredWidth: root.isPlaylist ? root.titleColW : 1
@@ -398,7 +394,6 @@ Rectangle {
             }
         }
 
-        // Fixed-proportion Artist column (playlist / songlist), links wrap content
         Item {
             visible: root.isPlaylist
             Layout.fillWidth: false
@@ -442,7 +437,6 @@ Rectangle {
             }
         }
 
-        // Fixed-proportion Album column (playlist / songlist)
         Text {
             visible: root.isPlaylist
             Layout.fillWidth: false
@@ -472,7 +466,6 @@ Rectangle {
             }
         }
 
-        // Fixed-width Time column
         Text {
             Layout.preferredWidth: root.timeColW
             Layout.minimumWidth: root.timeColW
@@ -485,7 +478,6 @@ Rectangle {
             color: root.fgSecondary
         }
 
-        // Tightly grouped trailing action icons (Download, Favorite star, More)
         RowLayout {
             Layout.preferredWidth: root.actionsGroupW
             Layout.minimumWidth: root.actionsGroupW

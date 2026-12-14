@@ -919,14 +919,6 @@ pub async fn fetch_library_search(
     })
 }
 
-/// True when every whitespace-separated token appears in the track's title,
-/// artist, or album (case-insensitive). Shared with the debug channel's
-/// library lookup so it answers exactly what search would.
-/// Fetches the library pages after the first one. The `next` cursor drops
-/// `limit`, `include`, `sort` and every other param, so each page re-sends
-/// `query` with only `offset` changed. `meta.total` sets the page count; lists
-/// without a total (recently added) stop after `max_pages_without_total`
-/// follow-up pages.
 async fn collect_paginated_library_items(
     client: &AmpClient,
     path: &str,
@@ -935,7 +927,6 @@ async fn collect_paginated_library_items(
     max_pages_without_total: usize,
 ) -> Result<Vec<LockupItem>, ApiError> {
     let mut items = map_library_items(&first_body);
-    // A cursor without an offset falls back to the first page only.
     let Some(step) = first_body
         .get("next")
         .and_then(Value::as_str)
@@ -956,8 +947,6 @@ async fn collect_paginated_library_items(
     };
     let mut seen: std::collections::HashSet<String> =
         items.iter().map(|item| item.id.clone()).collect();
-    // The pages are independent requests keyed by offset, but firing every one
-    // at once would load-shed on a very large library, so they go in rounds.
     for round in offsets.chunks(10) {
         let mut handles = AbortOnDrop(VecDeque::with_capacity(round.len()));
         for &offset in round {
@@ -986,8 +975,6 @@ async fn collect_paginated_library_items(
     Ok(items)
 }
 
-/// Converts an absolute expiration timestamp into a local `Instant`, or `None`
-/// when it has already passed.
 fn unix_ms_to_instant(unix_ms: u64) -> Option<Instant> {
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -999,17 +986,10 @@ fn unix_ms_to_instant(unix_ms: u64) -> Option<Instant> {
     Some(Instant::now() + Duration::from_millis(unix_ms - now_ms))
 }
 
-/// Largest page `/v1/me/library/songs` accepts. The `next` cursor drops it, so
-/// every page request is rebuilt from `offset` with this limit.
 const LIBRARY_SONGS_PAGE: usize = 100;
-
-/// Page requests in flight per traversal round. One page takes about two
-/// seconds, so fetching four at a time keeps a large library from blocking
-/// the Songs page for a minute while avoiding Apple's load-shedding.
 const LIBRARY_SONGS_CONCURRENCY: usize = 4;
 
-/// Library songs query for one page at an explicit limit. `sort` must be sent
-/// on every page so the server orders the whole traversal consistently.
+// `sort` must be sent on every page so the server orders the whole traversal consistently.
 fn library_songs_query_with_limit(
     lang: &str,
     sort: Option<&str>,
@@ -1029,16 +1009,12 @@ fn library_songs_query_with_limit(
     q
 }
 
-/// Library songs query for one full traversal page.
 fn library_songs_query(lang: &str, sort: Option<&str>, offset: usize) -> AmpQuery {
     library_songs_query_with_limit(lang, sort, offset, LIBRARY_SONGS_PAGE)
 }
 
-/// Apple sheds load with 429/5xx answers that usually pass on a later attempt.
 fn is_transient_library_error(err: &ApiError) -> bool {
     match err {
-        // `BadStatus` renders as "bad status code 500 for …"; match on the
-        // status so a body or URL change cannot hide it.
         ApiError::BadStatus { status, .. } => matches!(status, 429 | 500 | 502 | 503 | 504),
         ApiError::Http(msg) => [" 429", " 500", " 502", " 503", " 504"]
             .iter()
@@ -1047,8 +1023,6 @@ fn is_transient_library_error(err: &ApiError) -> bool {
     }
 }
 
-/// Retries a library page fetch on the transient 429/5xx answers Apple returns
-/// under load, so one hiccup does not abandon a songs traversal or a page round.
 async fn with_transient_retries<T, F, Fut>(mut call: F) -> Result<T, ApiError>
 where
     F: FnMut() -> Fut,
@@ -1070,8 +1044,6 @@ where
     }
 }
 
-/// Fetches one Songs page, retrying the transient 5xx/429 answers Apple
-/// returns under load so one hiccup does not abandon the whole traversal.
 async fn fetch_library_song_page(
     client: &AmpClient,
     lang: &str,
@@ -1085,7 +1057,6 @@ async fn fetch_library_song_page(
     .await
 }
 
-/// Offset carried by a `next` cursor href, e.g. `/v1/me/library/songs?l=en-GB&offset=200`.
 fn next_offset(href: &str) -> Option<usize> {
     href.split('?')
         .nth(1)?
@@ -1095,8 +1066,6 @@ fn next_offset(href: &str) -> Option<usize> {
         .ok()
 }
 
-/// Folds one fetched library songs page into the traversal state and returns the
-/// `next` href of the page after it, when the server supplied one.
 fn absorb_library_song_page(
     resp: &AmpResponse,
     tracks: &mut Vec<TrackItem>,
@@ -1127,10 +1096,6 @@ fn absorb_library_song_page(
         .map(str::to_owned)
 }
 
-/// One round of in-flight library page requests, consumed in offset order.
-/// Whatever is still queued when the round ends for any reason — terminal page,
-/// sequential fallback, error, or a dropped caller — is aborted instead of
-/// being left running in the background.
 struct AbortOnDrop(VecDeque<tokio::task::JoinHandle<Result<AmpResponse, ApiError>>>);
 
 impl AbortOnDrop {
@@ -1151,9 +1116,6 @@ impl Drop for AbortOnDrop {
     }
 }
 
-/// Traverses the complete library song list once. The caller holds the
-/// single-flight load lock and captures the snapshot generation here, so a
-/// concurrent caller never downloads the same 664 pages.
 async fn traverse_library_song_tracks(
     client: &AmpClient,
     lang: &str,
@@ -1172,8 +1134,6 @@ async fn traverse_library_song_tracks(
         &mut earliest_expiry,
         &mut all_pages_cacheable,
     );
-    // Only a full page cursor can be prefetched: a cursor that advances by any
-    // other step has to be followed one page at a time.
     let mut sequential = next.as_deref().and_then(next_offset) != Some(offset + LIBRARY_SONGS_PAGE);
     'traversal: while let Some(href) = next.take() {
         if sequential {
@@ -1243,10 +1203,6 @@ async fn traverse_library_song_tracks(
     Ok(tracks)
 }
 
-/// Fetches the complete library song list for `lang`/`sort`, reusing one
-/// complete snapshot when it has not expired. Ratings are not hydrated here:
-/// the library page adds them, search only needs the tracks. Page requests bypass
-/// the HTTP cache so delayed responses cannot seed a new account's snapshot.
 async fn fetch_library_song_tracks(
     client: &AmpClient,
     lang: &str,
@@ -1256,8 +1212,6 @@ async fn fetch_library_song_tracks(
     if let Some(tracks) = client.cached_library_song_snapshot(lang, sort).await {
         return Ok(tracks);
     }
-    // A background warm-up and a search both want the whole list; sharing one
-    // traversal keeps them from downloading 664 pages twice.
     let load_lock = client.library_songs_load_lock();
     let _load_guard = load_lock.lock().await;
     if let Some(tracks) = client.cached_library_song_snapshot(lang, sort).await {
@@ -1532,8 +1486,6 @@ pub async fn fetch_library_songs_page(
     })
 }
 
-/// One window of the Songs list: tracks plus their personal ratings, and the
-/// raw number of identifiers the API page reported before any were dropped.
 pub async fn fetch_library_songs_window(
     client: &AmpClient,
     lang: &str,

@@ -266,12 +266,10 @@ pub struct EqAudioProcessor {
     states_r: [BiquadState; EQ_BAND_COUNT + 3],
     side_hpf_state: BiquadState,
 
-    // Meier-style headphone crossfeed low-pass state (~700 Hz)
     xfeed_lp_coeff: f64,
     xfeed_lp_l: f64,
     xfeed_lp_r: f64,
 
-    // True stereo-linked attack/release peak limiter (replaces distorting tanh waveshaper)
     limiter_ceiling: f64,
     limiter_attack_coeff: f64,
     limiter_release_coeff: f64,
@@ -324,8 +322,6 @@ impl EqAudioProcessor {
         self.cur_bal_r = self.target_bal_r;
     }
 
-    /// Evaluate peak boost (in dB >= 0) across the full active filter chain so
-    /// auto-preamp prevents digital clipping regardless of preset or stacked boosts.
     fn compute_chain_peak_boost_db(&self, sr: f64) -> f64 {
         let f_min = 24.0f64;
         let f_max = (sr * 0.47).min(20000.0).max(f_min + 1.0);
@@ -373,13 +369,8 @@ impl EqAudioProcessor {
         let sr_changed = self.last_sample_rate != sample_rate;
         self.last_sample_rate = sample_rate;
 
-        // 15ms parameter smoother
         self.smooth_coeff = 1.0 - (-1.0 / (0.015 * sr)).exp();
-
-        // 700 Hz one-pole low-pass for headphone crossfeed
         self.xfeed_lp_coeff = 1.0 - (-2.0 * PI * 700.0 / sr).exp();
-
-        // Limiter attack (0.3ms) and smooth release (120ms)
         self.limiter_attack_coeff = 1.0 - (-1.0 / (0.0003 * sr)).exp();
         self.limiter_release_coeff = 1.0 - (-1.0 / (0.120 * sr)).exp();
         self.limiter_ceiling =
@@ -434,7 +425,6 @@ impl EqAudioProcessor {
         let eff_preamp_db = (user_preamp_db - auto_cut_db).clamp(-24.0, 6.0);
         self.target_preamp_gain = 10.0f64.powf(eff_preamp_db / 20.0);
 
-        // Attenuation-only stereo balance (never boosts > 0 dB)
         let bal = f64::from(self.config.balance.clamp(-1.0, 1.0));
         self.target_bal_l = if bal > 0.0 { (1.0 - bal).sqrt() } else { 1.0 };
         self.target_bal_r = if bal < 0.0 { (1.0 + bal).sqrt() } else { 1.0 };
@@ -477,7 +467,6 @@ impl EqAudioProcessor {
             }
         }
 
-        // Smooth gain & balance per sample to eliminate zipper noise
         self.cur_preamp_gain +=
             self.smooth_coeff * (self.target_preamp_gain - self.cur_preamp_gain);
         self.cur_bal_l += self.smooth_coeff * (self.target_bal_l - self.cur_bal_l);
@@ -522,7 +511,6 @@ impl EqAudioProcessor {
             r = mid - wide_side;
         }
 
-        // Meier-style headphone crossfeed (energy-normalized low-passed L<->R bleed)
         let xfeed = f64::from(self.config.crossfeed.clamp(0.0, 1.0));
         if xfeed > 0.01 && !self.config.mono_downmix {
             self.xfeed_lp_l += self.xfeed_lp_coeff * (l - self.xfeed_lp_l);
@@ -544,7 +532,6 @@ impl EqAudioProcessor {
         l *= self.cur_bal_l;
         r *= self.cur_bal_r;
 
-        // Stereo-linked envelope peak limiter (clean gain reduction, zero waveshaper crunch)
         if self.config.limiter_enabled {
             let peak = l.abs().max(r.abs());
             let target_g = if peak > self.limiter_ceiling {

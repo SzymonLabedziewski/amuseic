@@ -133,7 +133,6 @@ QtObject {
     property string singBackend: "onnx_gpu"
     property string singModel: "htdemucs"
 
-    // Integrations (both disabled by default)
     property bool discordRpcEnabled: false
     property string discordClientId: ""
     property string discordDetailsFormat: "{title}"

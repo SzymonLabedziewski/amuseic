@@ -51,9 +51,7 @@ pub struct FairPlayKeyRequest {
 
 #[derive(Clone)]
 pub enum FairPlayDecryptionMaterial {
-    /// Raw 16-byte AES-128 content key.
     ContentKey([u8; 16]),
-    /// FairPlay SAMPLE-AES decryption template returned by a key wrapper.
     TemariTemplate(Arc<Template>),
 }
 

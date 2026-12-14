@@ -216,9 +216,6 @@ fn apply_page_data_to_qt(
     mirror_page(qobj.as_ref());
 }
 
-/// Copies the current Qt page state into the debug channel's mirror, so
-/// `GET /state` can report what the UI is showing without touching QObjects
-/// off the GUI thread.
 fn mirror_page(qobj: Pin<&qobject::PageModel>) {
     let count = |json: &QString| -> usize {
         serde_json::from_str::<Vec<serde_json::Value>>(&json.to_string())

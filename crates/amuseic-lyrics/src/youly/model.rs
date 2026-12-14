@@ -1710,7 +1710,6 @@ mod tests {
             is_line_ending: None,
             parts: None,
         };
-        // 1. Non-RTL CJK with background vocal inline romanization
         let line = RawLyricLine {
             time: 1.0,
             duration: 3.0,
@@ -1743,7 +1742,6 @@ mod tests {
         assert!(!bg_syls.is_empty());
         assert_eq!(bg_syls[0].romanized_text.as_deref(), Some("zutto"));
 
-        // 2. LargerTextMode::Romanization swaps both main and bg syllables
         let swapped = assemble_timed_lines_full(
             std::slice::from_ref(&line),
             &HashMap::new(),
@@ -1759,7 +1757,6 @@ mod tests {
         assert_eq!(sbg[0].romanized_text.as_deref(), Some("ずっと"));
         assert_eq!(stl.bg_romanized_text.as_deref(), Some("ずっと"));
 
-        // 3. RTL line preserves background translit_syllables
         let rtl_built = build_word_groups_and_syllables(
             &[
                 mk_syl("سلام", 1000.0, 500.0, false),

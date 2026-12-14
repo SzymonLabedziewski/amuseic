@@ -135,7 +135,6 @@ fn main() {
     }
     qrc.push_str("    </qresource>\n");
 
-    // Official yourLyrics Qt port shaders at exact upstream `qrc:/shaders/...` paths
     println!("cargo::rerun-if-env-changed=YOURLYRICS_QT_DIR");
     let workspace_root = manifest_dir
         .parent()
@@ -184,7 +183,6 @@ fn main() {
     }
     qrc.push_str("    </qresource>\n");
 
-    // Unmodified official QML sources
     qrc.push_str("    <qresource prefix=\"/yourlyrics_qt/qml\">\n");
     for (alias, rel_candidates) in [
         (

@@ -179,11 +179,9 @@ fn normalize_amp_language(
 
     let req = requested.trim();
     if !req.is_empty() {
-        // 1. Exact match (case-insensitive)
         if let Some(exact) = candidates.iter().find(|t| t.eq_ignore_ascii_case(req)) {
             return (*exact).to_owned();
         }
-        // 2. Match on primary language subtag (e.g. "en-US" -> "en-GB" on id, "fr" -> "fr-FR")
         let req_base = req.split(['-', '_']).next().unwrap_or(req);
         if let Some(by_base) = candidates.iter().find(|t| {
             t.split(['-', '_'])

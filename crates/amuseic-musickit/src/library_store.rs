@@ -785,8 +785,6 @@ impl LibraryStore {
         }
     }
 
-    /// Invalidates cached detail pages only for playlists whose `lastModifiedDate`
-    /// changed or that were removed since the last committed probe.
     pub fn invalidate_changed_playlist_details(
         &self,
         new_fingerprints: &[(String, String)],
@@ -818,8 +816,6 @@ impl LibraryStore {
         changed
     }
 
-    /// Searches cached library collections locally. Returns `None` when no
-    /// collections have been synced yet so callers can fall back to the network.
     pub fn search_local(&self, term: &str) -> Option<PageData> {
         self.load_from_disk_if_needed();
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
@@ -922,8 +918,6 @@ impl LibraryStore {
         })
     }
 
-    /// Optimistically removes an item from cached collections so deletions reflect
-    /// immediately before the background reconcile completes.
     pub fn remove_item_locally(&self, id: &str) {
         if id.is_empty() {
             return;

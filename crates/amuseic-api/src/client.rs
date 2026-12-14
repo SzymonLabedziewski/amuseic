@@ -55,12 +55,6 @@ impl From<reqwest::Error> for ApiError {
     }
 }
 
-/// Render a `reqwest` failure so logs show *why* the request failed.
-///
-/// `reqwest::Error`'s `Display` stops at the error kind ("error decoding
-/// response body"), while the real cause — a body timeout, a dropped
-/// connection — only lives in the `source` chain. Decode errors also carry no
-/// URL at all, so callers pass the URL they requested.
 pub fn http_error_detail(err: &reqwest::Error, url: Option<&str>) -> String {
     let mut detail = err.to_string();
     if err.url().is_none()
@@ -80,8 +74,6 @@ pub fn http_error_detail(err: &reqwest::Error, url: Option<&str>) -> String {
     detail
 }
 
-/// Connection-level and body-read failures worth retrying for idempotent
-/// requests. Timeouts are excluded: retrying one only multiplies the wait.
 fn is_retryable_http(err: &reqwest::Error) -> bool {
     !err.is_timeout() && (err.is_connect() || err.is_request() || err.is_decode())
 }
@@ -98,9 +90,6 @@ struct CachedAmpResponse {
 const MAX_CACHE_ENTRIES: usize = 128;
 const MAX_CACHE_BYTES: usize = 16 * 1024 * 1024;
 
-/// One complete, still-valid `/v1/me/library/songs` traversal for a language
-/// and sort order. It outlives eviction of individual HTTP page-cache entries
-/// so repeated searches of a large library do not re-download every page.
 struct LibrarySongSnapshot {
     lang: String,
     sort: Option<String>,
@@ -108,8 +97,6 @@ struct LibrarySongSnapshot {
     expires_at: Instant,
 }
 
-/// The snapshot plus a generation that account changes and library mutations
-/// bump so an in-flight load from the old account cannot settle.
 #[derive(Default)]
 struct LibrarySongSnapshotState {
     snapshot: Option<LibrarySongSnapshot>,
@@ -213,9 +200,6 @@ impl AmpClient {
         self.clear_cache().await;
     }
 
-    /// Stores a renewed token for the same account. Unlike `set_user_token` it
-    /// keeps the library snapshot and its generation, so a token that rotates
-    /// mid-traversal does not throw away the pages already fetched.
     async fn set_renewed_user_token(&self, token: String) {
         *self.user_token.write().await = Some(token);
     }
@@ -237,16 +221,12 @@ impl AmpClient {
         self.invalidate_library_song_snapshot().await;
     }
 
-    /// Drops the song snapshot and bumps the generation so any load already in
-    /// flight knows it belongs to a superseded account or library mutation.
     async fn invalidate_library_song_snapshot(&self) {
         let mut guard = self.library_songs.write().await;
         guard.snapshot = None;
         guard.generation = guard.generation.wrapping_add(1);
     }
 
-    /// Returns the cached complete song list for `lang`/`sort` when it is still
-    /// valid; callers get a clone because the snapshot is shared.
     pub async fn cached_library_song_snapshot(
         &self,
         lang: &str,
@@ -262,8 +242,6 @@ impl AmpClient {
         }
     }
 
-    /// Diagnostics view of the in-memory snapshot: `(song count, generation,
-    /// remaining TTL seconds)`. `None` when no snapshot is installed.
     pub async fn library_song_snapshot_status(&self) -> Option<(usize, u64, u64)> {
         let guard = self.library_songs.read().await;
         let snapshot = guard.snapshot.as_ref()?;
@@ -274,21 +252,14 @@ impl AmpClient {
         Some((snapshot.tracks.len(), guard.generation, remaining))
     }
 
-    /// Held for the duration of a song traversal so concurrent callers share one
-    /// download instead of each fetching every page.
     pub(crate) fn library_songs_load_lock(&self) -> Arc<tokio::sync::Mutex<()>> {
         self.library_songs_load_lock.clone()
     }
 
-    /// Generation to capture before a song traversal; `finish_library_song_snapshot`
-    /// rejects the result if an account change or mutation bumped it meanwhile.
     pub(crate) async fn library_song_snapshot_generation(&self) -> u64 {
         self.library_songs.read().await.generation
     }
 
-    /// Stores a complete traversal only when its generation is still current and
-    /// the earliest page expiry is in the future. It rejects a superseded load
-    /// instead of returning tracks that may mix accounts.
     pub(crate) async fn finish_library_song_snapshot(
         &self,
         generation: u64,

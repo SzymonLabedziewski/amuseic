@@ -57,7 +57,6 @@ static PAGE: Mutex<PageSnapshot> = Mutex::new(PageSnapshot {
     tracks: 0,
 });
 
-/// Mutates the page mirror; called from the GUI thread after route loads.
 pub(super) fn update_page(update: impl FnOnce(&mut PageSnapshot)) {
     update(&mut PAGE.lock().unwrap_or_else(|e| e.into_inner()));
 }
@@ -68,15 +67,10 @@ fn page() -> PageSnapshot {
 
 static NAV_THREAD: OnceLock<cxx_qt::CxxQtThread<super::qobject::AppBridge>> = OnceLock::new();
 
-/// Registers the AppBridge Qt thread used to deliver `debug_navigate`.
 pub(super) fn set_navigation_thread(thread: cxx_qt::CxxQtThread<super::qobject::AppBridge>) {
     let _ = NAV_THREAD.set(thread);
 }
 
-/// Runs `f` on the GUI thread and waits for its result.
-///
-/// Returns `None` when the Qt thread is not registered, the queue call fails,
-/// or the GUI thread does not answer within ten seconds.
 fn on_gui<T: Send + 'static>(
     f: impl FnOnce(Pin<&mut super::qobject::AppBridge>) -> T + Send + 'static,
 ) -> Option<T> {
@@ -98,7 +92,6 @@ fn navigate(path: String) -> bool {
     .is_some()
 }
 
-/// Starts the channel when `AMUSEIC_DEBUG_PORT` is set to a port number.
 pub(crate) fn maybe_start() {
     let Some(port) = std::env::var("AMUSEIC_DEBUG_PORT")
         .ok()
@@ -439,7 +432,6 @@ enum ClickTarget {
     Text(String),
 }
 
-/// Parses a `/click` body into a point or a text query.
 fn parse_click(body: &Value) -> Result<ClickTarget, String> {
     if let (Some(x), Some(y)) = (body["x"].as_f64(), body["y"].as_f64()) {
         return Ok(ClickTarget::Point { x, y });

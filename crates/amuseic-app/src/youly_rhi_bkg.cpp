@@ -1913,10 +1913,6 @@ QSGNode *RoundedArtworkItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeDa
 }
 
 
-// ============================================================================
-// DualKawaseRhiBackdrop — Native Qt RHI Multi-Pass Dual Kawase Blur
-// ============================================================================
-
 namespace {
 
 struct SharedProviderGen {

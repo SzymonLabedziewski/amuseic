@@ -306,10 +306,6 @@ fn config_fingerprint(cfg: &IntegrationConfig) -> u64 {
     h.finish()
 }
 
-// ---------------------------------------------------------------------------
-// Discord IPC (pure Rust, zero external crates)
-// ---------------------------------------------------------------------------
-
 impl DiscordState {
     fn disconnect(&mut self) {
         #[cfg(unix)]
@@ -353,7 +349,6 @@ impl DiscordState {
         if let Some(s) = self.stream.as_mut() {
             s.write_all(&buf)?;
             s.flush()?;
-            // Drain single response frame best-effort
             let mut hdr = [0u8; 8];
             if s.read_exact(&mut hdr).is_ok() {
                 let len = u32::from_le_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as usize;

@@ -2303,7 +2303,6 @@ mod tests {
     fn tick_playback_progression_delta_and_force_seek_snapshot() {
         let mut engine = setup_engine();
 
-        // 1. Initial tick during intro gap (position 1000ms)
         let t1 = engine
             .tick_playback(1000.0, 100.0, 0.0, false, false, false)
             .expect("t1");
@@ -2313,7 +2312,6 @@ mod tests {
         assert!(!snap1.is_delta);
         assert_eq!(snap1.primary_active_index, 0);
 
-        // 2. Advance to first lyric line (position 5100ms, wall 1000ms)
         let t2 = engine
             .tick_playback(5100.0, 1000.0, t1.target_scroll_top, false, false, false)
             .expect("t2");
@@ -2322,14 +2320,12 @@ mod tests {
         assert!(snap2.is_delta);
         assert_eq!(snap2.primary_active_index, 0);
 
-        // 3. Steady tick on same line with no state change
         let t3 = engine
             .tick_playback(5200.0, 1050.0, t2.target_scroll_top, false, false, false)
             .expect("t3");
         assert_eq!(t3.primary_active_index, 0);
         assert_eq!(t3.target_scroll_top, t2.target_scroll_top);
 
-        // 4. Force seek to third line (position 10200ms, wall 2000ms)
         let t4 = engine
             .tick_playback(10200.0, 2000.0, t3.target_scroll_top, true, false, false)
             .expect("t4");
@@ -2339,7 +2335,6 @@ mod tests {
         assert_eq!(snap4.scroll_mode, "native-smooth");
         assert!(t4.target_scroll_top > t2.target_scroll_top);
 
-        // 5. Lightweight mode uses native-smooth on normal line advance
         let t5 = engine
             .tick_playback(7600.0, 3000.0, t4.target_scroll_top, false, false, true)
             .expect("t5");
@@ -2427,19 +2422,18 @@ mod tests {
             .collect();
         engine.set_measured_geometry(Vec::new(), &line_geoms, 1200.0, 700.0, 0.0, 180.0, 36.0);
 
-        // 1. Line 0 active
         let r0 = engine
             .tick_playback(3500.0, 1000.0, 0.0, false, false, false)
             .expect("r0");
         let mut scroll_y = r0.target_scroll_top;
 
-        // 2. Pre-lead window right before gap starts (may advance current_primary_idx to gap_idx)
+        // Pre-lead window before gap starts
         let r1 = engine
             .tick_playback(3900.0, 1400.0, scroll_y, false, false, false)
             .expect("r1");
         scroll_y = r1.target_scroll_top;
 
-        // 3. Gap becomes active -> MUST open gap so layout reserves height for dots
+        // Gap active: layout must reserve height for dots
         let r2 = engine
             .tick_playback(5000.0, 2500.0, scroll_y, false, false, false)
             .expect("r2");
@@ -2451,13 +2445,11 @@ mod tests {
             "gap must be open while active even after pre-lead"
         );
 
-        // 4. Pre-lead window right before next lyric starts
         let r3 = engine
             .tick_playback(11900.0, 9400.0, scroll_y, false, false, false)
             .expect("r3");
         scroll_y = r3.target_scroll_top;
 
-        // 5. Next lyric becomes active -> MUST close gap
         let r4 = engine
             .tick_playback(12500.0, 10000.0, scroll_y, false, false, false)
             .expect("r4");
@@ -2504,7 +2496,6 @@ mod tests {
             .collect();
         engine.set_measured_geometry(Vec::new(), &line_geoms, 1200.0, 700.0, 0.0, 180.0, 36.0);
 
-        // Start on line 0 (wall 1000ms)
         let r0 = engine
             .tick_playback(1000.0, 1000.0, 0.0, false, false, false)
             .expect("r0");
@@ -2565,11 +2556,9 @@ mod tests {
             .collect();
         engine.set_measured_geometry(Vec::new(), &line_geoms, 1200.0, 500.0, 0.0, 180.0, 36.0);
 
-        // Tick on line 0, then user scrolls down past gap_idx (offset_top = 80.0 < 240.0)
         let _ = engine.tick_playback(1000.0, 1000.0, 0.0, false, false, false);
         engine.set_user_scrolled(true);
 
-        // Gap becomes active while user is scrolled below it -> scrollTop must silently compensate by gap_h
         let r = engine
             .tick_playback(5000.0, 2500.0, 240.0, false, false, false)
             .expect("r");
@@ -2587,7 +2576,6 @@ mod tests {
         let r0 = engine
             .tick_playback(5100.0, 1000.0, 0.0, false, false, false)
             .expect("r0");
-        // Advance to line 2 (offset_top = 128.0 > scroll_padding_top = 90.0) so FlipSpring scrolls.
         let r1 = engine
             .tick_playback(10200.0, 2000.0, r0.target_scroll_top, false, false, false)
             .expect("r1");
@@ -2600,7 +2588,6 @@ mod tests {
             .map(|l| l.scroll_translate_y)
             .unwrap_or(0.0);
 
-        // Mid-animation at wall 2120ms, then pause (wall stays frozen at 2120ms)
         let r_mid = engine
             .tick_playback(10320.0, 2120.0, r1.target_scroll_top, false, false, false)
             .expect("r_mid");
@@ -2621,7 +2608,6 @@ mod tests {
             "holding wall clock constant during pause must freeze animation state"
         );
 
-        // Resume: advance wall clock to completion (2120 + 2000ms)
         let r_done = engine
             .tick_playback(10320.0, 4120.0, r1.target_scroll_top, false, false, false)
             .expect("r_done");
@@ -2689,14 +2675,13 @@ mod tests {
             36.0,
         );
 
-        // 1. Force-scroll onto Line 4 (10.0s..12.0s)
         let r0 = engine
             .tick_playback(10100.0, 1000.0, initial_scroll_top, true, false, false)
             .expect("r0");
         assert_eq!(r0.primary_active_index, line4_idx as i32);
         assert!((r0.target_scroll_top - initial_scroll_top).abs() < 1e-6);
 
-        // 2. Tick 45ms before Line 5's transition (requires steps >= 3; steps == 1 is only 25ms).
+        // 45ms before Line 5's transition (requires steps >= 3; steps == 1 is only 25ms).
         let look_ahead = -engine.sync_state.suggested_line_offset_ms;
         let line5_transition_ms = assembled.lines[line5_idx].start_time_ms - look_ahead;
         let _r1 = engine
@@ -2778,13 +2763,12 @@ mod tests {
             .collect();
         engine.set_measured_geometry(Vec::new(), &line_geoms, 1200.0, 700.0, 60.0, 180.0, 36.0);
 
-        // 1. Force-scroll onto the line immediately before the gap (line 3)
         let r0 = engine
             .tick_playback(8500.0, 1000.0, 60.0, true, false, false)
             .expect("r0");
         assert_eq!(r0.primary_active_index, (gap_idx - 1) as i32);
 
-        // 2. Frame T: enter pre-lead window 40ms before gap transition -> gap opens & scrolls to gap
+        // Enter pre-lead window 40ms before gap transition: gap opens and scrolls to gap.
         let look_ahead = -engine.sync_state.suggested_line_offset_ms;
         let gap_transition_ms = gap_start_ms - look_ahead;
         let r1 = engine
@@ -2805,8 +2789,7 @@ mod tests {
         let pre_lead_scroll_top = r1.target_scroll_top;
         assert!(pre_lead_scroll_top > r0.target_scroll_top);
 
-        // 3. Frame T+1 (16ms later, still holding pre-lead before gap activates):
-        // gap MUST stay open and scroll MUST NOT roll back to gap_idx - 1.
+        // Still in pre-lead 16ms later: gap must stay open and scroll must not roll back.
         let r2 = engine
             .tick_playback(
                 gap_transition_ms - 24.0,

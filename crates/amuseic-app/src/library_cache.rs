@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 
 const SNAPSHOT_VERSION: u32 = 1;
 
-/// FNV-1a hash of the language and sort key, as the 16 hex digits in the file name.
 fn snapshot_key(lang: &str, sort: Option<&str>) -> String {
     let key = format!("{lang}|{sort:?}");
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -18,8 +17,6 @@ fn library_snapshot_file(dir: &Path, lang: &str, sort: Option<&str>) -> PathBuf 
     dir.join(format!("library-songs-{}.json", snapshot_key(lang, sort)))
 }
 
-/// Persists the complete song list so the next start can serve it before the
-/// traversal finishes. Returns whether the file was written.
 pub(crate) fn save_library_snapshot(tracks: &[TrackItem], lang: &str, sort: Option<&str>) -> bool {
     let Some(dir) = crate::bridge::state::app_support_dir() else {
         return false;
@@ -27,8 +24,6 @@ pub(crate) fn save_library_snapshot(tracks: &[TrackItem], lang: &str, sort: Opti
     save_library_snapshot_to(&dir, tracks, lang, sort)
 }
 
-/// Loads the song list persisted by a previous run with its save time, in Unix
-/// seconds, so callers can decide how far to trust it.
 pub(crate) fn load_library_snapshot(
     lang: &str,
     sort: Option<&str>,
@@ -36,8 +31,6 @@ pub(crate) fn load_library_snapshot(
     load_library_snapshot_from(&crate::bridge::state::app_support_dir()?, lang, sort)
 }
 
-/// On-disk snapshot facts for diagnostics: `(path, saved_at_unix, bytes)`.
-/// `None` when no snapshot file exists for the language and sort.
 pub(crate) fn snapshot_disk_info(lang: &str, sort: Option<&str>) -> Option<(PathBuf, u64, u64)> {
     let dir = crate::bridge::state::app_support_dir()?;
     let path = library_snapshot_file(&dir, lang, sort);
@@ -51,8 +44,6 @@ pub(crate) fn snapshot_disk_info(lang: &str, sort: Option<&str>) -> Option<(Path
     Some((path, saved_at_unix, metadata.len()))
 }
 
-/// Removes every persisted snapshot on sign-out or token import so another
-/// account never reads the previous account's library.
 pub(crate) fn clear_library_snapshots() {
     let Some(dir) = crate::bridge::state::app_support_dir() else {
         return;

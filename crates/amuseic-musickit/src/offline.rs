@@ -547,10 +547,6 @@ impl OfflineStorageManager {
         }
     }
 
-    /// Enforces the 30-day online check-in lease.
-    /// Any downloaded offline audio that has not been verified online within 30 days
-    /// (or temporary cached songs older than 30 days) is deleted from disk.
-    /// Returns the number of expired offline downloads purged.
     pub fn enforce_offline_lease(&self) -> usize {
         self.enforce_offline_lease_at(unix_now_secs())
     }
@@ -785,8 +781,6 @@ impl OfflineStorageManager {
         Ok(())
     }
 
-    /// Looks up encrypted offline download first, then temporary encrypted song cache.
-    /// Enforces the 30-day online lease before returning any offline audio.
     pub fn load_local_audio(
         &self,
         track_id: &str,
@@ -795,7 +789,6 @@ impl OfflineStorageManager {
     ) -> Option<CachedAudioHit> {
         let _ = self.enforce_offline_lease();
 
-        // 1. Check permanent offline downloads (works at any downloaded quality)
         let offline_match: Option<(String, String, AudioFormat)> = {
             let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
             find_offline_record(&g.offline_index.tracks, track_id, catalog_id)
@@ -825,7 +818,6 @@ impl OfflineStorageManager {
             }
         }
 
-        // 2. Check temporary encrypted song cache (matching quality)
         let cache_match: Option<(String, String, AudioFormat)> = {
             let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
             if !g.cache_enabled {
@@ -1243,10 +1235,8 @@ mod tests {
             .expect("decrypt");
         assert_eq!(dec, plain);
 
-        // Wrong track id fails authentication
         assert!(decrypt_audio_payload(&master, PURPOSE_OFFLINE_DOWNLOAD, "99999", &blob).is_err());
 
-        // Tampered ciphertext fails authentication
         let mut tampered = blob.clone();
         let last = tampered.len() - 1;
         tampered[last] ^= 0xff;
@@ -1272,12 +1262,10 @@ mod tests {
             .expect("store offline");
         assert!(tmp.join("offline_downloads").join(&rec.file_name).exists());
 
-        // Before 30 days: still playable
         let purged_29d = mgr.enforce_offline_lease_at(rec.downloaded_at + 29 * 86_400);
         assert_eq!(purged_29d, 0);
         assert!(mgr.is_track_downloaded("song-1", "song-1"));
 
-        // At 30 days without check-in: purged from disk and index
         let purged_30d = mgr.enforce_offline_lease_at(rec.downloaded_at + OFFLINE_LEASE_SECS);
         assert_eq!(purged_30d, 1);
         assert!(!mgr.is_track_downloaded("song-1", "song-1"));
