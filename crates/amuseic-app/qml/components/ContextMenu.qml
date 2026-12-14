@@ -116,6 +116,9 @@ Item {
         if (!isArtist) {
             list.push({ id: "play_next", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayNext"), icon: "qrc:/icons/play-next.svg" })
             list.push({ id: "play_later", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayLast"), icon: "qrc:/icons/play-later.svg" })
+            if (!isStation && typeof it.queue_index === "number" && it.queue_index >= 0) {
+                list.push({ id: "remove_from_queue", label: Strings.t("ASE.Web.Music.UpNext.RemoveItem"), icon: "qrc:/icons/trash.svg" })
+            }
         }
         if (isTrack || isArtist) {
             list.push({ id: "create_station", label: Strings.t("ASE.Web.Music.ContextualMenu.CreateStation"), icon: "qrc:/icons/radio.svg" })
@@ -157,10 +160,6 @@ Item {
                 }
                 list.push({ id: "remove_from_playlist", label: Strings.t("ASE.Web.Music.ContextualMenu.RemoveFromPlaylist"), icon: "qrc:/icons/trash.svg" })
             }
-            if (typeof it.queue_index === "number" && it.queue_index >= 0) {
-                list.push({ id: "remove_from_queue", label: Strings.t("ASE.Web.Music.UpNext.RemoveItem"), icon: "qrc:/icons/trash.svg" })
-            }
-
             list.push({
                 id: "add_playlist",
                 label: Strings.t("ASE.Web.Music.ContextualMenu.AddToPlaylist"),
