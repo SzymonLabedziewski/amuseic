@@ -151,6 +151,31 @@ if command -v linuxdeploy >/dev/null 2>&1; then
     if [[ -n "${QMAKE:-}" ]]; then
         export QMAKE
     fi
+
+    qt_plugins_dir=""
+    if [[ -n "${QT_DIR:-}" && -d "${QT_DIR}/plugins" ]]; then
+        qt_plugins_dir="${QT_DIR}/plugins"
+    elif [[ -n "${QMAKE:-}" ]]; then
+        qt_plugins_dir="$("${QMAKE}" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+    elif command -v qmake6 >/dev/null 2>&1; then
+        qt_plugins_dir="$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+    elif command -v qmake >/dev/null 2>&1; then
+        qt_plugins_dir="$(qmake -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+    fi
+
+    extra_platforms="${EXTRA_PLATFORM_PLUGINS:-}"
+    for plugin in libqwayland-egl.so libqwayland-generic.so; do
+        if [[ -n "${qt_plugins_dir}" && -f "${qt_plugins_dir}/platforms/${plugin}" ]]; then
+            extra_platforms="${extra_platforms:+${extra_platforms};}${plugin}"
+        fi
+    done
+    if [[ -n "${extra_platforms}" ]]; then
+        export EXTRA_PLATFORM_PLUGINS="${extra_platforms}"
+    fi
+
+    # Exclude GTK/WebKitGTK/GStreamer and the GLib/libsecret libraries they link
+    # against so the Flatpak runtime and host distros provide a consistent GLib
+    # ABI instead of mixing an older bundled GLib with a newer runtime.
     linuxdeploy \
         --appdir "${APPDIR}" \
         --executable "${APPDIR}/usr/bin/amuseic-auth-helper" \
@@ -163,6 +188,12 @@ if command -v linuxdeploy >/dev/null 2>&1; then
         --exclude-library="libsoup*" \
         --exclude-library="libgstreamer*" \
         --exclude-library="libgst*" \
+        --exclude-library="libglib-2.0*" \
+        --exclude-library="libgobject-2.0*" \
+        --exclude-library="libgio-2.0*" \
+        --exclude-library="libgmodule-2.0*" \
+        --exclude-library="libgthread-2.0*" \
+        --exclude-library="libsecret-1*" \
         --plugin qt
 
     prune_and_strip_linux_appdir "${APPDIR}"
