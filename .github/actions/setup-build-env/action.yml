@@ -117,7 +117,7 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ runner.temp }}/Qt
-        key: qt-${{ runner.os }}-${{ steps.qt-target.outputs.arch }}-${{ inputs.qt-version }}-qtmultimedia-qtshadertools${{ runner.os == 'Linux' && '-qtwayland' || '' }}
+        key: qt-${{ runner.os }}-${{ steps.qt-target.outputs.arch }}-${{ inputs.qt-version }}-qtmultimedia-qtshadertools
 
     - name: Setup Python for aqtinstall
       if: inputs.qt == 'true' && steps.cache-qt.outputs.cache-hit != 'true'
@@ -131,12 +131,8 @@ runs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install "aqtinstall @ git+https://github.com/miurahr/aqtinstall.git@master"
-        QT_MODULES=(qtmultimedia qtshadertools)
-        if [[ "${{ runner.os }}" == "Linux" ]]; then
-          QT_MODULES+=(qtwayland)
-        fi
         python -m aqt install-qt "${{ steps.qt-target.outputs.host }}" desktop "${{ inputs.qt-version }}" "${{ steps.qt-target.outputs.arch }}" \
-          -m "${QT_MODULES[@]}" \
+          -m qtmultimedia qtshadertools \
           --outputdir "${RUNNER_TEMP}/Qt"
 
     - name: Configure Qt environment (Linux / macOS aqtinstall)
@@ -242,7 +238,7 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/Qt
-        key: qt-${{ runner.os }}-${{ steps.qt-target.outputs.arch }}-${{ inputs.qt-version }}-qtmultimedia-qtshadertools${{ runner.os == 'Linux' && '-qtwayland' || '' }}
+        key: qt-${{ runner.os }}-${{ steps.qt-target.outputs.arch }}-${{ inputs.qt-version }}-qtmultimedia-qtshadertools
 
     - name: Restore ONNX Runtime cache (macOS x86_64)
       if: runner.os == 'macOS' && inputs.target == 'x86_64-apple-darwin'
