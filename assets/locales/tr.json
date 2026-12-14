@@ -475,6 +475,26 @@
     "description": "Example file path placeholder inside the .wvd playback key path input field.",
     "value": "/yol/device.wvd"
   },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Bu Cihaz (İkinci Ekran)"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Hoparlörler ve TV'ler"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Yayını durdur"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Bu Bilgisayar"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — İkinci Ekran"
+  },
   "Amuseic.ContextMenu.GoToArtist": {
     "description": "Context menu action to navigate to the track's artist page.",
     "value": "Sanatçıya Git"
@@ -482,6 +502,18 @@
   "Amuseic.ContextMenu.MoveToTop": {
     "description": "Context menu action in the Up Next queue to move a queued song so it plays next.",
     "value": "En Üste Taşı"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Tüm Turne Tarihleri"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Engelle"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Reddet"
   },
   "Amuseic.Detail.Duration.Hour.one": {
     "description": "Singular duration unit used in album and playlist summaries; keep @@hours@@ untranslated.",
@@ -507,13 +539,25 @@
     "description": "Plural track count shown in album and playlist metadata; keep @@count@@ untranslated.",
     "value": "@@count@@ şarkı"
   },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Takip İstekleri"
+  },
   "Amuseic.Detail.LatestRelease": {
     "description": "Section heading on an artist page highlighting their newest album or single.",
     "value": "Son Çıkan"
   },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "İstek Gönderildi"
+  },
   "Amuseic.Detail.ShowCompleteArtist": {
     "description": "Button on a library artist page to open the artist's full Apple Music catalog page.",
     "value": "Sanatçının Tamamını Göster"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Apple Music'te Göster"
   },
   "Amuseic.Detail.TopSongs": {
     "description": "Section heading on an artist page for their most popular tracks.",
@@ -522,6 +566,10 @@
   "Amuseic.Detail.TruncateLess": {
     "description": "Inline button to collapse an expanded editorial note or artist biography.",
     "value": "DAHA AZ"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Engeli Kaldır"
   },
   "Amuseic.Detail.UpdatedDate": {
     "description": "Metadata line on a playlist showing when it was last updated; keep @@date@@ untranslated.",
@@ -546,6 +594,14 @@
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Arşivinize, kişisel mikslerinize, sabitlenenlerinize ve Şimdi Dinle önerilerinize erişmek için giriş yapın."
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Tümü"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Çalma Listeleriniz"
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -787,6 +843,30 @@
     "description": "Section heading on the Search landing page above genre and mood category cards.",
     "value": "Kategorilere Göz Atın"
   },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Arşivinizden"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Albüm"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Sanatçı"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Müzik Videosu"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Parça"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "İstasyon"
+  },
   "Amuseic.Search.NoResultsDescription": {
     "description": "Helper text shown on the Search page when a query returns no matching results.",
     "value": "Yazımı kontrol etmeyi veya farklı bir terim aramayı deneyin."
@@ -803,10 +883,6 @@
     "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
     "value": "Oynat/Duraklat, Sonraki ve Önceki tuşları, başka bir uygulama çalarken bile AMuseic'i kontrol eder. Erişilebilirlik izni gerektirir."
   },
-  "Amuseic.Settings.Advanced.MediaKeysSection": {
-    "description": "Section title in Advanced settings for media key options.",
-    "value": "Medya Tuşları"
-  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "Önbelleği Temizle"
@@ -814,6 +890,10 @@
   "Amuseic.Settings.Advanced.ClearSongCache": {
     "description": "Row title in Advanced settings showing current temporary song cache usage.",
     "value": "Geçici Şarkı Önbelleği Kullanımı"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Medya Tuşları"
   },
   "Amuseic.Settings.Advanced.OfflineDownloadsSection": {
     "description": "Section heading in Advanced settings for encrypted offline song downloads and 30-day verification.",
@@ -939,6 +1019,10 @@
     "description": "Segmented button option in Appearance settings to always use Dark Mode.",
     "value": "Koyu"
   },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Etkin tema tarafından devre dışı bırakıldı"
+  },
   "Amuseic.Settings.Appearance.GitHubInstallDesc": {
     "description": "Helper description explaining accepted GitHub repository formats for installing a community theme.",
     "value": "Bir GitHub deposundan topluluk teması yükleyin (owner/repo, owner/repo@branch veya tam GitHub URL'si)."
@@ -979,6 +1063,14 @@
     "description": "Helper description for the Reduce Motion accessibility toggle.",
     "value": "Animasyonları ve ekran geçişlerini azalt"
   },
+  "Amuseic.Settings.Appearance.ReducePlayerMotion": {
+    "description": "Toggle title in Appearance settings to reduce motion in the fullscreen player.",
+    "value": "Oynatıcı Hareketini Azalt"
+  },
+  "Amuseic.Settings.Appearance.ReducePlayerMotionDesc": {
+    "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
+    "value": "Tam ekran oynatıcıda hareketli kapakları, dinamik arka planları ve kayan metni duraklatır."
+  },
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "Yenile"
@@ -986,6 +1078,18 @@
   "Amuseic.Settings.Appearance.ResetThemeOptions": {
     "description": "Button label in Appearance settings to reset the active theme's custom options to their defaults.",
     "value": "Tema Seçeneklerini Sıfırla"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Bu temanın varsayılan yapılandırma değerlerini geri yükleyin."
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Keşfet"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Yüklü"
   },
   "Amuseic.Settings.Appearance.ThemeMode": {
     "description": "Row label in Appearance settings for choosing Auto, Light, or Dark appearance.",
@@ -1327,6 +1431,30 @@
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
     "value": "Hesap ve Bölge"
   },
+  "Amuseic.Settings.General.AddFavoriteSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when favoriting them.",
+    "value": "Favori Parçaları Ekle"
+  },
+  "Amuseic.Settings.General.AddFavoriteSongsDesc": {
+    "description": "Subtitle explaining the Add Favorite Songs toggle in General settings.",
+    "value": "Favorilere eklediğiniz parçaları arşivinize de ekler."
+  },
+  "Amuseic.Settings.General.AddPlaylistSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when adding them to playlists.",
+    "value": "Liste Parçalarını Ekle"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongsDesc": {
+    "description": "Subtitle explaining the Add Playlist Songs toggle in General settings.",
+    "value": "Listelere eklediğiniz parçaları arşivinize de ekler."
+  },
+  "Amuseic.Settings.General.AllowExplicitContent": {
+    "description": "Toggle title in General settings to allow playback of explicit content.",
+    "value": "Uygunsuz İçeriğe İzin Ver"
+  },
+  "Amuseic.Settings.General.AllowExplicitContentDesc": {
+    "description": "Subtitle explaining the Allow Explicit Content toggle in General settings.",
+    "value": "Uygunsuz olarak işaretlenen parça ve albümlerin çalınmasına, eklenmesine ve indirilmesine izin verir. Kapalıyken açmadan önce onay istenir."
+  },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
     "value": "Hareketli Kapak"
@@ -1423,6 +1551,10 @@
     "description": "Confirmation prompt shown before signing out of this device.",
     "value": "Bu cihazdan çıkış yapmak istediğinizden emin misiniz? Tekrar giriş yapana kadar eşzamanlanan arşiv ve cihaz oynatma özellikleri kullanılamayacaktır."
   },
+  "Amuseic.Settings.General.ContentRestrictions": {
+    "description": "Section heading in General settings for explicit content restrictions.",
+    "value": "İçerik Sınırlamaları"
+  },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
     "value": "Yetkiyi Kaldır ve Aygıtı Sıfırla"
@@ -1446,6 +1578,46 @@
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
     "value": "Web üzerinden giriş yapıldı · Lossless ses ve tüm sosyal özellikler için Apple Hesabınızla giriş yapın"
+  },
+  "Amuseic.Settings.General.DownloadPins": {
+    "description": "Toggle title in General settings to automatically download pinned songs, albums, and playlists.",
+    "value": "Sabitlenenleri İndir"
+  },
+  "Amuseic.Settings.General.DownloadPinsDesc": {
+    "description": "Subtitle explaining the Download Pins toggle in General settings.",
+    "value": "Sabitlediğiniz parçaları, albümleri ve listeleri otomatik olarak indirir."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedMessage": {
+    "description": "Dialog message shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "Bu öğeyi arşivinize eklemek için şimdi veya istediğiniz zaman ayarlarda uygunsuz içeriğe izin verin."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedTitle": {
+    "description": "Dialog title shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "Bu öğe sınıflandırması yüzünden eklenemiyor."
+  },
+  "Amuseic.Settings.General.ExplicitDialogAllow": {
+    "description": "Primary button label in the explicit content restriction dialog to allow explicit content.",
+    "value": "İzin Ver"
+  },
+  "Amuseic.Settings.General.ExplicitDialogNotNow": {
+    "description": "Secondary button label in the explicit content restriction dialog to dismiss without allowing.",
+    "value": "Sonra"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedMessage": {
+    "description": "Dialog message shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "Bu öğeyi indirmek için şimdi veya istediğiniz zaman Ayarlar’da uygunsuz içeriğe izin verin."
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedTitle": {
+    "description": "Dialog title shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "Bu öğe uygunsuz içeriğe sahip olduğu için indirilemiyor."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedMessage": {
+    "description": "Dialog message shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "Bu öğeyi çalmak için şimdi veya istediğiniz zaman ayarlarda uygunsuz içeriğe izin verin."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedTitle": {
+    "description": "Dialog title shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "Bu öğe uygunsuz içeriğe sahip olduğu için çalınamıyor."
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1723,6 +1895,14 @@
     "description": "Helper description for clearing lyrics cache.",
     "value": "Önbelleğe alınmış harici şarkı sözlerini, çevirileri ve harf çevirilerini temizle."
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Sıkı Telaffuz Aralığı"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Kelimeleri yalnızca telaffuz rehberi daha geniş olduğunda ayır"
+  },
   "Amuseic.Settings.Lyrics.CustomKpoeUrl": {
     "description": "Label for custom self-hosted KPoe server URL.",
     "value": "Özel KPoe Sunucu URL'si"
@@ -1810,22 +1990,6 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Eksik telaffuz ve çevirileri yerleşik çevrimdışı romanlaştırıcı veya seçtiğiniz çevrimiçi hizmetlerle oluşturun"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanization": {
-    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Sıkı Telaffuz Aralığı"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
-    "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Kelimeleri yalnızca telaffuz rehberi daha geniş olduğunda ayır"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
-    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Telaffuza İngilizce Kelimeleri Dahil Et"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
-    "description": "Helper description for the English words in romanization toggle.",
-    "value": "Telaffuz satırında İngilizce kelimeleri de göster"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1927,6 +2091,14 @@
     "description": "Helper description for transliteration provider.",
     "value": "Mümkünse Lyrics Provider'sinden otomatik olarak romanizasyon alır. Aksi takdirde, seçilen servis bunu üretecektir."
   },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Telaffuza İngilizce Kelimeleri Dahil Et"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Telaffuz satırında İngilizce kelimeleri de göster"
+  },
   "Amuseic.Settings.Lyrics.Show": {
     "description": "Button text to reveal a masked API key.",
     "value": "Göster"
@@ -2018,6 +2190,34 @@
   "Amuseic.Settings.ResetToDefaults": {
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Varsayılanlara Sıfırla"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Görünen Ad"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Adınız"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Onayladığınız Kişiler"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Kullanıcı Adı"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "kullanici_adi"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Çalmayı Sürdür"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "@@name@@ içinden"
   },
   "Amuseic.UpNext.History": {
     "description": "Tab label in the Up Next drawer for viewing recently played tracks.",
@@ -2174,129 +2374,5 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Sıfırla"
-  },
-  "Amuseic.UpNext.ContinuePlaying": {
-    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
-    "value": "Çalmayı Sürdür"
-  },
-  "Amuseic.Detail.Requested": {
-    "description": "Button label when a follow request is pending.",
-    "value": "İstek Gönderildi"
-  },
-  "Amuseic.Detail.Unblock": {
-    "description": "Button label to unblock a blocked user.",
-    "value": "Engeli Kaldır"
-  },
-  "Amuseic.Detail.Block": {
-    "description": "Button label to block a user.",
-    "value": "Engelle"
-  },
-  "Amuseic.Detail.Decline": {
-    "description": "Button label to decline a follow request.",
-    "value": "Reddet"
-  },
-  "Amuseic.Detail.FollowRequests": {
-    "description": "Section header for incoming follow requests.",
-    "value": "Takip İstekleri"
-  },
-  "Amuseic.Social.Username": {
-    "description": "Field label for the user's @username handle in the profile editor.",
-    "value": "Kullanıcı Adı"
-  },
-  "Amuseic.Social.PeopleYouApprove": {
-    "description": "Privacy option label allowing only approved followers.",
-    "value": "Onayladığınız Kişiler"
-  },
-  "Amuseic.Cast.StopCasting": {
-    "description": "Button label to stop casting playback.",
-    "value": "Yayını durdur"
-  },
-  "Amuseic.Search.Kind.Song": {
-    "description": "Media kind label for a song.",
-    "value": "Parça"
-  },
-  "Amuseic.Search.Kind.Album": {
-    "description": "Media kind label for an album.",
-    "value": "Albüm"
-  },
-  "Amuseic.Search.Kind.Station": {
-    "description": "Media kind label for a radio station.",
-    "value": "İstasyon"
-  },
-  "Amuseic.UpNext.FromAlbum": {
-    "description": "",
-    "value": "@@name@@ içinden"
-  },
-  "Amuseic.Search.FromYourLibrary": {
-    "description": "",
-    "value": "Arşivinizden"
-  },
-  "Amuseic.Search.Kind.Artist": {
-    "description": "",
-    "value": "Sanatçı"
-  },
-  "Amuseic.Search.Kind.MusicVideo": {
-    "description": "",
-    "value": "Müzik Videosu"
-  },
-  "Amuseic.Detail.AllTourDates": {
-    "description": "",
-    "value": "Tüm Turne Tarihleri"
-  },
-  "Amuseic.Detail.ShowInAppleMusic": {
-    "description": "",
-    "value": "Apple Music'te Göster"
-  },
-  "Amuseic.Library.FilterAll": {
-    "description": "",
-    "value": "Tümü"
-  },
-  "Amuseic.Library.FilterYourPlaylists": {
-    "description": "",
-    "value": "Çalma Listeleriniz"
-  },
-  "Amuseic.Social.DisplayName": {
-    "description": "",
-    "value": "Görünen Ad"
-  },
-  "Amuseic.Social.DisplayNamePlaceholder": {
-    "description": "",
-    "value": "Adınız"
-  },
-  "Amuseic.Social.UsernamePlaceholder": {
-    "description": "",
-    "value": "kullanici_adi"
-  },
-  "Amuseic.Cast.SpeakersAndTvs": {
-    "description": "",
-    "value": "Hoparlörler ve TV'ler"
-  },
-  "Amuseic.Cast.ThisComputer": {
-    "description": "",
-    "value": "Bu Bilgisayar"
-  },
-  "Amuseic.Cast.SecondScreen": {
-    "description": "",
-    "value": "Bu Cihaz (İkinci Ekran)"
-  },
-  "Amuseic.Cast.WindowTitle": {
-    "description": "",
-    "value": "AMuseic — İkinci Ekran"
-  },
-  "Amuseic.Settings.Appearance.DisabledByTheme": {
-    "description": "",
-    "value": "Etkin tema tarafından devre dışı bırakıldı"
-  },
-  "Amuseic.Settings.Appearance.TabInstalled": {
-    "description": "",
-    "value": "Yüklü"
-  },
-  "Amuseic.Settings.Appearance.TabDiscover": {
-    "description": "",
-    "value": "Keşfet"
-  },
-  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
-    "description": "",
-    "value": "Bu temanın varsayılan yapılandırma değerlerini geri yükleyin."
   }
 }

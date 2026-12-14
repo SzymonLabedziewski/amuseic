@@ -475,6 +475,26 @@
     "description": "Example file path placeholder inside the .wvd playback key path input field.",
     "value": "/path/to/device.wvd"
   },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "यह डिवाइस (दूसरी स्क्रीन)"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "स्पीकर और टीवी"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "कास्ट करना रोकें"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "यह कंप्यूटर"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — दूसरी स्क्रीन"
+  },
   "Amuseic.ContextMenu.GoToArtist": {
     "description": "Context menu action to navigate to the track's artist page.",
     "value": "कलाकार पर जाएँ"
@@ -482,6 +502,18 @@
   "Amuseic.ContextMenu.MoveToTop": {
     "description": "Context menu action in the Up Next queue to move a queued song so it plays next.",
     "value": "शीर्ष पर ले जाएं"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "टूर की सभी तारीखें"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "ब्लॉक करें"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "अस्वीकार करें"
   },
   "Amuseic.Detail.Duration.Hour.one": {
     "description": "Singular duration unit used in album and playlist summaries; keep @@hours@@ untranslated.",
@@ -507,13 +539,25 @@
     "description": "Plural track count shown in album and playlist metadata; keep @@count@@ untranslated.",
     "value": "@@count@@ गाने"
   },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "फ़ॉलो अनुरोध"
+  },
   "Amuseic.Detail.LatestRelease": {
     "description": "Section heading on an artist page highlighting their newest album or single.",
     "value": "नवीनतम रिलीज़"
   },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "अनुरोधित"
+  },
   "Amuseic.Detail.ShowCompleteArtist": {
     "description": "Button on a library artist page to open the artist's full Apple Music catalog page.",
     "value": "पूरा कलाकार दिखाएं"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Apple Music में दिखाएं"
   },
   "Amuseic.Detail.TopSongs": {
     "description": "Section heading on an artist page for their most popular tracks.",
@@ -522,6 +566,10 @@
   "Amuseic.Detail.TruncateLess": {
     "description": "Inline button to collapse an expanded editorial note or artist biography.",
     "value": "कम"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "अनब्लॉक करें"
   },
   "Amuseic.Detail.UpdatedDate": {
     "description": "Metadata line on a playlist showing when it was last updated; keep @@date@@ untranslated.",
@@ -546,6 +594,14 @@
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "अपनी लाइब्रेरी, व्यक्तिगत मिक्स, पिन और 'अभी सुनें' सुझावों तक पहुंचने के लिए साइन इन करें।"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "सभी"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "आपकी प्लेलिस्ट"
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -787,6 +843,30 @@
     "description": "Section heading on the Search landing page above genre and mood category cards.",
     "value": "श्रेणियाँ ब्राउज़ करें"
   },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "आपकी लाइब्रेरी से"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "ऐल्बम"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "कलाकार"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "संगीत वीडियो"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "गीत"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "स्टेशन"
+  },
   "Amuseic.Search.NoResultsDescription": {
     "description": "Helper text shown on the Search page when a query returns no matching results.",
     "value": "वर्तनी जांचें या कोई अन्य शब्द खोजने का प्रयास करें।"
@@ -803,10 +883,6 @@
     "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
     "value": "चलाएँ/रोकें, अगला और पिछला कुंजियाँ AMuseic को नियंत्रित करती हैं, भले ही कोई अन्य ऐप चल रहा हो। सुलभता अनुमति आवश्यक है।"
   },
-  "Amuseic.Settings.Advanced.MediaKeysSection": {
-    "description": "Section title in Advanced settings for media key options.",
-    "value": "मीडिया कुंजियाँ"
-  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "कैश साफ़ करें"
@@ -814,6 +890,10 @@
   "Amuseic.Settings.Advanced.ClearSongCache": {
     "description": "Row title in Advanced settings showing current temporary song cache usage.",
     "value": "अस्थायी गाना कैश उपयोग"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "मीडिया कुंजियाँ"
   },
   "Amuseic.Settings.Advanced.OfflineDownloadsSection": {
     "description": "Section heading in Advanced settings for encrypted offline song downloads and 30-day verification.",
@@ -939,6 +1019,10 @@
     "description": "Segmented button option in Appearance settings to always use Dark Mode.",
     "value": "गहरा"
   },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "सक्रिय थीम द्वारा अक्षम"
+  },
   "Amuseic.Settings.Appearance.GitHubInstallDesc": {
     "description": "Helper description explaining accepted GitHub repository formats for installing a community theme.",
     "value": "GitHub रिपॉज़िटरी से कम्युनिटी थीम इंस्टॉल करें (owner/repo, owner/repo@branch, या पूरा GitHub URL)।"
@@ -979,6 +1063,14 @@
     "description": "Helper description for the Reduce Motion accessibility toggle.",
     "value": "एनिमेशन और स्क्रीन ट्रांज़िशन कम करें"
   },
+  "Amuseic.Settings.Appearance.ReducePlayerMotion": {
+    "description": "Toggle title in Appearance settings to reduce motion in the fullscreen player.",
+    "value": "प्लेयर मोशन कम करें"
+  },
+  "Amuseic.Settings.Appearance.ReducePlayerMotionDesc": {
+    "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
+    "value": "फ़ुलस्क्रीन प्लेयर में एनिमेटेड आर्टवर्क, डायनामिक बैकग्राउंड और स्क्रॉलिंग टेक्स्ट को रोकें।"
+  },
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "रीलोड करें"
@@ -986,6 +1078,18 @@
   "Amuseic.Settings.Appearance.ResetThemeOptions": {
     "description": "Button label in Appearance settings to reset the active theme's custom options to their defaults.",
     "value": "थीम विकल्प रीसेट करें"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "इस थीम के डिफ़ॉल्ट कॉन्फ़िगरेशन मान पुनर्स्थापित करें।"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "खोजें"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "इंस्टॉल किए गए"
   },
   "Amuseic.Settings.Appearance.ThemeMode": {
     "description": "Row label in Appearance settings for choosing Auto, Light, or Dark appearance.",
@@ -1327,6 +1431,30 @@
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
     "value": "खाता और क्षेत्र"
   },
+  "Amuseic.Settings.General.AddFavoriteSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when favoriting them.",
+    "value": "पसंदीदा गीत जोड़ें"
+  },
+  "Amuseic.Settings.General.AddFavoriteSongsDesc": {
+    "description": "Subtitle explaining the Add Favorite Songs toggle in General settings.",
+    "value": "पसंदीदा के रूप में चिह्नित करने पर गीतों को अपनी लाइब्रेरी में जोड़ें।"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when adding them to playlists.",
+    "value": "प्लेलिस्ट गीत जोड़ें"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongsDesc": {
+    "description": "Subtitle explaining the Add Playlist Songs toggle in General settings.",
+    "value": "प्लेलिस्ट में जोड़ने पर गीतों को अपनी लाइब्रेरी में जोड़ें।"
+  },
+  "Amuseic.Settings.General.AllowExplicitContent": {
+    "description": "Toggle title in General settings to allow playback of explicit content.",
+    "value": "अश्लील कॉन्टेंट को अनुमति दें"
+  },
+  "Amuseic.Settings.General.AllowExplicitContentDesc": {
+    "description": "Subtitle explaining the Allow Explicit Content toggle in General settings.",
+    "value": "स्पष्ट (Explicit) चिह्नित गीतों और एल्बमों को चलाने, जोड़ने और डाउनलोड करने की अनुमति दें। बंद होने पर स्पष्ट कॉन्टेंट खोलने से पहले पूछा जाएगा।"
+  },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
     "value": "ऐनिमेटेड आर्ट"
@@ -1423,6 +1551,10 @@
     "description": "Confirmation prompt shown before signing out of this device.",
     "value": "क्या आप वाकई इस डिवाइस से साइन आउट करना चाहते हैं? जब तक आप फिर से साइन इन नहीं करते, तब तक सिंक की गई लाइब्रेरी और डिवाइस प्लेबैक फ़ीचर उपलब्ध नहीं होंगे।"
   },
+  "Amuseic.Settings.General.ContentRestrictions": {
+    "description": "Section heading in General settings for explicit content restrictions.",
+    "value": "कॉन्टेंट प्रतिबंध"
+  },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
     "value": "डिवाइस को अनधिकृत करें और रीसेट करें"
@@ -1446,6 +1578,46 @@
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
     "value": "वेब के ज़रिए साइन इन · Lossless ऑडियो और सभी सोशल फ़ीचर्स के लिए अपने Apple खाते से साइन इन करें"
+  },
+  "Amuseic.Settings.General.DownloadPins": {
+    "description": "Toggle title in General settings to automatically download pinned songs, albums, and playlists.",
+    "value": "पिन किए गए आइटम डाउनलोड करें"
+  },
+  "Amuseic.Settings.General.DownloadPinsDesc": {
+    "description": "Subtitle explaining the Download Pins toggle in General settings.",
+    "value": "पिन करने पर गीत, एल्बम और प्लेलिस्ट स्वतः डाउनलोड करें।"
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedMessage": {
+    "description": "Dialog message shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "इसे अपनी लाइब्रेरी में जोड़ने के लिए अश्लील कॉन्टेंट को अभी अनुमति दें या किसी भी समय सेटिंग में जाकर अनुमति दें।"
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedTitle": {
+    "description": "Dialog title shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "यह आइटम अपनी रेटिंग के कारण जोड़ा नहीं जा सकता है।"
+  },
+  "Amuseic.Settings.General.ExplicitDialogAllow": {
+    "description": "Primary button label in the explicit content restriction dialog to allow explicit content.",
+    "value": "अनुमति दें"
+  },
+  "Amuseic.Settings.General.ExplicitDialogNotNow": {
+    "description": "Secondary button label in the explicit content restriction dialog to dismiss without allowing.",
+    "value": "अभी नहीं"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedMessage": {
+    "description": "Dialog message shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "इस आइटम को डाउनलोड करने के लिए अश्लील कॉन्टेंट को अभी या कभी भी सेटिंग में जाकर अनुमति दें।"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedTitle": {
+    "description": "Dialog title shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "यह आइटम नहीं डाउनलोड किया जा सकता है क्योंकि इसमें अश्लील कॉन्टेंट है।"
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedMessage": {
+    "description": "Dialog message shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "इस आइटम को चलाने के लिए अश्लील कॉन्टेंट को अभी अनुमति दें या बाद में किसी भी समय सेटिंग में अनुमति दें।"
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedTitle": {
+    "description": "Dialog title shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "यह आइटम नहीं चलाया जा सकता क्योंकि इसमें अश्लील कॉन्टेंट है।"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1723,6 +1895,14 @@
     "description": "Helper description for clearing lyrics cache.",
     "value": "कैश किए गए बाहरी गीत, अनुवाद और लिप्यंतरण साफ़ करें।"
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "सघन उच्चारण अंतराल"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "शब्दों के बीच अंतराल तभी बढ़ाएँ जब उच्चारण मार्गदर्शिका अधिक चौड़ी हो"
+  },
   "Amuseic.Settings.Lyrics.CustomKpoeUrl": {
     "description": "Label for custom self-hosted KPoe server URL.",
     "value": "कस्टम KPoe सर्वर URL"
@@ -1810,22 +1990,6 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "अंतर्निहित ऑफ़लाइन रोमनाइज़र या आपकी चुनी हुई ऑनलाइन सेवाओं से अनुपलब्ध उच्चारण और अनुवाद जनरेट करें"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanization": {
-    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "सघन उच्चारण अंतराल"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
-    "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "शब्दों के बीच अंतराल तभी बढ़ाएँ जब उच्चारण मार्गदर्शिका अधिक चौड़ी हो"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
-    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "उच्चारण में अंग्रेज़ी शब्द शामिल करें"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
-    "description": "Helper description for the English words in romanization toggle.",
-    "value": "उच्चारण पंक्ति में अंग्रेज़ी शब्द भी दिखाएँ"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1927,6 +2091,14 @@
     "description": "Helper description for transliteration provider.",
     "value": "उपलब्ध होने पर Lyrics Provider से स्वचालित रूप से लिप्यंतरण प्राप्त करता है। अन्यथा, चुनी गई सेवा इसे उत्पन्न करेगी।"
   },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "उच्चारण में अंग्रेज़ी शब्द शामिल करें"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "उच्चारण पंक्ति में अंग्रेज़ी शब्द भी दिखाएँ"
+  },
   "Amuseic.Settings.Lyrics.Show": {
     "description": "Button text to reveal a masked API key.",
     "value": "दिखाएँ"
@@ -2018,6 +2190,34 @@
   "Amuseic.Settings.ResetToDefaults": {
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "डिफ़ॉल्ट पर रीसेट करें"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "प्रदर्शित नाम"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "आपका नाम"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "आपके द्वारा अनुमोदित लोग"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "यूज़रनेम"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "उपयोगकर्ता नाम"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "चलाना जारी रखें"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "@@name@@ से"
   },
   "Amuseic.UpNext.History": {
     "description": "Tab label in the Up Next drawer for viewing recently played tracks.",
@@ -2174,129 +2374,5 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "रीसेट करें"
-  },
-  "Amuseic.UpNext.ContinuePlaying": {
-    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
-    "value": "चलाना जारी रखें"
-  },
-  "Amuseic.Detail.Requested": {
-    "description": "Button label when a follow request is pending.",
-    "value": "अनुरोधित"
-  },
-  "Amuseic.Detail.Unblock": {
-    "description": "Button label to unblock a blocked user.",
-    "value": "अनब्लॉक करें"
-  },
-  "Amuseic.Detail.Block": {
-    "description": "Button label to block a user.",
-    "value": "ब्लॉक करें"
-  },
-  "Amuseic.Detail.Decline": {
-    "description": "Button label to decline a follow request.",
-    "value": "अस्वीकार करें"
-  },
-  "Amuseic.Detail.FollowRequests": {
-    "description": "Section header for incoming follow requests.",
-    "value": "फ़ॉलो अनुरोध"
-  },
-  "Amuseic.Social.Username": {
-    "description": "Field label for the user's @username handle in the profile editor.",
-    "value": "यूज़रनेम"
-  },
-  "Amuseic.Social.PeopleYouApprove": {
-    "description": "Privacy option label allowing only approved followers.",
-    "value": "आपके द्वारा अनुमोदित लोग"
-  },
-  "Amuseic.Cast.StopCasting": {
-    "description": "Button label to stop casting playback.",
-    "value": "कास्ट करना रोकें"
-  },
-  "Amuseic.Search.Kind.Song": {
-    "description": "Media kind label for a song.",
-    "value": "गीत"
-  },
-  "Amuseic.Search.Kind.Album": {
-    "description": "Media kind label for an album.",
-    "value": "ऐल्बम"
-  },
-  "Amuseic.Search.Kind.Station": {
-    "description": "Media kind label for a radio station.",
-    "value": "स्टेशन"
-  },
-  "Amuseic.UpNext.FromAlbum": {
-    "description": "",
-    "value": "@@name@@ से"
-  },
-  "Amuseic.Search.FromYourLibrary": {
-    "description": "",
-    "value": "आपकी लाइब्रेरी से"
-  },
-  "Amuseic.Search.Kind.Artist": {
-    "description": "",
-    "value": "कलाकार"
-  },
-  "Amuseic.Search.Kind.MusicVideo": {
-    "description": "",
-    "value": "संगीत वीडियो"
-  },
-  "Amuseic.Detail.AllTourDates": {
-    "description": "",
-    "value": "टूर की सभी तारीखें"
-  },
-  "Amuseic.Detail.ShowInAppleMusic": {
-    "description": "",
-    "value": "Apple Music में दिखाएं"
-  },
-  "Amuseic.Library.FilterAll": {
-    "description": "",
-    "value": "सभी"
-  },
-  "Amuseic.Library.FilterYourPlaylists": {
-    "description": "",
-    "value": "आपकी प्लेलिस्ट"
-  },
-  "Amuseic.Social.DisplayName": {
-    "description": "",
-    "value": "प्रदर्शित नाम"
-  },
-  "Amuseic.Social.DisplayNamePlaceholder": {
-    "description": "",
-    "value": "आपका नाम"
-  },
-  "Amuseic.Social.UsernamePlaceholder": {
-    "description": "",
-    "value": "उपयोगकर्ता नाम"
-  },
-  "Amuseic.Cast.SpeakersAndTvs": {
-    "description": "",
-    "value": "स्पीकर और टीवी"
-  },
-  "Amuseic.Cast.ThisComputer": {
-    "description": "",
-    "value": "यह कंप्यूटर"
-  },
-  "Amuseic.Cast.SecondScreen": {
-    "description": "",
-    "value": "यह डिवाइस (दूसरी स्क्रीन)"
-  },
-  "Amuseic.Cast.WindowTitle": {
-    "description": "",
-    "value": "AMuseic — दूसरी स्क्रीन"
-  },
-  "Amuseic.Settings.Appearance.DisabledByTheme": {
-    "description": "",
-    "value": "सक्रिय थीम द्वारा अक्षम"
-  },
-  "Amuseic.Settings.Appearance.TabInstalled": {
-    "description": "",
-    "value": "इंस्टॉल किए गए"
-  },
-  "Amuseic.Settings.Appearance.TabDiscover": {
-    "description": "",
-    "value": "खोजें"
-  },
-  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
-    "description": "",
-    "value": "इस थीम के डिफ़ॉल्ट कॉन्फ़िगरेशन मान पुनर्स्थापित करें।"
   }
 }

@@ -475,6 +475,26 @@
     "description": "Example file path placeholder inside the .wvd playback key path input field.",
     "value": "/chemin/vers/device.wvd"
   },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Cet appareil (deuxième écran)"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Haut-parleurs et téléviseurs"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Arrêter la diffusion"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Cet ordinateur"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Deuxième écran"
+  },
   "Amuseic.ContextMenu.GoToArtist": {
     "description": "Context menu action to navigate to the track's artist page.",
     "value": "Accéder à l’artiste"
@@ -482,6 +502,18 @@
   "Amuseic.ContextMenu.MoveToTop": {
     "description": "Context menu action in the Up Next queue to move a queued song so it plays next.",
     "value": "Déplacer tout en haut"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Toutes les dates de tournée"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Bloquer"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Refuser"
   },
   "Amuseic.Detail.Duration.Hour.one": {
     "description": "Singular duration unit used in album and playlist summaries; keep @@hours@@ untranslated.",
@@ -507,13 +539,25 @@
     "description": "Plural track count shown in album and playlist metadata; keep @@count@@ untranslated.",
     "value": "@@count@@ morceaux"
   },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Demandes de suivi"
+  },
   "Amuseic.Detail.LatestRelease": {
     "description": "Section heading on an artist page highlighting their newest album or single.",
     "value": "Dernière sortie"
   },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Demande envoyée"
+  },
   "Amuseic.Detail.ShowCompleteArtist": {
     "description": "Button on a library artist page to open the artist's full Apple Music catalog page.",
     "value": "Afficher l’artiste complet"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Afficher dans Apple Music"
   },
   "Amuseic.Detail.TopSongs": {
     "description": "Section heading on an artist page for their most popular tracks.",
@@ -522,6 +566,10 @@
   "Amuseic.Detail.TruncateLess": {
     "description": "Inline button to collapse an expanded editorial note or artist biography.",
     "value": "MOINS"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Débloquer"
   },
   "Amuseic.Detail.UpdatedDate": {
     "description": "Metadata line on a playlist showing when it was last updated; keep @@date@@ untranslated.",
@@ -546,6 +594,14 @@
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Connectez-vous pour accéder à votre bibliothèque, vos mix personnalisés, vos éléments épinglés et vos recommandations Écouter."
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Tout"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Vos playlists"
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -787,6 +843,30 @@
     "description": "Section heading on the Search landing page above genre and mood category cards.",
     "value": "Parcourir les catégories"
   },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "De votre bibliothèque"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Artiste"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Clip vidéo"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Morceau"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Station"
+  },
   "Amuseic.Search.NoResultsDescription": {
     "description": "Helper text shown on the Search page when a query returns no matching results.",
     "value": "Vérifiez l’orthographe ou essayez un autre terme de recherche."
@@ -803,10 +883,6 @@
     "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
     "value": "Lecture/Pause, Suivant et Précédent contrôlent AMuseic même lorsqu’une autre app est en cours de lecture. Nécessite l’autorisation d’accessibilité."
   },
-  "Amuseic.Settings.Advanced.MediaKeysSection": {
-    "description": "Section title in Advanced settings for media key options.",
-    "value": "Touches multimédias"
-  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "Vider le cache"
@@ -814,6 +890,10 @@
   "Amuseic.Settings.Advanced.ClearSongCache": {
     "description": "Row title in Advanced settings showing current temporary song cache usage.",
     "value": "Utilisation du cache temporaire"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Touches multimédias"
   },
   "Amuseic.Settings.Advanced.OfflineDownloadsSection": {
     "description": "Section heading in Advanced settings for encrypted offline song downloads and 30-day verification.",
@@ -939,6 +1019,10 @@
     "description": "Segmented button option in Appearance settings to always use Dark Mode.",
     "value": "Sombre"
   },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Désactivé par le thème actif"
+  },
   "Amuseic.Settings.Appearance.GitHubInstallDesc": {
     "description": "Helper description explaining accepted GitHub repository formats for installing a community theme.",
     "value": "Installez un thème de la communauté depuis un dépôt GitHub (owner/repo, owner/repo@branch ou une URL GitHub complète)."
@@ -979,6 +1063,14 @@
     "description": "Helper description for the Reduce Motion accessibility toggle.",
     "value": "Réduire les animations et les transitions d’écran"
   },
+  "Amuseic.Settings.Appearance.ReducePlayerMotion": {
+    "description": "Toggle title in Appearance settings to reduce motion in the fullscreen player.",
+    "value": "Réduire les animations du lecteur"
+  },
+  "Amuseic.Settings.Appearance.ReducePlayerMotionDesc": {
+    "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
+    "value": "Met en pause les pochettes animées, les arrière-plans dynamiques et le texte défilant dans le lecteur plein écran."
+  },
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "Recharger"
@@ -986,6 +1078,18 @@
   "Amuseic.Settings.Appearance.ResetThemeOptions": {
     "description": "Button label in Appearance settings to reset the active theme's custom options to their defaults.",
     "value": "Réinitialiser les options du thème"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Restaurer les valeurs de configuration par défaut de ce thème."
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Découvrir"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Installés"
   },
   "Amuseic.Settings.Appearance.ThemeMode": {
     "description": "Row label in Appearance settings for choosing Auto, Light, or Dark appearance.",
@@ -1327,6 +1431,30 @@
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
     "value": "Compte et région"
   },
+  "Amuseic.Settings.General.AddFavoriteSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when favoriting them.",
+    "value": "Ajouter les morceaux favoris"
+  },
+  "Amuseic.Settings.General.AddFavoriteSongsDesc": {
+    "description": "Subtitle explaining the Add Favorite Songs toggle in General settings.",
+    "value": "Ajoute les morceaux à votre bibliothèque lorsque vous les marquez comme favoris."
+  },
+  "Amuseic.Settings.General.AddPlaylistSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when adding them to playlists.",
+    "value": "Ajouter les morceaux des playlists"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongsDesc": {
+    "description": "Subtitle explaining the Add Playlist Songs toggle in General settings.",
+    "value": "Ajoute les morceaux à votre bibliothèque lorsque vous les ajoutez à des playlists."
+  },
+  "Amuseic.Settings.General.AllowExplicitContent": {
+    "description": "Toggle title in General settings to allow playback of explicit content.",
+    "value": "Autoriser le contenu explicite"
+  },
+  "Amuseic.Settings.General.AllowExplicitContentDesc": {
+    "description": "Subtitle explaining the Allow Explicit Content toggle in General settings.",
+    "value": "Autorise la lecture, l’ajout et le téléchargement des morceaux et albums explicites. Si désactivé, une confirmation est demandée avant ouverture."
+  },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
     "value": "Pochette animée"
@@ -1423,6 +1551,10 @@
     "description": "Confirmation prompt shown before signing out of this device.",
     "value": "Voulez-vous vraiment vous déconnecter de cet appareil ? La bibliothèque synchronisée et les fonctionnalités de lecture de l’appareil seront indisponibles jusqu’à votre prochaine connexion."
   },
+  "Amuseic.Settings.General.ContentRestrictions": {
+    "description": "Section heading in General settings for explicit content restrictions.",
+    "value": "Restrictions de contenu"
+  },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
     "value": "Retirer l’autorisation et réinitialiser"
@@ -1446,6 +1578,46 @@
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
     "value": "Connecté via le Web · Connectez-vous avec votre compte Apple pour l'audio Lossless et toutes les fonctions sociales"
+  },
+  "Amuseic.Settings.General.DownloadPins": {
+    "description": "Toggle title in General settings to automatically download pinned songs, albums, and playlists.",
+    "value": "Télécharger les éléments épinglés"
+  },
+  "Amuseic.Settings.General.DownloadPinsDesc": {
+    "description": "Subtitle explaining the Download Pins toggle in General settings.",
+    "value": "Télécharge automatiquement les morceaux, albums et playlists lorsque vous les épinglez."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedMessage": {
+    "description": "Dialog message shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "Pour ajouter cet élément à votre bibliothèque, autorisez le contenu explicite maintenant ou à tout moment dans Réglages."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedTitle": {
+    "description": "Dialog title shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "Cet élément ne peut pas être ajouté à cause de son contenu."
+  },
+  "Amuseic.Settings.General.ExplicitDialogAllow": {
+    "description": "Primary button label in the explicit content restriction dialog to allow explicit content.",
+    "value": "Autoriser"
+  },
+  "Amuseic.Settings.General.ExplicitDialogNotNow": {
+    "description": "Secondary button label in the explicit content restriction dialog to dismiss without allowing.",
+    "value": "Plus tard"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedMessage": {
+    "description": "Dialog message shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "Pour télécharger cet élément, autorisez le contenu explicite, ou ultérieurement dans Réglages."
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedTitle": {
+    "description": "Dialog title shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "Vous ne pouvez pas télécharger cet élément, car il comporte du contenu explicite."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedMessage": {
+    "description": "Dialog message shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "Pour écouter cet élément, autorisez le contenu explicite maintenant ou à tout moment dans les réglages."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedTitle": {
+    "description": "Dialog title shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "Cet élément ne peut pas être écouté car il comporte du contenu explicite."
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1723,6 +1895,14 @@
     "description": "Helper description for clearing lyrics cache.",
     "value": "Efface les paroles externes, traductions et translittérations en cache."
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Espacement compact de la prononciation"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "N’espace les mots que lorsque leur guide de prononciation est plus large"
+  },
   "Amuseic.Settings.Lyrics.CustomKpoeUrl": {
     "description": "Label for custom self-hosted KPoe server URL.",
     "value": "URL personnalisée du serveur KPoe"
@@ -1810,22 +1990,6 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Génère la prononciation et les traductions manquantes à l’aide du romaniseur hors ligne intégré ou des services en ligne sélectionnés"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanization": {
-    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Espacement compact de la prononciation"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
-    "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "N’espace les mots que lorsque leur guide de prononciation est plus large"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
-    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Inclure les mots anglais dans la prononciation"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
-    "description": "Helper description for the English words in romanization toggle.",
-    "value": "Afficher également les mots anglais sur la ligne de prononciation"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1927,6 +2091,14 @@
     "description": "Helper description for transliteration provider.",
     "value": "Récupère automatiquement la romanisation depuis Lyrics Provider si disponible. Sinon, le service sélectionné la générera."
   },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Inclure les mots anglais dans la prononciation"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Afficher également les mots anglais sur la ligne de prononciation"
+  },
   "Amuseic.Settings.Lyrics.Show": {
     "description": "Button text to reveal a masked API key.",
     "value": "Afficher"
@@ -2018,6 +2190,34 @@
   "Amuseic.Settings.ResetToDefaults": {
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Réinitialiser"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Nom d'affichage"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Votre nom"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Personnes approuvées"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Nom d’utilisateur"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "nom_utilisateur"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Reprendre la lecture"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "De @@name@@"
   },
   "Amuseic.UpNext.History": {
     "description": "Tab label in the Up Next drawer for viewing recently played tracks.",
@@ -2174,129 +2374,5 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Réinitialiser"
-  },
-  "Amuseic.UpNext.ContinuePlaying": {
-    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
-    "value": "Reprendre la lecture"
-  },
-  "Amuseic.Detail.Requested": {
-    "description": "Button label when a follow request is pending.",
-    "value": "Demande envoyée"
-  },
-  "Amuseic.Detail.Unblock": {
-    "description": "Button label to unblock a blocked user.",
-    "value": "Débloquer"
-  },
-  "Amuseic.Detail.Block": {
-    "description": "Button label to block a user.",
-    "value": "Bloquer"
-  },
-  "Amuseic.Detail.Decline": {
-    "description": "Button label to decline a follow request.",
-    "value": "Refuser"
-  },
-  "Amuseic.Detail.FollowRequests": {
-    "description": "Section header for incoming follow requests.",
-    "value": "Demandes de suivi"
-  },
-  "Amuseic.Social.Username": {
-    "description": "Field label for the user's @username handle in the profile editor.",
-    "value": "Nom d’utilisateur"
-  },
-  "Amuseic.Social.PeopleYouApprove": {
-    "description": "Privacy option label allowing only approved followers.",
-    "value": "Personnes approuvées"
-  },
-  "Amuseic.Cast.StopCasting": {
-    "description": "Button label to stop casting playback.",
-    "value": "Arrêter la diffusion"
-  },
-  "Amuseic.Search.Kind.Song": {
-    "description": "Media kind label for a song.",
-    "value": "Morceau"
-  },
-  "Amuseic.Search.Kind.Album": {
-    "description": "Media kind label for an album.",
-    "value": "Album"
-  },
-  "Amuseic.Search.Kind.Station": {
-    "description": "Media kind label for a radio station.",
-    "value": "Station"
-  },
-  "Amuseic.UpNext.FromAlbum": {
-    "description": "",
-    "value": "De @@name@@"
-  },
-  "Amuseic.Search.FromYourLibrary": {
-    "description": "",
-    "value": "De votre bibliothèque"
-  },
-  "Amuseic.Search.Kind.Artist": {
-    "description": "",
-    "value": "Artiste"
-  },
-  "Amuseic.Search.Kind.MusicVideo": {
-    "description": "",
-    "value": "Clip vidéo"
-  },
-  "Amuseic.Detail.AllTourDates": {
-    "description": "",
-    "value": "Toutes les dates de tournée"
-  },
-  "Amuseic.Detail.ShowInAppleMusic": {
-    "description": "",
-    "value": "Afficher dans Apple Music"
-  },
-  "Amuseic.Library.FilterAll": {
-    "description": "",
-    "value": "Tout"
-  },
-  "Amuseic.Library.FilterYourPlaylists": {
-    "description": "",
-    "value": "Vos playlists"
-  },
-  "Amuseic.Social.DisplayName": {
-    "description": "",
-    "value": "Nom d'affichage"
-  },
-  "Amuseic.Social.DisplayNamePlaceholder": {
-    "description": "",
-    "value": "Votre nom"
-  },
-  "Amuseic.Social.UsernamePlaceholder": {
-    "description": "",
-    "value": "nom_utilisateur"
-  },
-  "Amuseic.Cast.SpeakersAndTvs": {
-    "description": "",
-    "value": "Haut-parleurs et téléviseurs"
-  },
-  "Amuseic.Cast.ThisComputer": {
-    "description": "",
-    "value": "Cet ordinateur"
-  },
-  "Amuseic.Cast.SecondScreen": {
-    "description": "",
-    "value": "Cet appareil (deuxième écran)"
-  },
-  "Amuseic.Cast.WindowTitle": {
-    "description": "",
-    "value": "AMuseic — Deuxième écran"
-  },
-  "Amuseic.Settings.Appearance.DisabledByTheme": {
-    "description": "",
-    "value": "Désactivé par le thème actif"
-  },
-  "Amuseic.Settings.Appearance.TabInstalled": {
-    "description": "",
-    "value": "Installés"
-  },
-  "Amuseic.Settings.Appearance.TabDiscover": {
-    "description": "",
-    "value": "Découvrir"
-  },
-  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
-    "description": "",
-    "value": "Restaurer les valeurs de configuration par défaut de ce thème."
   }
 }

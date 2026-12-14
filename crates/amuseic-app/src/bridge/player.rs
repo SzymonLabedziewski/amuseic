@@ -1966,6 +1966,10 @@ impl qobject::PlayerBridge {
         shared_controller().set_listening_history_enabled(enabled);
     }
 
+    pub fn set_allow_explicit_content(&self, enabled: bool) {
+        shared_controller().set_allow_explicit_content(enabled);
+    }
+
     pub fn set_dolby_passthrough(&self, enabled: bool) {
         shared_controller().set_dolby_passthrough(enabled);
     }

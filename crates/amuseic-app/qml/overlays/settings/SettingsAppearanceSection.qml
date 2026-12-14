@@ -996,6 +996,13 @@ ColumnLayout {
             checked: Theme.effectiveReducedMotion
             onToggled: (v) => Theme.reducedMotion = v
         }
+        SettingsRowSep {}
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.Appearance.ReducePlayerMotion")
+            subtitle: Strings.t("Amuseic.Settings.Appearance.ReducePlayerMotionDesc")
+            checked: Theme.reducePlayerMotion
+            onToggled: (v) => Theme.reducePlayerMotion = v
+        }
     }
 
     component ActionPillButton: Rectangle {

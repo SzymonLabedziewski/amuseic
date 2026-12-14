@@ -724,6 +724,9 @@ pub mod qobject {
         fn set_listening_history(self: &PlayerBridge, enabled: bool);
 
         #[qinvokable]
+        fn set_allow_explicit_content(self: &PlayerBridge, enabled: bool);
+
+        #[qinvokable]
         fn set_sound_check(self: &PlayerBridge, enabled: bool);
 
         #[qinvokable]

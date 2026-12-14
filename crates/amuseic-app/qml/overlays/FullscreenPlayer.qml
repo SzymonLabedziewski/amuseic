@@ -363,7 +363,7 @@ Item {
             active: root.visible && fsBackdropLayer.winActive && opacity > 0.005
             playing: active
             pinchEnabled: root.rightPaneMode === "lyrics"
-            reducedMotion: !root.visible || !fsBackdropLayer.winActive || root.castStaticBg || Theme.reducedMotion
+            reducedMotion: !root.visible || !fsBackdropLayer.winActive || root.castStaticBg || Theme.effectiveReducePlayerMotion
 
             Behavior on opacity {
                 NumberAnimation {
@@ -530,8 +530,8 @@ Item {
                         sourceUrl: root.artworkUrl
                         videoUrl: root.artworkVideoUrl
                         pauseForFullScreenModal: false
-                        forceAnimation: root.isOpen && !root.castStaticBg
-                        paused: !root.isOpen || root.castStaticBg
+                        forceAnimation: root.isOpen && !root.castStaticBg && !Theme.effectiveReducePlayerMotion
+                        paused: !root.isOpen || root.castStaticBg || Theme.effectiveReducePlayerMotion
                     }
                 }
 
@@ -656,7 +656,7 @@ Item {
                                 }
 
                                 SequentialAnimation on x {
-                                    running: root.isOpen && root.visible && fsBackdropLayer.winActive && fsTitleClip.overflows && !Theme.reducedMotion
+                                    running: root.isOpen && root.visible && fsBackdropLayer.winActive && fsTitleClip.overflows && !Theme.effectiveReducePlayerMotion
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -837,7 +837,7 @@ Item {
                                 }
 
                                 SequentialAnimation on x {
-                                    running: root.isOpen && root.visible && fsBackdropLayer.winActive && fsSubClip.overflows && !Theme.reducedMotion && !fsSubClip.subHovered
+                                    running: root.isOpen && root.visible && fsBackdropLayer.winActive && fsSubClip.overflows && !Theme.effectiveReducePlayerMotion && !fsSubClip.subHovered
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -965,7 +965,7 @@ Item {
                                 height: parent.height
                                 radius: height / 2
                                 y: 0
-                                x: Theme.reducedMotion ? ((parent.width - width) * 0.5) : -width
+                                x: Theme.effectiveReducePlayerMotion ? ((parent.width - width) * 0.5) : -width
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
                                     GradientStop { position: 0.0; color: "#00ffffff" }
@@ -975,7 +975,7 @@ Item {
                                 }
 
                                 NumberAnimation on x {
-                                    running: fsTrackBg.isLoading && root.isOpen && root.visible && fsTrackBg.visible && fsBackdropLayer.winActive && !Theme.reducedMotion
+                                    running: fsTrackBg.isLoading && root.isOpen && root.visible && fsTrackBg.visible && fsBackdropLayer.winActive && !Theme.effectiveReducePlayerMotion
                                     from: -fsShimmerSweep.width
                                     to: fsTrackBg.width
                                     duration: 1500
@@ -1083,13 +1083,13 @@ Item {
                                             font.pixelSize: fsQualityBadgeAnchor.isSingBadge ? 11 : 10
                                             font.weight: Font.DemiBold
                                             color: fsQualityBadgeAnchor.isSingBadge ? "#88ffffff" : "#ccffffff"
-                                            layer.enabled: root.isOpen && root.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.reducedMotion
+                                            layer.enabled: root.isOpen && root.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.effectiveReducePlayerMotion
                                         }
 
                                         Item {
                                             id: singShimmerWrapper
                                             readonly property int glowPad: 10
-                                            visible: root.isOpen && root.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.reducedMotion
+                                            visible: root.isOpen && root.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.effectiveReducePlayerMotion
                                             x: -glowPad
                                             y: -glowPad
                                             width: badgeTextItem.implicitWidth + glowPad * 2
@@ -1127,7 +1127,7 @@ Item {
                                                     }
 
                                                     SequentialAnimation on x {
-                                                        running: root.isOpen && root.visible && fsBackdropLayer.winActive && fsQualityBadgeAnchor.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.reducedMotion
+                                                        running: root.isOpen && root.visible && fsBackdropLayer.winActive && fsQualityBadgeAnchor.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.effectiveReducePlayerMotion
                                                         loops: Animation.Infinite
                                                         NumberAnimation {
                                                             from: -singShimmerSweep.width
@@ -1142,7 +1142,7 @@ Item {
                                         }
 
                                         MultiEffect {
-                                            visible: root.isOpen && root.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.reducedMotion
+                                            visible: root.isOpen && root.visible && fsQualityBadgeAnchor.isSingBadge && !Theme.effectiveReducePlayerMotion
                                             anchors.fill: singShimmerWrapper
                                             z: 0
                                             source: singShimmerWrapper

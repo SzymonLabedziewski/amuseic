@@ -475,6 +475,26 @@
     "description": "Example file path placeholder inside the .wvd playback key path input field.",
     "value": "/path/to/device.wvd"
   },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "이 기기(보조 화면)"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "스피커 및 TV"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "전송 중지"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "이 컴퓨터"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — 보조 화면"
+  },
   "Amuseic.ContextMenu.GoToArtist": {
     "description": "Context menu action to navigate to the track's artist page.",
     "value": "아티스트로 이동"
@@ -482,6 +502,18 @@
   "Amuseic.ContextMenu.MoveToTop": {
     "description": "Context menu action in the Up Next queue to move a queued song so it plays next.",
     "value": "맨 위로 이동"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "모든 투어 일정"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "차단"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "거부"
   },
   "Amuseic.Detail.Duration.Hour.one": {
     "description": "Singular duration unit used in album and playlist summaries; keep @@hours@@ untranslated.",
@@ -507,13 +539,25 @@
     "description": "Plural track count shown in album and playlist metadata; keep @@count@@ untranslated.",
     "value": "@@count@@곡"
   },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "대기 중인 팔로우 요청"
+  },
   "Amuseic.Detail.LatestRelease": {
     "description": "Section heading on an artist page highlighting their newest album or single.",
     "value": "최신 발매"
   },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "요청됨"
+  },
   "Amuseic.Detail.ShowCompleteArtist": {
     "description": "Button on a library artist page to open the artist's full Apple Music catalog page.",
     "value": "전체 아티스트 보기"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Apple Music에서 보기"
   },
   "Amuseic.Detail.TopSongs": {
     "description": "Section heading on an artist page for their most popular tracks.",
@@ -522,6 +566,10 @@
   "Amuseic.Detail.TruncateLess": {
     "description": "Inline button to collapse an expanded editorial note or artist biography.",
     "value": "간략히"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "차단 해제"
   },
   "Amuseic.Detail.UpdatedDate": {
     "description": "Metadata line on a playlist showing when it was last updated; keep @@date@@ untranslated.",
@@ -546,6 +594,14 @@
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "로그인하여 보관함, 맞춤형 믹스, 고정 항목 및 지금 듣기 추천을 이용하세요."
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "전체"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "내 플레이리스트"
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -787,6 +843,30 @@
     "description": "Section heading on the Search landing page above genre and mood category cards.",
     "value": "카테고리 둘러보기"
   },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "보관함에서"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "앨범"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "아티스트"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "뮤직 비디오"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "노래"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "스테이션"
+  },
   "Amuseic.Search.NoResultsDescription": {
     "description": "Helper text shown on the Search page when a query returns no matching results.",
     "value": "철자를 확인하거나 다른 검색어로 검색해 보세요."
@@ -803,10 +883,6 @@
     "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
     "value": "다른 앱에서 재생 중이어도 재생/일시 정지, 다음, 이전 키로 AMuseic을 제어합니다. 손쉬운 사용 권한이 필요합니다."
   },
-  "Amuseic.Settings.Advanced.MediaKeysSection": {
-    "description": "Section title in Advanced settings for media key options.",
-    "value": "미디어 키"
-  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "캐시 지우기"
@@ -814,6 +890,10 @@
   "Amuseic.Settings.Advanced.ClearSongCache": {
     "description": "Row title in Advanced settings showing current temporary song cache usage.",
     "value": "임시 노래 캐시 사용량"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "미디어 키"
   },
   "Amuseic.Settings.Advanced.OfflineDownloadsSection": {
     "description": "Section heading in Advanced settings for encrypted offline song downloads and 30-day verification.",
@@ -939,6 +1019,10 @@
     "description": "Segmented button option in Appearance settings to always use Dark Mode.",
     "value": "다크 모드"
   },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "활성 테마에 의해 비활성화됨"
+  },
   "Amuseic.Settings.Appearance.GitHubInstallDesc": {
     "description": "Helper description explaining accepted GitHub repository formats for installing a community theme.",
     "value": "GitHub 저장소에서 커뮤니티 테마를 설치합니다 (owner/repo, owner/repo@branch 또는 전체 GitHub URL)."
@@ -979,6 +1063,14 @@
     "description": "Helper description for the Reduce Motion accessibility toggle.",
     "value": "애니메이션 및 화면 전환 효과를 줄입니다"
   },
+  "Amuseic.Settings.Appearance.ReducePlayerMotion": {
+    "description": "Toggle title in Appearance settings to reduce motion in the fullscreen player.",
+    "value": "플레이어 동작 줄이기"
+  },
+  "Amuseic.Settings.Appearance.ReducePlayerMotionDesc": {
+    "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
+    "value": "전체 화면 플레이어에서 움직이는 앨범 아트, 동적 배경 및 스크롤 텍스트를 일시 정지합니다."
+  },
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "새로 고침"
@@ -986,6 +1078,18 @@
   "Amuseic.Settings.Appearance.ResetThemeOptions": {
     "description": "Button label in Appearance settings to reset the active theme's custom options to their defaults.",
     "value": "테마 옵션 재설정"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "이 테마의 기본 구성 값을 복원합니다."
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "둘러보기"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "설치됨"
   },
   "Amuseic.Settings.Appearance.ThemeMode": {
     "description": "Row label in Appearance settings for choosing Auto, Light, or Dark appearance.",
@@ -1327,6 +1431,30 @@
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
     "value": "계정 및 지역"
   },
+  "Amuseic.Settings.General.AddFavoriteSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when favoriting them.",
+    "value": "즐겨찾는 노래 추가"
+  },
+  "Amuseic.Settings.General.AddFavoriteSongsDesc": {
+    "description": "Subtitle explaining the Add Favorite Songs toggle in General settings.",
+    "value": "노래를 즐겨찾기에 추가할 때 보관함에도 추가합니다."
+  },
+  "Amuseic.Settings.General.AddPlaylistSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when adding them to playlists.",
+    "value": "플레이리스트 노래 추가"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongsDesc": {
+    "description": "Subtitle explaining the Add Playlist Songs toggle in General settings.",
+    "value": "노래를 플레이리스트에 추가할 때 보관함에도 추가합니다."
+  },
+  "Amuseic.Settings.General.AllowExplicitContent": {
+    "description": "Toggle title in General settings to allow playback of explicit content.",
+    "value": "무삭제판 콘텐츠 허용"
+  },
+  "Amuseic.Settings.General.AllowExplicitContentDesc": {
+    "description": "Subtitle explaining the Allow Explicit Content toggle in General settings.",
+    "value": "무삭제판(Explicit)으로 표시된 노래 및 앨범의 재생, 추가 및 다운로드를 허용합니다. 끄면 재생하기 전에 확인 대화상자가 표시됩니다."
+  },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
     "value": "움직이는 표지 사진"
@@ -1423,6 +1551,10 @@
     "description": "Confirmation prompt shown before signing out of this device.",
     "value": "이 기기에서 로그아웃하시겠습니까? 다시 로그인할 때까지 동기화된 보관함 및 기기 재생 기능을 사용할 수 없습니다."
   },
+  "Amuseic.Settings.General.ContentRestrictions": {
+    "description": "Section heading in General settings for explicit content restrictions.",
+    "value": "콘텐츠 제한"
+  },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
     "value": "인증 해제 및 기기 재설정"
@@ -1446,6 +1578,46 @@
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
     "value": "웹으로 로그인됨 · Lossless 오디오와 전체 소셜 기능을 사용하려면 Apple 계정으로 로그인하세요"
+  },
+  "Amuseic.Settings.General.DownloadPins": {
+    "description": "Toggle title in General settings to automatically download pinned songs, albums, and playlists.",
+    "value": "고정 항목 다운로드"
+  },
+  "Amuseic.Settings.General.DownloadPinsDesc": {
+    "description": "Subtitle explaining the Download Pins toggle in General settings.",
+    "value": "노래, 앨범 및 플레이리스트를 고정하면 자동으로 다운로드합니다."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedMessage": {
+    "description": "Dialog message shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "이 항목를 보관함에 추가하려면 무삭제판 콘텐츠를 지금 허용하거나 나중에 설정에서 허용하십시오."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedTitle": {
+    "description": "Dialog title shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "이 항목은 등급 제한이 적용되기 때문에 추가할 수 없습니다."
+  },
+  "Amuseic.Settings.General.ExplicitDialogAllow": {
+    "description": "Primary button label in the explicit content restriction dialog to allow explicit content.",
+    "value": "허용"
+  },
+  "Amuseic.Settings.General.ExplicitDialogNotNow": {
+    "description": "Secondary button label in the explicit content restriction dialog to dismiss without allowing.",
+    "value": "지금 안 함"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedMessage": {
+    "description": "Dialog message shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "이 항목를 다운로드하려면 무삭제판 콘텐츠를 지금 허용하거나 나중에 설정에서 허용하십시오."
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedTitle": {
+    "description": "Dialog title shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "이 항목은 무삭제판 콘텐츠를 포함하기 때문에 다운로드할 수 없습니다."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedMessage": {
+    "description": "Dialog message shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "이 항목를 재생하려면 무삭제판 콘텐츠를 지금 허용하거나 나중에 설정에서 허용하십시오."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedTitle": {
+    "description": "Dialog title shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "이 항목은 무삭제판 콘텐츠를 포함하기 때문에 재생할 수 없습니다."
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1723,6 +1895,14 @@
     "description": "Helper description for clearing lyrics cache.",
     "value": "캐시된 외부 가사, 번역 및 음역을 지웁니다."
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "발음 간격 좁게"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "발음 표기가 단어보다 넓을 때만 간격을 띄웁니다"
+  },
   "Amuseic.Settings.Lyrics.CustomKpoeUrl": {
     "description": "Label for custom self-hosted KPoe server URL.",
     "value": "사용자 지정 KPoe 서버 URL"
@@ -1810,22 +1990,6 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "내장 오프라인 로마자 변환기 또는 선택한 온라인 서비스를 사용하여 누락된 발음 표기와 번역을 생성합니다"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanization": {
-    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "발음 간격 좁게"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
-    "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "발음 표기가 단어보다 넓을 때만 간격을 띄웁니다"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
-    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "발음 줄에 영어 단어 포함"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
-    "description": "Helper description for the English words in romanization toggle.",
-    "value": "발음 표기 줄에도 영어 단어를 함께 표시합니다"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1927,6 +2091,14 @@
     "description": "Helper description for transliteration provider.",
     "value": "가능한 경우 Lyrics Provider에서 발음 가이드를 자동으로 가져옵니다. Lyrics Provider에서 제공하지 않는 경우 선택한 서비스를 사용하여 발음 가이드를 생성합니다."
   },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "발음 줄에 영어 단어 포함"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "발음 표기 줄에도 영어 단어를 함께 표시합니다"
+  },
   "Amuseic.Settings.Lyrics.Show": {
     "description": "Button text to reveal a masked API key.",
     "value": "표시"
@@ -2018,6 +2190,34 @@
   "Amuseic.Settings.ResetToDefaults": {
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "기본값으로 재설정"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "표시 이름"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "이름"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "내가 승인한 사람"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "사용자 이름"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "사용자 이름"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "계속 재생"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "@@name@@에서"
   },
   "Amuseic.UpNext.History": {
     "description": "Tab label in the Up Next drawer for viewing recently played tracks.",
@@ -2174,129 +2374,5 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "초기화"
-  },
-  "Amuseic.UpNext.ContinuePlaying": {
-    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
-    "value": "계속 재생"
-  },
-  "Amuseic.Detail.Requested": {
-    "description": "Button label when a follow request is pending.",
-    "value": "요청됨"
-  },
-  "Amuseic.Detail.Unblock": {
-    "description": "Button label to unblock a blocked user.",
-    "value": "차단 해제"
-  },
-  "Amuseic.Detail.Block": {
-    "description": "Button label to block a user.",
-    "value": "차단"
-  },
-  "Amuseic.Detail.Decline": {
-    "description": "Button label to decline a follow request.",
-    "value": "거부"
-  },
-  "Amuseic.Detail.FollowRequests": {
-    "description": "Section header for incoming follow requests.",
-    "value": "대기 중인 팔로우 요청"
-  },
-  "Amuseic.Social.Username": {
-    "description": "Field label for the user's @username handle in the profile editor.",
-    "value": "사용자 이름"
-  },
-  "Amuseic.Social.PeopleYouApprove": {
-    "description": "Privacy option label allowing only approved followers.",
-    "value": "내가 승인한 사람"
-  },
-  "Amuseic.Cast.StopCasting": {
-    "description": "Button label to stop casting playback.",
-    "value": "전송 중지"
-  },
-  "Amuseic.Search.Kind.Song": {
-    "description": "Media kind label for a song.",
-    "value": "노래"
-  },
-  "Amuseic.Search.Kind.Album": {
-    "description": "Media kind label for an album.",
-    "value": "앨범"
-  },
-  "Amuseic.Search.Kind.Station": {
-    "description": "Media kind label for a radio station.",
-    "value": "스테이션"
-  },
-  "Amuseic.UpNext.FromAlbum": {
-    "description": "",
-    "value": "@@name@@에서"
-  },
-  "Amuseic.Search.FromYourLibrary": {
-    "description": "",
-    "value": "보관함에서"
-  },
-  "Amuseic.Search.Kind.Artist": {
-    "description": "",
-    "value": "아티스트"
-  },
-  "Amuseic.Search.Kind.MusicVideo": {
-    "description": "",
-    "value": "뮤직 비디오"
-  },
-  "Amuseic.Detail.AllTourDates": {
-    "description": "",
-    "value": "모든 투어 일정"
-  },
-  "Amuseic.Detail.ShowInAppleMusic": {
-    "description": "",
-    "value": "Apple Music에서 보기"
-  },
-  "Amuseic.Library.FilterAll": {
-    "description": "",
-    "value": "전체"
-  },
-  "Amuseic.Library.FilterYourPlaylists": {
-    "description": "",
-    "value": "내 플레이리스트"
-  },
-  "Amuseic.Social.DisplayName": {
-    "description": "",
-    "value": "표시 이름"
-  },
-  "Amuseic.Social.DisplayNamePlaceholder": {
-    "description": "",
-    "value": "이름"
-  },
-  "Amuseic.Social.UsernamePlaceholder": {
-    "description": "",
-    "value": "사용자 이름"
-  },
-  "Amuseic.Cast.SpeakersAndTvs": {
-    "description": "",
-    "value": "스피커 및 TV"
-  },
-  "Amuseic.Cast.ThisComputer": {
-    "description": "",
-    "value": "이 컴퓨터"
-  },
-  "Amuseic.Cast.SecondScreen": {
-    "description": "",
-    "value": "이 기기(보조 화면)"
-  },
-  "Amuseic.Cast.WindowTitle": {
-    "description": "",
-    "value": "AMuseic — 보조 화면"
-  },
-  "Amuseic.Settings.Appearance.DisabledByTheme": {
-    "description": "",
-    "value": "활성 테마에 의해 비활성화됨"
-  },
-  "Amuseic.Settings.Appearance.TabInstalled": {
-    "description": "",
-    "value": "설치됨"
-  },
-  "Amuseic.Settings.Appearance.TabDiscover": {
-    "description": "",
-    "value": "둘러보기"
-  },
-  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
-    "description": "",
-    "value": "이 테마의 기본 구성 값을 복원합니다."
   }
 }

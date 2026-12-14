@@ -221,6 +221,38 @@ ColumnLayout {
             checked: Theme.useListeningHistory
             onToggled: (v) => Theme.useListeningHistory = v
         }
+        SettingsRowSep {}
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.General.AddPlaylistSongs")
+            subtitle: Strings.t("Amuseic.Settings.General.AddPlaylistSongsDesc")
+            checked: Theme.libraryAddPlaylistSongs
+            onToggled: (v) => Theme.libraryAddPlaylistSongs = v
+        }
+        SettingsRowSep {}
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.General.AddFavoriteSongs")
+            subtitle: Strings.t("Amuseic.Settings.General.AddFavoriteSongsDesc")
+            checked: Theme.libraryAddFavoriteSongs
+            onToggled: (v) => Theme.libraryAddFavoriteSongs = v
+        }
+        SettingsRowSep {}
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.General.DownloadPins")
+            subtitle: Strings.t("Amuseic.Settings.General.DownloadPinsDesc")
+            checked: Theme.downloadPinsEnabled
+            onToggled: (v) => Theme.downloadPinsEnabled = v
+        }
+    }
+
+    SettingsSectionTitle { text: Strings.t("Amuseic.Settings.General.ContentRestrictions"); topGap: 6 }
+
+    SettingsInsetGroup {
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.General.AllowExplicitContent")
+            subtitle: Strings.t("Amuseic.Settings.General.AllowExplicitContentDesc")
+            checked: Theme.allowExplicitContent
+            onToggled: (v) => Theme.allowExplicitContent = v
+        }
     }
 
     SettingsSectionTitle {

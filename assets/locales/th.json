@@ -475,6 +475,26 @@
     "description": "Example file path placeholder inside the .wvd playback key path input field.",
     "value": "/path/to/device.wvd"
   },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "อุปกรณ์นี้ (หน้าจอที่สอง)"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "ลำโพงและทีวี"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "หยุดแคสต์"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "คอมพิวเตอร์เครื่องนี้"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — หน้าจอที่สอง"
+  },
   "Amuseic.ContextMenu.GoToArtist": {
     "description": "Context menu action to navigate to the track's artist page.",
     "value": "ไปที่ศิลปิน"
@@ -482,6 +502,18 @@
   "Amuseic.ContextMenu.MoveToTop": {
     "description": "Context menu action in the Up Next queue to move a queued song so it plays next.",
     "value": "ย้ายไปด้านบนสุด"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "วันที่ทัวร์ทั้งหมด"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "ปิดกั้น"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "ปฏิเสธ"
   },
   "Amuseic.Detail.Duration.Hour.one": {
     "description": "Singular duration unit used in album and playlist summaries; keep @@hours@@ untranslated.",
@@ -507,13 +539,25 @@
     "description": "Plural track count shown in album and playlist metadata; keep @@count@@ untranslated.",
     "value": "@@count@@ เพลง"
   },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "คำขอติดตาม"
+  },
   "Amuseic.Detail.LatestRelease": {
     "description": "Section heading on an artist page highlighting their newest album or single.",
     "value": "ผลงานล่าสุด"
   },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "ส่งคำขอแล้ว"
+  },
   "Amuseic.Detail.ShowCompleteArtist": {
     "description": "Button on a library artist page to open the artist's full Apple Music catalog page.",
     "value": "แสดงศิลปินทั้งหมด"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "แสดงใน Apple Music"
   },
   "Amuseic.Detail.TopSongs": {
     "description": "Section heading on an artist page for their most popular tracks.",
@@ -522,6 +566,10 @@
   "Amuseic.Detail.TruncateLess": {
     "description": "Inline button to collapse an expanded editorial note or artist biography.",
     "value": "น้อยลง"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "เลิกปิดกั้น"
   },
   "Amuseic.Detail.UpdatedDate": {
     "description": "Metadata line on a playlist showing when it was last updated; keep @@date@@ untranslated.",
@@ -546,6 +594,14 @@
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "ลงชื่อเข้าใช้เพื่อเข้าถึงคลัง มิกซ์ส่วนตัว รายการที่ปักหมุด และคำแนะนำในฟังเลย"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "ทั้งหมด"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "เพลย์ลิสต์ของคุณ"
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -787,6 +843,30 @@
     "description": "Section heading on the Search landing page above genre and mood category cards.",
     "value": "เลือกหาหมวดหมู่"
   },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "จากคลังของคุณ"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "อัลบั้ม"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "ศิลปิน"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "มิวสิกวิดีโอ"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "เพลง"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "สถานี"
+  },
   "Amuseic.Search.NoResultsDescription": {
     "description": "Helper text shown on the Search page when a query returns no matching results.",
     "value": "ลองตรวจสอบการสะกดหรือค้นหาด้วยคำอื่น"
@@ -803,10 +883,6 @@
     "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
     "value": "เล่น/หยุดชั่วคราว ถัดไป และก่อนหน้า จะควบคุม AMuseic แม้ว่าแอปอื่นกำลังเล่นอยู่ ต้องได้รับสิทธิ์การช่วยการเข้าถึง"
   },
-  "Amuseic.Settings.Advanced.MediaKeysSection": {
-    "description": "Section title in Advanced settings for media key options.",
-    "value": "ปุ่มสื่อ"
-  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "ล้างแคช"
@@ -814,6 +890,10 @@
   "Amuseic.Settings.Advanced.ClearSongCache": {
     "description": "Row title in Advanced settings showing current temporary song cache usage.",
     "value": "การใช้งานแคชเพลงชั่วคราว"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "ปุ่มสื่อ"
   },
   "Amuseic.Settings.Advanced.OfflineDownloadsSection": {
     "description": "Section heading in Advanced settings for encrypted offline song downloads and 30-day verification.",
@@ -939,6 +1019,10 @@
     "description": "Segmented button option in Appearance settings to always use Dark Mode.",
     "value": "มืด"
   },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "ปิดใช้งานโดยธีมที่ใช้อยู่"
+  },
   "Amuseic.Settings.Appearance.GitHubInstallDesc": {
     "description": "Helper description explaining accepted GitHub repository formats for installing a community theme.",
     "value": "ติดตั้งธีมชุมชนจากคลัง GitHub (owner/repo, owner/repo@branch หรือ URL ของ GitHub แบบเต็ม)"
@@ -979,6 +1063,14 @@
     "description": "Helper description for the Reduce Motion accessibility toggle.",
     "value": "ลดแอนิเมชันและการเปลี่ยนหน้าจอ"
   },
+  "Amuseic.Settings.Appearance.ReducePlayerMotion": {
+    "description": "Toggle title in Appearance settings to reduce motion in the fullscreen player.",
+    "value": "ลดการเคลื่อนไหวของตัวเล่น"
+  },
+  "Amuseic.Settings.Appearance.ReducePlayerMotionDesc": {
+    "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
+    "value": "หยุดภาพปกเคลื่อนไหว พื้นหลังไดนามิก และข้อความเลื่อนชั่วคราวในตัวเล่นแบบเต็มหน้าจอ"
+  },
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "โหลดใหม่"
@@ -986,6 +1078,18 @@
   "Amuseic.Settings.Appearance.ResetThemeOptions": {
     "description": "Button label in Appearance settings to reset the active theme's custom options to their defaults.",
     "value": "รีเซ็ตตัวเลือกธีม"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "คืนค่าการกำหนดค่าเริ่มต้นของธีมนี้"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "ค้นพบ"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "ติดตั้งแล้ว"
   },
   "Amuseic.Settings.Appearance.ThemeMode": {
     "description": "Row label in Appearance settings for choosing Auto, Light, or Dark appearance.",
@@ -1327,6 +1431,30 @@
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
     "value": "บัญชีและภูมิภาค"
   },
+  "Amuseic.Settings.General.AddFavoriteSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when favoriting them.",
+    "value": "เพิ่มเพลงโปรด"
+  },
+  "Amuseic.Settings.General.AddFavoriteSongsDesc": {
+    "description": "Subtitle explaining the Add Favorite Songs toggle in General settings.",
+    "value": "เพิ่มเพลงลงในคลังของคุณเมื่อคุณทำเครื่องหมายเป็นรายการโปรด"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when adding them to playlists.",
+    "value": "เพิ่มเพลงในเพลย์ลิสต์"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongsDesc": {
+    "description": "Subtitle explaining the Add Playlist Songs toggle in General settings.",
+    "value": "เพิ่มเพลงลงในคลังของคุณเมื่อคุณเพิ่มเพลงเหล่านั้นลงในเพลย์ลิสต์"
+  },
+  "Amuseic.Settings.General.AllowExplicitContent": {
+    "description": "Toggle title in General settings to allow playback of explicit content.",
+    "value": "อนุญาตเนื้อหาที่ไม่เหมาะสม"
+  },
+  "Amuseic.Settings.General.AllowExplicitContentDesc": {
+    "description": "Subtitle explaining the Allow Explicit Content toggle in General settings.",
+    "value": "อนุญาตให้เล่น เพิ่ม และดาวน์โหลดเพลงและอัลบั้มที่มีเครื่องหมายเนื้อหาไม่เหมาะสม เมื่อปิดไว้ ระบบจะถามก่อนเปิดเนื้อหาดังกล่าว"
+  },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
     "value": "ภาพเคลื่อนไหว"
@@ -1423,6 +1551,10 @@
     "description": "Confirmation prompt shown before signing out of this device.",
     "value": "คุณแน่ใจหรือไม่ว่าต้องการลงชื่อออกจากอุปกรณ์นี้? คลังที่ซิงค์และคุณสมบัติการเล่นบนอุปกรณ์จะไม่พร้อมใช้งานจนกว่าคุณจะลงชื่อเข้าใช้อีกครั้ง"
   },
+  "Amuseic.Settings.General.ContentRestrictions": {
+    "description": "Section heading in General settings for explicit content restrictions.",
+    "value": "การจำกัดเนื้อหา"
+  },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
     "value": "ยกเลิกการอนุญาตและรีเซ็ตอุปกรณ์"
@@ -1446,6 +1578,46 @@
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
     "value": "ลงชื่อเข้าใช้ผ่านเว็บแล้ว · ลงชื่อเข้าใช้ด้วยบัญชี Apple ของคุณเพื่อเสียง Lossless และฟีเจอร์โซเชียลเต็มรูปแบบ"
+  },
+  "Amuseic.Settings.General.DownloadPins": {
+    "description": "Toggle title in General settings to automatically download pinned songs, albums, and playlists.",
+    "value": "ดาวน์โหลดรายการที่ปักหมุด"
+  },
+  "Amuseic.Settings.General.DownloadPinsDesc": {
+    "description": "Subtitle explaining the Download Pins toggle in General settings.",
+    "value": "ดาวน์โหลดเพลง อัลบั้ม และเพลย์ลิสต์โดยอัตโนมัติเมื่อคุณปักหมุด"
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedMessage": {
+    "description": "Dialog message shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "ในการเพิ่มรายการนี้ไปยังคลังของคุณ ให้อนุญาตเนื้อหาที่ไม่เหมาะสมในตอนนี้ หรืออนุญาตในการตั้งค่าได้ตลอดเวลา"
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedTitle": {
+    "description": "Dialog title shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "ไม่สามารถเพิ่มรายการนี้ได้เนื่องจากการจัดอันดับของรายการนี้"
+  },
+  "Amuseic.Settings.General.ExplicitDialogAllow": {
+    "description": "Primary button label in the explicit content restriction dialog to allow explicit content.",
+    "value": "อนุญาต"
+  },
+  "Amuseic.Settings.General.ExplicitDialogNotNow": {
+    "description": "Secondary button label in the explicit content restriction dialog to dismiss without allowing.",
+    "value": "ไม่ใช่ตอนนี้"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedMessage": {
+    "description": "Dialog message shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "ในการดาวน์โหลดรายการนี้ คุณต้องอนุญาตเนื้อหาที่ไม่เหมาะสมในตอนนี้ หรืออนุญาตในการตั้งค่าได้ตลอดเวลา"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedTitle": {
+    "description": "Dialog title shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "ไม่สามารถดาวน์โหลดรายการนี้ได้เนื่องจากมีเนื้อหาที่ไม่เหมาะสม"
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedMessage": {
+    "description": "Dialog message shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "ในการเล่นรายการนี้ คุณต้องอนุญาตเนื้อหาที่ไม่เหมาะสมในตอนนี้ หรืออนุญาตในการตั้งค่าได้ตลอดเวลา"
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedTitle": {
+    "description": "Dialog title shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "ไม่สามารถเล่นรายการนี้ได้เนื่องจากมีเนื้อหาที่ไม่เหมาะสม"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1723,6 +1895,14 @@
     "description": "Helper description for clearing lyrics cache.",
     "value": "ล้างแคชเนื้อเพลงภายนอก คำแปล และคำทับศัพท์"
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "ระยะห่างคำอ่านแบบกระชับ"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "เว้นระยะห่างระหว่างคำเฉพาะเมื่อคำอ่านกว้างกว่าคำเดิม"
+  },
   "Amuseic.Settings.Lyrics.CustomKpoeUrl": {
     "description": "Label for custom self-hosted KPoe server URL.",
     "value": "URL เซิร์ฟเวอร์ KPoe แบบกำหนดเอง"
@@ -1810,22 +1990,6 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "สร้างคำอ่านและคำแปลที่ไม่มีอยู่โดยใช้ตัวแปลงอักษรโรมันออฟไลน์ในตัวหรือบริการออนไลน์ที่คุณเลือก"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanization": {
-    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "ระยะห่างคำอ่านแบบกระชับ"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
-    "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "เว้นระยะห่างระหว่างคำเฉพาะเมื่อคำอ่านกว้างกว่าคำเดิม"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
-    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "รวมคำภาษาอังกฤษในคำอ่าน"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
-    "description": "Helper description for the English words in romanization toggle.",
-    "value": "แสดงคำภาษาอังกฤษในแถวคำอ่านด้วย"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1927,6 +2091,14 @@
     "description": "Helper description for transliteration provider.",
     "value": "ดึงคำอ่านจาก Lyrics Provider โดยอัตโนมัติหากมี หากไม่มีบริการที่เลือกจะสร้างคำอ่านให้"
   },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "รวมคำภาษาอังกฤษในคำอ่าน"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "แสดงคำภาษาอังกฤษในแถวคำอ่านด้วย"
+  },
   "Amuseic.Settings.Lyrics.Show": {
     "description": "Button text to reveal a masked API key.",
     "value": "แสดง"
@@ -2018,6 +2190,34 @@
   "Amuseic.Settings.ResetToDefaults": {
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "รีเซ็ตเป็นค่าเริ่มต้น"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "ชื่อที่แสดง"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "ชื่อของคุณ"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "ผู้คนที่คุณอนุญาต"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "ชื่อผู้ใช้"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "ชื่อผู้ใช้"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "การเล่นต่อเนื่อง"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "จาก @@name@@"
   },
   "Amuseic.UpNext.History": {
     "description": "Tab label in the Up Next drawer for viewing recently played tracks.",
@@ -2174,129 +2374,5 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "รีเซ็ต"
-  },
-  "Amuseic.UpNext.ContinuePlaying": {
-    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
-    "value": "การเล่นต่อเนื่อง"
-  },
-  "Amuseic.Detail.Requested": {
-    "description": "Button label when a follow request is pending.",
-    "value": "ส่งคำขอแล้ว"
-  },
-  "Amuseic.Detail.Unblock": {
-    "description": "Button label to unblock a blocked user.",
-    "value": "เลิกปิดกั้น"
-  },
-  "Amuseic.Detail.Block": {
-    "description": "Button label to block a user.",
-    "value": "ปิดกั้น"
-  },
-  "Amuseic.Detail.Decline": {
-    "description": "Button label to decline a follow request.",
-    "value": "ปฏิเสธ"
-  },
-  "Amuseic.Detail.FollowRequests": {
-    "description": "Section header for incoming follow requests.",
-    "value": "คำขอติดตาม"
-  },
-  "Amuseic.Social.Username": {
-    "description": "Field label for the user's @username handle in the profile editor.",
-    "value": "ชื่อผู้ใช้"
-  },
-  "Amuseic.Social.PeopleYouApprove": {
-    "description": "Privacy option label allowing only approved followers.",
-    "value": "ผู้คนที่คุณอนุญาต"
-  },
-  "Amuseic.Cast.StopCasting": {
-    "description": "Button label to stop casting playback.",
-    "value": "หยุดแคสต์"
-  },
-  "Amuseic.Search.Kind.Song": {
-    "description": "Media kind label for a song.",
-    "value": "เพลง"
-  },
-  "Amuseic.Search.Kind.Album": {
-    "description": "Media kind label for an album.",
-    "value": "อัลบั้ม"
-  },
-  "Amuseic.Search.Kind.Station": {
-    "description": "Media kind label for a radio station.",
-    "value": "สถานี"
-  },
-  "Amuseic.UpNext.FromAlbum": {
-    "description": "",
-    "value": "จาก @@name@@"
-  },
-  "Amuseic.Search.FromYourLibrary": {
-    "description": "",
-    "value": "จากคลังของคุณ"
-  },
-  "Amuseic.Search.Kind.Artist": {
-    "description": "",
-    "value": "ศิลปิน"
-  },
-  "Amuseic.Search.Kind.MusicVideo": {
-    "description": "",
-    "value": "มิวสิกวิดีโอ"
-  },
-  "Amuseic.Detail.AllTourDates": {
-    "description": "",
-    "value": "วันที่ทัวร์ทั้งหมด"
-  },
-  "Amuseic.Detail.ShowInAppleMusic": {
-    "description": "",
-    "value": "แสดงใน Apple Music"
-  },
-  "Amuseic.Library.FilterAll": {
-    "description": "",
-    "value": "ทั้งหมด"
-  },
-  "Amuseic.Library.FilterYourPlaylists": {
-    "description": "",
-    "value": "เพลย์ลิสต์ของคุณ"
-  },
-  "Amuseic.Social.DisplayName": {
-    "description": "",
-    "value": "ชื่อที่แสดง"
-  },
-  "Amuseic.Social.DisplayNamePlaceholder": {
-    "description": "",
-    "value": "ชื่อของคุณ"
-  },
-  "Amuseic.Social.UsernamePlaceholder": {
-    "description": "",
-    "value": "ชื่อผู้ใช้"
-  },
-  "Amuseic.Cast.SpeakersAndTvs": {
-    "description": "",
-    "value": "ลำโพงและทีวี"
-  },
-  "Amuseic.Cast.ThisComputer": {
-    "description": "",
-    "value": "คอมพิวเตอร์เครื่องนี้"
-  },
-  "Amuseic.Cast.SecondScreen": {
-    "description": "",
-    "value": "อุปกรณ์นี้ (หน้าจอที่สอง)"
-  },
-  "Amuseic.Cast.WindowTitle": {
-    "description": "",
-    "value": "AMuseic — หน้าจอที่สอง"
-  },
-  "Amuseic.Settings.Appearance.DisabledByTheme": {
-    "description": "",
-    "value": "ปิดใช้งานโดยธีมที่ใช้อยู่"
-  },
-  "Amuseic.Settings.Appearance.TabInstalled": {
-    "description": "",
-    "value": "ติดตั้งแล้ว"
-  },
-  "Amuseic.Settings.Appearance.TabDiscover": {
-    "description": "",
-    "value": "ค้นพบ"
-  },
-  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
-    "description": "",
-    "value": "คืนค่าการกำหนดค่าเริ่มต้นของธีมนี้"
   }
 }

@@ -53,6 +53,10 @@ ApplicationWindow {
     property bool newPlaylistModalOpen: false
     property var newPlaylistItem: ({})
     property bool newFolderModalOpen: false
+    property bool explicitDialogOpen: false
+    property string explicitDialogMode: "play"
+    property var _pendingExplicitAction: null
+    property var _lastPlayRetry: null
     property var miniPlayerWindow: null
     property var videoPlayer: null
     property var castTvView: null
@@ -537,6 +541,9 @@ ApplicationWindow {
                 playerBridge.set_track_favorited(nextFav)
                 pageModel.set_track_item_favorited(playerBridge.track_id, nextFav)
                 authBridge.toggle_favorite(playerBridge.track_kind || "songs", playerBridge.track_id, nextFav)
+                if (nextFav && Theme.libraryAddFavoriteSongs) {
+                    root.maybeAddToLibrary(playerBridge.track_kind || "songs", playerBridge.track_id, false)
+                }
             }
         } else if (actionId === "add_to_library") {
             if (!authBridge.is_authenticated) {
@@ -703,6 +710,7 @@ ApplicationWindow {
         function onEqBassFreqHzChanged() { _scheduleEqSync() }
         function onEqClarityFreqHzChanged() { _scheduleEqSync() }
         function onUseListeningHistoryChanged() { playerBridge.set_listening_history(Theme.useListeningHistory) }
+        function onAllowExplicitContentChanged() { playerBridge.set_allow_explicit_content(Theme.allowExplicitContent) }
         function onSoundCheckChanged() { playerBridge.set_sound_check(Theme.soundCheck) }
         function onCaptureMediaKeysChanged() { playerBridge.set_capture_media_keys(Theme.captureMediaKeys) }
         function onDolbyPassthroughChanged() { playerBridge.set_dolby_passthrough(Theme.dolbyPassthrough) }
@@ -736,6 +744,7 @@ ApplicationWindow {
             set_museic_eq(Theme.eqConfigJson())
             update_integrations_config(Theme.integrationsConfigJson())
             set_listening_history(Theme.useListeningHistory)
+            set_allow_explicit_content(Theme.allowExplicitContent)
             set_sound_check(Theme.soundCheck)
             set_capture_media_keys(Theme.captureMediaKeys)
             set_dolby_passthrough(Theme.dolbyPassthrough)
@@ -770,6 +779,10 @@ ApplicationWindow {
         }
         onPlayback_errorChanged: {
             if (playback_error.length > 0) {
+                if (playback_error.indexOf("EXPLICIT_CONTENT_RESTRICTED") !== -1) {
+                    root.promptExplicitRestriction("play", root._lastPlayRetry)
+                    return
+                }
                 console.error("[amuseic][playback]", playback_error)
             }
         }
@@ -1165,6 +1178,7 @@ ApplicationWindow {
             else if (contextMenu.isOpen) contextMenu.close()
             else if (playerBar.sleepTimerMenuOpen) playerBar.closeSleepTimerMenu()
             else if (root.socialEditorOpen && !authBridge.social_busy) root.socialEditorOpen = false
+            else if (root.explicitDialogOpen) { root.explicitDialogOpen = false; root._pendingExplicitAction = null }
             else if (root.artistBioOpen) root.artistBioOpen = false
             else if (settingsModal.isOpen) settingsModal.close()
             else if (authModal.isOpen && !authBridge.auth_busy) authModal.close()
@@ -1808,8 +1822,8 @@ ApplicationWindow {
                         viewportHeight: pageFlickable.height
                         onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                         onSignInRequested: authModal.open()
-                        onPlayRequested: (payload) => playerBridge.play_payload_json(JSON.stringify(payload), false)
-                        onPlayTrackListRequested: (tracks, startIndex) => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, false, "")
+                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                     }
@@ -1867,8 +1881,8 @@ ApplicationWindow {
                         scrollY: pageFlickable.contentY
                         viewportHeight: pageFlickable.height
                         onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
-                        onPlayRequested: (payload) => playerBridge.play_payload_json(JSON.stringify(payload), false)
-                        onPlayTrackListRequested: (tracks, startIndex) => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, false, "")
+                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                     }
@@ -1932,8 +1946,8 @@ ApplicationWindow {
                             }
                         }
                         onSignInRequested: authModal.open()
-                        onPlayRequested: (payload) => playerBridge.play_payload_json(JSON.stringify(payload), false)
-                        onPlayTrackListRequested: (tracks, startIndex) => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, false, "")
+                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                     }
@@ -1996,16 +2010,22 @@ ApplicationWindow {
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onPlayRequested: (payload, shuffled) => {
                             if (payload && payload.id && payload.id === pageModel.resource_id && entryHost.parsedTracks.length > 0) {
-                                playerBridge.play_tracks_json(pageModel.tracks_json, 0, shuffled, pageModel.resource_id)
+                                root.playTracksGuarded(entryHost.parsedTracks, 0, shuffled, pageModel.resource_id)
                             } else {
-                                playerBridge.play_payload_json(JSON.stringify(payload), shuffled)
+                                root.playPayloadGuarded(payload, shuffled)
                             }
                         }
-                        onPlayTrackListRequested: (tracks, startIndex) => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, false, pageModel.resource_id)
+                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, pageModel.resource_id)
                         onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
                         onAddToLibraryRequested: (payload) => handleContextAction("add_library", payload, null)
                         onRemoveFromLibraryRequested: (payload) => handleContextAction("delete_library", payload, null)
-                        onDownloadTracksRequested: (tracks) => playerBridge.download_tracks_json(JSON.stringify(tracks))
+                        onDownloadTracksRequested: (tracks) => {
+                            if (!Theme.allowExplicitContent && Array.isArray(tracks) && tracks.some(t => t && t.is_explicit)) {
+                                root.promptExplicitRestriction("download", () => playerBridge.download_tracks_json(JSON.stringify(tracks)))
+                                return
+                            }
+                            playerBridge.download_tracks_json(JSON.stringify(tracks))
+                        }
                         onRemoveTracksDownloadRequested: (ids) => playerBridge.remove_tracks_offline_json(JSON.stringify(ids))
                         onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                         onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
@@ -2052,6 +2072,9 @@ ApplicationWindow {
                             const tkind = (td && td.kind) ? String(td.kind) : "songs"
                             if (pid && tid) {
                                 authBridge.add_to_playlist(pid, tid, tkind)
+                                if (Theme.libraryAddPlaylistSongs) {
+                                    root.maybeAddToLibrary(tkind, tid, Boolean(td && td.in_library))
+                                }
                                 pageModel.refresh_playlist_suggestions(pid)
                             }
                         }
@@ -2123,9 +2146,9 @@ ApplicationWindow {
                         onLoadMoreSongsRequested: pageModel.load_more_library_songs()
                         onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                         onSignInRequested: authModal.open()
-                        onPlayRequested: (payload) => playerBridge.play_payload_json(JSON.stringify(payload), false)
-                        onPlayShuffledRequested: (payload) => playerBridge.play_payload_json(JSON.stringify(payload), true)
-                        onPlayTrackListRequested: (tracks, startIndex) => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, false, "")
+                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                        onPlayShuffledRequested: (payload) => root.playPayloadGuarded(payload, true)
+                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
                         onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
@@ -2147,8 +2170,8 @@ ApplicationWindow {
                             root.activeSeeAllShelf = null
                             Router.navigate(path, root._savedSeeAllScrollY)
                         }
-                        onPlayPayloadRequested: (payload) => playerBridge.play_payload_json(JSON.stringify(payload), false)
-                        onPlayTrackListRequested: (tracks, index) => playerBridge.play_tracks_json(JSON.stringify(tracks), index, false, pageModel.resource_id)
+                        onPlayPayloadRequested: (payload) => root.playPayloadGuarded(payload, false)
+                        onPlayTrackListRequested: (tracks, index) => root.playTracksGuarded(tracks, index, false, pageModel.resource_id)
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
                         onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
@@ -2399,6 +2422,9 @@ ApplicationWindow {
                     playerBridge.set_track_favorited(nextFav)
                     pageModel.set_track_item_favorited(playerBridge.track_id, nextFav)
                     authBridge.toggle_favorite(playerBridge.track_kind || "songs", playerBridge.track_id, nextFav)
+                    if (nextFav && Theme.libraryAddFavoriteSongs) {
+                        root.maybeAddToLibrary(playerBridge.track_kind || "songs", playerBridge.track_id, false)
+                    }
                 }
             }
         }
@@ -2777,6 +2803,9 @@ ApplicationWindow {
                     playerBridge.set_track_favorited(nextFav)
                     pageModel.set_track_item_favorited(playerBridge.track_id, nextFav)
                     authBridge.toggle_favorite(playerBridge.track_kind || "songs", playerBridge.track_id, nextFav)
+                    if (nextFav && Theme.libraryAddFavoriteSongs) {
+                        root.maybeAddToLibrary(playerBridge.track_kind || "songs", playerBridge.track_id, false)
+                    }
                 }
             }
             onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy, true)
@@ -2973,6 +3002,23 @@ ApplicationWindow {
         MaxPinsModal {
             isOpen: authBridge.max_pins_reached
             onClosed: authBridge.clear_max_pins_warning()
+        }
+
+        ExplicitContentModal {
+            isOpen: root.explicitDialogOpen
+            mode: root.explicitDialogMode
+            onDismissed: {
+                root.explicitDialogOpen = false
+                root._pendingExplicitAction = null
+            }
+            onAllowed: {
+                Theme.allowExplicitContent = true
+                playerBridge.set_allow_explicit_content(true)
+                const fn = root._pendingExplicitAction
+                root._pendingExplicitAction = null
+                root.explicitDialogOpen = false
+                if (typeof fn === "function") fn()
+            }
         }
 
         Item {
@@ -3445,6 +3491,9 @@ ApplicationWindow {
         onClosed: root.newPlaylistModalOpen = false
         onCreateRequested: (name, description, itemId, itemKind) => {
             authBridge.create_playlist_with_item(name, description, itemId, itemKind)
+            if (itemId && Theme.libraryAddPlaylistSongs) {
+                root.maybeAddToLibrary(itemKind, itemId, Boolean(root.newPlaylistItem && root.newPlaylistItem.in_library))
+            }
             root.newPlaylistModalOpen = false
         }
     }
@@ -3490,11 +3539,11 @@ ApplicationWindow {
             return
         }
         if (actionId === "play_item") {
-            playerBridge.play_payload_json(JSON.stringify(it), false)
+            root.playPayloadGuarded(it, false)
             return
         }
         if (actionId === "shuffle_item") {
-            playerBridge.play_payload_json(JSON.stringify(it), true)
+            root.playPayloadGuarded(it, true)
             return
         }
         if (actionId === "create_station" && id) {
@@ -3502,6 +3551,10 @@ ApplicationWindow {
             return
         }
         if (actionId === "download_offline" && id) {
+            if (!Theme.allowExplicitContent && it.is_explicit) {
+                root.promptExplicitRestriction("download", () => playerBridge.download_track_json(JSON.stringify(it)))
+                return
+            }
             playerBridge.download_track_json(JSON.stringify(it))
             return
         }
@@ -3510,6 +3563,10 @@ ApplicationWindow {
             return
         }
         if (actionId === "download_container" && id) {
+            if (!Theme.allowExplicitContent && it.is_explicit) {
+                root.promptExplicitRestriction("download", () => playerBridge.download_container_json(JSON.stringify(it)))
+                return
+            }
             playerBridge.download_container_json(JSON.stringify(it))
             return
         }
@@ -3610,6 +3667,13 @@ ApplicationWindow {
         }
 
         if (actionId === "add_library" && id) {
+            if (!Theme.allowExplicitContent && it.is_explicit) {
+                root.promptExplicitRestriction("add", () => {
+                    if (id === pageModel.resource_id) pageModel.set_header_in_library(true)
+                    authBridge.add_to_library(kind, id)
+                })
+                return
+            }
             if (id === pageModel.resource_id) pageModel.set_header_in_library(true)
             authBridge.add_to_library(kind, id)
         }
@@ -3626,6 +3690,9 @@ ApplicationWindow {
             if (id === playerBridge.track_id) playerBridge.set_track_favorited(true)
             pageModel.set_track_item_favorited(id, true)
             authBridge.toggle_favorite(kind, id, true)
+            if (Theme.libraryAddFavoriteSongs) {
+                root.maybeAddToLibrary(kind, id, Boolean(it.in_library))
+            }
         }
         else if (actionId === "unfavorite" && id) {
             if (id === pageModel.resource_id) pageModel.set_header_favorited(false)
@@ -3635,7 +3702,16 @@ ApplicationWindow {
         }
         else if (actionId === "suggest_less" && id) authBridge.suggest_less(kind, id)
         else if (actionId === "undo_suggest_less" && id) authBridge.undo_suggest_less(kind, id)
-        else if (actionId === "pin" && id) authBridge.pin_item(id)
+        else if (actionId === "pin" && id) {
+            authBridge.pin_item(id)
+            if (Theme.downloadPinsEnabled) {
+                if (kind === "songs" || kind === "library-songs") {
+                    playerBridge.download_track_json(JSON.stringify(it))
+                } else if (kind === "albums" || kind === "library-albums" || kind === "playlists" || kind === "library-playlists") {
+                    playerBridge.download_container_json(JSON.stringify(it))
+                }
+            }
+        }
         else if (actionId === "unpin" && id) authBridge.unpin_item(id)
         else if (actionId === "move_pin_top" && id) authBridge.move_pin(id, "top")
         else if (actionId === "pin_action_play" && id) authBridge.update_pin_action(id, "play")
@@ -3673,6 +3749,9 @@ ApplicationWindow {
         }
         else if (actionId === "add_to_playlist" && id && extra && extra.id) {
             authBridge.add_to_playlist(extra.id, id, kind)
+            if (Theme.libraryAddPlaylistSongs) {
+                root.maybeAddToLibrary(kind, id, Boolean(it.in_library))
+            }
         }
     }
 
@@ -3699,6 +3778,9 @@ ApplicationWindow {
         }
         if (actionId === "add_to_playlist" && extra && extra.id) {
             forEachIdBatch(tracks, (kind, ids) => authBridge.add_to_playlist(extra.id, ids, kind))
+            if (Theme.libraryAddPlaylistSongs) {
+                forEachIdBatch(tracks.filter(t => !t.in_library && t.id && !String(t.id).startsWith("i.")), (kind, ids) => authBridge.add_to_library(kind, ids))
+            }
             return
         }
         if (actionId === "favorite" || actionId === "unfavorite") {
@@ -3710,7 +3792,47 @@ ApplicationWindow {
                 pageModel.set_track_item_favorited(id, fav)
                 authBridge.toggle_favorite(tracks[i].kind || "songs", id, fav)
             }
+            if (fav && Theme.libraryAddFavoriteSongs) {
+                forEachIdBatch(tracks.filter(t => !t.in_library && t.id && !String(t.id).startsWith("i.")), (kind, ids) => authBridge.add_to_library(kind, ids))
+            }
         }
+    }
+
+    function promptExplicitRestriction(mode, retryFn) {
+        root.explicitDialogMode = mode || "play"
+        root._pendingExplicitAction = retryFn || null
+        root.explicitDialogOpen = true
+    }
+
+    function playPayloadGuarded(payload, shuffled) {
+        const retry = () => playerBridge.play_payload_json(JSON.stringify(payload), shuffled)
+        if (!Theme.allowExplicitContent && payload && payload.is_explicit) {
+            root.promptExplicitRestriction("play", retry)
+            return
+        }
+        root._lastPlayRetry = retry
+        retry()
+    }
+
+    function playTracksGuarded(tracks, startIndex, shuffled, containerId) {
+        const retry = () => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, shuffled, containerId)
+        if (!Theme.allowExplicitContent && Array.isArray(tracks) && tracks.length > 0) {
+            const target = (startIndex >= 0 && startIndex < tracks.length) ? tracks[startIndex] : tracks[0]
+            const blocked = shuffled ? tracks.every(t => t && t.is_explicit) : Boolean(target && target.is_explicit)
+            if (blocked) {
+                root.promptExplicitRestriction("play", retry)
+                return
+            }
+        }
+        root._lastPlayRetry = retry
+        retry()
+    }
+
+    function maybeAddToLibrary(kind, id, inLibrary) {
+        if (!id || inLibrary) return
+        const sid = String(id)
+        if (sid.startsWith("i.") || sid.startsWith("l.") || sid.startsWith("p.")) return
+        authBridge.add_to_library(kind || "songs", sid)
     }
 
     // Apple's per-request id limit is 50.

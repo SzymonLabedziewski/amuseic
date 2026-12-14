@@ -167,6 +167,7 @@ pub struct MusicKitController {
     autoplay_notify: Arc<Notify>,
     autoplay_inflight: AtomicBool,
     listening_history_enabled: AtomicBool,
+    allow_explicit_content: AtomicBool,
     sound_check_enabled: AtomicBool,
     last_media_controls_pos_ms: AtomicU64,
     temp_cache_sem: Arc<Semaphore>,
@@ -232,6 +233,7 @@ impl MusicKitController {
             autoplay_notify: Arc::new(Notify::new()),
             autoplay_inflight: AtomicBool::new(false),
             listening_history_enabled: AtomicBool::new(true),
+            allow_explicit_content: AtomicBool::new(true),
             sound_check_enabled: AtomicBool::new(false),
             last_media_controls_pos_ms: AtomicU64::new(0),
             temp_cache_sem: Arc::new(Semaphore::new(2)),
@@ -877,6 +879,22 @@ impl MusicKitController {
             return Err(ControllerError::Playback(
                 "No playable tracks in selection".into(),
             ));
+        }
+        if !self.allow_explicit_content() {
+            let target_explicit = if shuffled {
+                items.iter().all(|it| it.is_explicit)
+            } else {
+                items
+                    .get(start_index)
+                    .or_else(|| items.first())
+                    .map(|it| it.is_explicit)
+                    .unwrap_or(false)
+            };
+            if target_explicit {
+                return Err(ControllerError::Playback(
+                    "EXPLICIT_CONTENT_RESTRICTED".into(),
+                ));
+            }
         }
         self.send_play_end_async(PlayActivityEndReasonType::ManuallySelectedDifferentItem)
             .await;
@@ -2730,23 +2748,27 @@ impl MusicKitController {
         if !authed || seeds.is_empty() {
             return false;
         }
+        let allow_explicit = self.allow_explicit_content();
         if let Some(sid) = station_id {
             match endpoints::fetch_station_next_tracks(&self.client, &lang, &sid).await {
                 Ok(tracks) if !tracks.is_empty() => {
                     let items: Vec<MediaItem> = tracks
                         .iter()
                         .map(|t| MediaItem::from_track_item(t, None))
+                        .filter(|it| allow_explicit || !it.is_explicit)
                         .collect();
-                    self.inner
-                        .write()
-                        .await
-                        .queue
-                        .append_autoplay_tracks(items, Some(sid));
-                    let len = self.inner.read().await.queue.items.len();
-                    self.instance
-                        .emit(MusicKitEvent::QueueItemsDidChange { len });
-                    self.emit_snapshot().await;
-                    return true;
+                    if !items.is_empty() {
+                        self.inner
+                            .write()
+                            .await
+                            .queue
+                            .append_autoplay_tracks(items, Some(sid));
+                        let len = self.inner.read().await.queue.items.len();
+                        self.instance
+                            .emit(MusicKitEvent::QueueItemsDidChange { len });
+                        self.emit_snapshot().await;
+                        return true;
+                    }
                 }
                 Ok(_) => {}
                 Err(err) => {
@@ -2772,17 +2794,20 @@ impl MusicKitController {
                     let items: Vec<MediaItem> = tracks
                         .iter()
                         .map(|t| MediaItem::from_track_item(t, None))
+                        .filter(|it| allow_explicit || !it.is_explicit)
                         .collect();
-                    self.inner
-                        .write()
-                        .await
-                        .queue
-                        .append_autoplay_tracks(items, new_sid);
-                    let len = self.inner.read().await.queue.items.len();
-                    self.instance
-                        .emit(MusicKitEvent::QueueItemsDidChange { len });
-                    self.emit_snapshot().await;
-                    return true;
+                    if !items.is_empty() {
+                        self.inner
+                            .write()
+                            .await
+                            .queue
+                            .append_autoplay_tracks(items, new_sid);
+                        let len = self.inner.read().await.queue.items.len();
+                        self.instance
+                            .emit(MusicKitEvent::QueueItemsDidChange { len });
+                        self.emit_snapshot().await;
+                        return true;
+                    }
                 }
                 tracing::warn!(
                     "create_continuous_station returned 0 tracks for {} seeds",
@@ -2799,6 +2824,15 @@ impl MusicKitController {
     pub fn set_listening_history_enabled(&self, enabled: bool) {
         self.listening_history_enabled
             .store(enabled, Ordering::Relaxed);
+    }
+
+    pub fn set_allow_explicit_content(&self, enabled: bool) {
+        self.allow_explicit_content
+            .store(enabled, Ordering::Relaxed);
+    }
+
+    pub fn allow_explicit_content(&self) -> bool {
+        self.allow_explicit_content.load(Ordering::Relaxed)
     }
 
     pub fn offline_storage(&self) -> &Arc<OfflineStorageManager> {

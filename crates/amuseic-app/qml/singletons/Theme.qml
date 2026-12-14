@@ -9,10 +9,15 @@ QtObject {
     property bool increasedContrast: false
     property bool fullScreenModalOpen: false
     property bool reducedMotion: false
+    property bool reducePlayerMotion: false
     property bool animatedArt: true
     property bool miniPlayerOnTop: false
     property string searchScope: "apple_music"
     property bool useListeningHistory: true
+    property bool libraryAddPlaylistSongs: true
+    property bool libraryAddFavoriteSongs: true
+    property bool downloadPinsEnabled: false
+    property bool allowExplicitContent: true
     property bool notifyArtistsAndShows: true
     property bool notifyFriends: true
     property bool ambientPageTint: true
@@ -700,10 +705,15 @@ QtObject {
             if (typeof s.accentPreset === "string") accentPreset = s.accentPreset
             if (typeof s.increasedContrast === "boolean") increasedContrast = s.increasedContrast
             if (typeof s.reducedMotion === "boolean") reducedMotion = s.reducedMotion
+            if (typeof s.reducePlayerMotion === "boolean") reducePlayerMotion = s.reducePlayerMotion
             if (typeof s.animatedArt === "boolean") animatedArt = s.animatedArt
             if (typeof s.miniPlayerOnTop === "boolean") miniPlayerOnTop = s.miniPlayerOnTop
             if (s.searchScope === "apple_music" || s.searchScope === "library") searchScope = s.searchScope
             if (typeof s.useListeningHistory === "boolean") useListeningHistory = s.useListeningHistory
+            if (typeof s.libraryAddPlaylistSongs === "boolean") libraryAddPlaylistSongs = s.libraryAddPlaylistSongs
+            if (typeof s.libraryAddFavoriteSongs === "boolean") libraryAddFavoriteSongs = s.libraryAddFavoriteSongs
+            if (typeof s.downloadPinsEnabled === "boolean") downloadPinsEnabled = s.downloadPinsEnabled
+            if (typeof s.allowExplicitContent === "boolean") allowExplicitContent = s.allowExplicitContent
             if (typeof s.notifyArtistsAndShows === "boolean") notifyArtistsAndShows = s.notifyArtistsAndShows
             if (typeof s.notifyFriends === "boolean") notifyFriends = s.notifyFriends
             if (typeof s.ambientPageTint === "boolean") ambientPageTint = s.ambientPageTint
@@ -839,10 +849,15 @@ QtObject {
             accentPreset: accentPreset,
             increasedContrast: increasedContrast,
             reducedMotion: reducedMotion,
+            reducePlayerMotion: reducePlayerMotion,
             animatedArt: animatedArt,
             miniPlayerOnTop: miniPlayerOnTop,
             searchScope: searchScope,
             useListeningHistory: useListeningHistory,
+            libraryAddPlaylistSongs: libraryAddPlaylistSongs,
+            libraryAddFavoriteSongs: libraryAddFavoriteSongs,
+            downloadPinsEnabled: downloadPinsEnabled,
+            allowExplicitContent: allowExplicitContent,
             notifyArtistsAndShows: notifyArtistsAndShows,
             notifyFriends: notifyFriends,
             ambientPageTint: ambientPageTint,
@@ -969,10 +984,15 @@ QtObject {
         accentPreset = "blue"
         increasedContrast = false
         reducedMotion = false
+        reducePlayerMotion = false
         animatedArt = true
         miniPlayerOnTop = false
         searchScope = "apple_music"
         useListeningHistory = true
+        libraryAddPlaylistSongs = true
+        libraryAddFavoriteSongs = true
+        downloadPinsEnabled = false
+        allowExplicitContent = true
         notifyArtistsAndShows = true
         notifyFriends = true
         ambientPageTint = true
@@ -1064,10 +1084,15 @@ QtObject {
     onAccentPresetChanged: saveSettings()
     onIncreasedContrastChanged: saveSettings()
     onReducedMotionChanged: saveSettings()
+    onReducePlayerMotionChanged: saveSettings()
     onAnimatedArtChanged: saveSettings()
     onMiniPlayerOnTopChanged: saveSettings()
     onSearchScopeChanged: saveSettings()
     onUseListeningHistoryChanged: saveSettings()
+    onLibraryAddPlaylistSongsChanged: saveSettings()
+    onLibraryAddFavoriteSongsChanged: saveSettings()
+    onDownloadPinsEnabledChanged: saveSettings()
+    onAllowExplicitContentChanged: saveSettings()
     onAmbientPageTintChanged: saveSettings()
     onSidebarBlurBleedChanged: saveSettings()
     onGlassTintOpacityChanged: saveSettings()
@@ -1214,6 +1239,7 @@ QtObject {
     readonly property bool effectiveAnimatedArt: animatedArt && !isAppearanceFeatureDisabled("animated-art")
     readonly property bool effectiveIncreasedContrast: increasedContrast && !isAppearanceFeatureDisabled("increase-contrast")
     readonly property bool effectiveReducedMotion: reducedMotion && !isAppearanceFeatureDisabled("reduce-motion")
+    readonly property bool effectiveReducePlayerMotion: reducePlayerMotion || effectiveReducedMotion
     readonly property var activeThemeDiagnostics: {
         const _rev = activeThemeRevision
         return (activeThemeData && Array.isArray(activeThemeData.diagnostics)) ? activeThemeData.diagnostics : []

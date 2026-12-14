@@ -475,6 +475,26 @@
     "description": "Example file path placeholder inside the .wvd playback key path input field.",
     "value": "/path/to/device.wvd"
   },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Αυτή η συσκευή (Δεύτερη οθόνη)"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Ηχεία και τηλεοράσεις"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Διακοπή μετάδοσης"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Αυτός ο υπολογιστής"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Δεύτερη οθόνη"
+  },
   "Amuseic.ContextMenu.GoToArtist": {
     "description": "Context menu action to navigate to the track's artist page.",
     "value": "Μετάβαση σε καλλιτέχνη"
@@ -482,6 +502,18 @@
   "Amuseic.ContextMenu.MoveToTop": {
     "description": "Context menu action in the Up Next queue to move a queued song so it plays next.",
     "value": "Μετακίνηση στην κορυφή"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Όλες οι ημερομηνίες περιοδείας"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Αποκλεισμός"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Απόρριψη"
   },
   "Amuseic.Detail.Duration.Hour.one": {
     "description": "Singular duration unit used in album and playlist summaries; keep @@hours@@ untranslated.",
@@ -507,13 +539,25 @@
     "description": "Plural track count shown in album and playlist metadata; keep @@count@@ untranslated.",
     "value": "@@count@@ τραγούδια"
   },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Αιτήματα ακολούθησης"
+  },
   "Amuseic.Detail.LatestRelease": {
     "description": "Section heading on an artist page highlighting their newest album or single.",
     "value": "Τελευταία κυκλοφορία"
   },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Στάλθηκε αίτημα"
+  },
   "Amuseic.Detail.ShowCompleteArtist": {
     "description": "Button on a library artist page to open the artist's full Apple Music catalog page.",
     "value": "Εμφάνιση πλήρους καλλιτέχνη"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Εμφάνιση στο Apple Music"
   },
   "Amuseic.Detail.TopSongs": {
     "description": "Section heading on an artist page for their most popular tracks.",
@@ -522,6 +566,10 @@
   "Amuseic.Detail.TruncateLess": {
     "description": "Inline button to collapse an expanded editorial note or artist biography.",
     "value": "ΛΙΓΟΤΕΡΑ"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Κατάργηση αποκλεισμού"
   },
   "Amuseic.Detail.UpdatedDate": {
     "description": "Metadata line on a playlist showing when it was last updated; keep @@date@@ untranslated.",
@@ -546,6 +594,14 @@
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Συνδεθείτε για πρόσβαση στη βιβλιοθήκη, στις εξατομικευμένες μίξεις, στις καρφίτσες και στις προτάσεις «Ακρόαση τώρα»."
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Όλα"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Οι λίστες αναπαραγωγής σας"
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -787,6 +843,30 @@
     "description": "Section heading on the Search landing page above genre and mood category cards.",
     "value": "Περιήγηση σε κατηγορίες"
   },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Από τη βιβλιοθήκη σας"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Άλμπουμ"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Καλλιτέχνης"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Μουσικό βίντεο"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Τραγούδι"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Σταθμός"
+  },
   "Amuseic.Search.NoResultsDescription": {
     "description": "Helper text shown on the Search page when a query returns no matching results.",
     "value": "Δοκιμάστε να ελέγξετε την ορθογραφία ή να αναζητήσετε έναν διαφορετικό όρο."
@@ -803,10 +883,6 @@
     "description": "Helper description for the capture media keys toggle, noting it needs the macOS Accessibility permission.",
     "value": "Τα πλήκτρα Αναπαραγωγή/Παύση, Επόμενο και Προηγούμενο ελέγχουν το AMuseic ακόμη κι όταν παίζει άλλη εφαρμογή. Απαιτείται η άδεια Προσβασιμότητας."
   },
-  "Amuseic.Settings.Advanced.MediaKeysSection": {
-    "description": "Section title in Advanced settings for media key options.",
-    "value": "Πλήκτρα πολυμέσων"
-  },
   "Amuseic.Settings.Advanced.ClearCacheBtn": {
     "description": "Button label in Advanced settings to clear the temporary encrypted song cache.",
     "value": "Εκκαθάριση cache"
@@ -814,6 +890,10 @@
   "Amuseic.Settings.Advanced.ClearSongCache": {
     "description": "Row title in Advanced settings showing current temporary song cache usage.",
     "value": "Χρήση προσωρινής μνήμης τραγουδιών"
+  },
+  "Amuseic.Settings.Advanced.MediaKeysSection": {
+    "description": "Section title in Advanced settings for media key options.",
+    "value": "Πλήκτρα πολυμέσων"
   },
   "Amuseic.Settings.Advanced.OfflineDownloadsSection": {
     "description": "Section heading in Advanced settings for encrypted offline song downloads and 30-day verification.",
@@ -939,6 +1019,10 @@
     "description": "Segmented button option in Appearance settings to always use Dark Mode.",
     "value": "Σκούρο"
   },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Απενεργοποιήθηκε από το ενεργό θέμα"
+  },
   "Amuseic.Settings.Appearance.GitHubInstallDesc": {
     "description": "Helper description explaining accepted GitHub repository formats for installing a community theme.",
     "value": "Εγκαταστήστε ένα θέμα κοινότητας από αποθετήριο GitHub (owner/repo, owner/repo@branch ή πλήρες URL GitHub)."
@@ -979,6 +1063,14 @@
     "description": "Helper description for the Reduce Motion accessibility toggle.",
     "value": "Μείωση κινούμενων σχεδίων και μεταβάσεων οθόνης"
   },
+  "Amuseic.Settings.Appearance.ReducePlayerMotion": {
+    "description": "Toggle title in Appearance settings to reduce motion in the fullscreen player.",
+    "value": "Μείωση κίνησης προγράμματος αναπαραγωγής"
+  },
+  "Amuseic.Settings.Appearance.ReducePlayerMotionDesc": {
+    "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
+    "value": "Παύση κινούμενων εξωφύλλων, δυναμικού φόντου και κυλιόμενου κειμένου στην προβολή πλήρους οθόνης."
+  },
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "Επαναφόρτωση"
@@ -986,6 +1078,18 @@
   "Amuseic.Settings.Appearance.ResetThemeOptions": {
     "description": "Button label in Appearance settings to reset the active theme's custom options to their defaults.",
     "value": "Επαναφορά επιλογών θέματος"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Επαναφορά των προεπιλεγμένων τιμών διαμόρφωσης αυτού του θέματος."
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Ανακάλυψη"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Εγκατεστημένα"
   },
   "Amuseic.Settings.Appearance.ThemeMode": {
     "description": "Row label in Appearance settings for choosing Auto, Light, or Dark appearance.",
@@ -1327,6 +1431,30 @@
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
     "value": "Λογαριασμός και περιοχή"
   },
+  "Amuseic.Settings.General.AddFavoriteSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when favoriting them.",
+    "value": "Προσθήκη αγαπημένων τραγουδιών"
+  },
+  "Amuseic.Settings.General.AddFavoriteSongsDesc": {
+    "description": "Subtitle explaining the Add Favorite Songs toggle in General settings.",
+    "value": "Προσθέτει τραγούδια στη βιβλιοθήκη σας όταν τα επισημαίνετε ως αγαπημένα."
+  },
+  "Amuseic.Settings.General.AddPlaylistSongs": {
+    "description": "Toggle title in General settings to automatically add songs to the library when adding them to playlists.",
+    "value": "Προσθήκη τραγουδιών λίστας"
+  },
+  "Amuseic.Settings.General.AddPlaylistSongsDesc": {
+    "description": "Subtitle explaining the Add Playlist Songs toggle in General settings.",
+    "value": "Προσθέτει τραγούδια στη βιβλιοθήκη σας όταν τα προσθέτετε σε λίστες αναπαραγωγής."
+  },
+  "Amuseic.Settings.General.AllowExplicitContent": {
+    "description": "Toggle title in General settings to allow playback of explicit content.",
+    "value": "Να επιτρέπεται ακατάλληλο περιεχόμενο"
+  },
+  "Amuseic.Settings.General.AllowExplicitContentDesc": {
+    "description": "Subtitle explaining the Allow Explicit Content toggle in General settings.",
+    "value": "Επιτρέπει την αναπαραγωγή, προσθήκη και λήψη τραγουδιών και άλμπουμ με σήμανση ακατάλληλου περιεχομένου. Όταν είναι ανενεργό, εμφανίζεται ειδοποίηση."
+  },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
     "value": "Κινούμενα στοιχεία"
@@ -1423,6 +1551,10 @@
     "description": "Confirmation prompt shown before signing out of this device.",
     "value": "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε από αυτή τη συσκευή; Η συγχρονισμένη βιβλιοθήκη και οι λειτουργίες αναπαραγωγής συσκευής δεν θα είναι διαθέσιμες μέχρι να συνδεθείτε ξανά."
   },
+  "Amuseic.Settings.General.ContentRestrictions": {
+    "description": "Section heading in General settings for explicit content restrictions.",
+    "value": "Περιορισμοί περιεχομένου"
+  },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
     "value": "Αποεξουσιοδότηση και επαναφορά συσκευής"
@@ -1446,6 +1578,46 @@
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
     "value": "Συνδεδεμένος μέσω Web · Συνδεθείτε με τον λογαριασμό Apple για ήχο Lossless και πλήρεις κοινωνικές λειτουργίες"
+  },
+  "Amuseic.Settings.General.DownloadPins": {
+    "description": "Toggle title in General settings to automatically download pinned songs, albums, and playlists.",
+    "value": "Λήψη καρφιτσωμένων"
+  },
+  "Amuseic.Settings.General.DownloadPinsDesc": {
+    "description": "Subtitle explaining the Download Pins toggle in General settings.",
+    "value": "Αυτόματη λήψη τραγουδιών, άλμπουμ και λιστών αναπαραγωγής όταν τα καρφιτσώνετε."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedMessage": {
+    "description": "Dialog message shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "Για να προσθέσετε αυτό το στοιχείο στη βιβλιοθήκη σας, επιτρέψτε το ακατάλληλο περιεχόμενο τώρα ή στις Ρυθμίσεις οποιαδήποτε στιγμή."
+  },
+  "Amuseic.Settings.General.ExplicitAddBlockedTitle": {
+    "description": "Dialog title shown when attempting to add explicit content to library while explicit content is disabled.",
+    "value": "Δεν είναι δυνατή η προσθήκη αυτού του στοιχείου λόγω του βαθμού καταλληλότητάς του."
+  },
+  "Amuseic.Settings.General.ExplicitDialogAllow": {
+    "description": "Primary button label in the explicit content restriction dialog to allow explicit content.",
+    "value": "Να επιτραπεί"
+  },
+  "Amuseic.Settings.General.ExplicitDialogNotNow": {
+    "description": "Secondary button label in the explicit content restriction dialog to dismiss without allowing.",
+    "value": "Όχι τώρα"
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedMessage": {
+    "description": "Dialog message shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "Για λήψη αυτού του στοιχείου, επιτρέψτε το ακατάλληλο περιεχόμενο τώρα ή στις Ρυθμίσεις ανά πάσα στιγμή."
+  },
+  "Amuseic.Settings.General.ExplicitDownloadBlockedTitle": {
+    "description": "Dialog title shown when attempting to download explicit content while explicit content is disabled.",
+    "value": "Δεν είναι δυνατή η λήψη αυτού του στοιχείου, διότι περιέχει ακατάλληλο περιεχόμενο."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedMessage": {
+    "description": "Dialog message shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "Για αναπαραγωγή αυτού του στοιχείου, επιτρέψτε το ακατάλληλο περιεχόμενο τώρα ή στις ρυθμίσεις ανά πάσα στιγμή."
+  },
+  "Amuseic.Settings.General.ExplicitPlayBlockedTitle": {
+    "description": "Dialog title shown when attempting to play explicit content while explicit content is disabled.",
+    "value": "Δεν είναι δυνατή η αναπαραγωγή αυτού του στοιχείου, διότι περιέχει ακατάλληλο περιεχόμενο."
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1723,6 +1895,14 @@
     "description": "Helper description for clearing lyrics cache.",
     "value": "Εκκαθάριση αποθηκευμένων εξωτερικών στίχων, μεταφράσεων και μεταγραφών."
   },
+  "Amuseic.Settings.Lyrics.CompactRomanization": {
+    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
+    "value": "Στενή απόσταση προφοράς"
+  },
+  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
+    "description": "Helper description for the Tight Romanization Spacing toggle.",
+    "value": "Αύξηση απόστασης λέξεων μόνο όταν ο οδηγός προφοράς είναι πιο πλατύς"
+  },
   "Amuseic.Settings.Lyrics.CustomKpoeUrl": {
     "description": "Label for custom self-hosted KPoe server URL.",
     "value": "Διεύθυνση URL προσαρμοσμένου διακομιστή KPoe"
@@ -1810,22 +1990,6 @@
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
     "value": "Δημιουργία προφοράς και μεταφράσεων που λείπουν με το ενσωματωμένο εργαλείο εκτός σύνδεσης ή τις επιλεγμένες διαδικτυακές υπηρεσίες"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanization": {
-    "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Στενή απόσταση προφοράς"
-  },
-  "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
-    "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Αύξηση απόστασης λέξεων μόνο όταν ο οδηγός προφοράς είναι πιο πλατύς"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
-    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Συμπερίληψη αγγλικών λέξεων στην προφορά"
-  },
-  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
-    "description": "Helper description for the English words in romanization toggle.",
-    "value": "Εμφάνιση και των αγγλικών λέξεων στη γραμμή προφοράς"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1927,6 +2091,14 @@
     "description": "Helper description for transliteration provider.",
     "value": "Λαμβάνει αυτόματα τη λατινοποίηση από το Lyrics Provider αν είναι δυνατόν. Διαφορετικά, η επιλεγμένη υπηρεσία θα την δημιουργήσει."
   },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
+    "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
+    "value": "Συμπερίληψη αγγλικών λέξεων στην προφορά"
+  },
+  "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
+    "description": "Helper description for the English words in romanization toggle.",
+    "value": "Εμφάνιση και των αγγλικών λέξεων στη γραμμή προφοράς"
+  },
   "Amuseic.Settings.Lyrics.Show": {
     "description": "Button text to reveal a masked API key.",
     "value": "Εμφάνιση"
@@ -2018,6 +2190,34 @@
   "Amuseic.Settings.ResetToDefaults": {
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Επαναφορά προεπιλογών"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Εμφανιζόμενο όνομα"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Το όνομά σας"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Άτομα που εγκρίνετε"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Όνομα χρήστη"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "όνομα_χρήστη"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Συνέχιση αναπαραγωγής"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Από @@name@@"
   },
   "Amuseic.UpNext.History": {
     "description": "Tab label in the Up Next drawer for viewing recently played tracks.",
@@ -2174,129 +2374,5 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Επαναφορά"
-  },
-  "Amuseic.UpNext.ContinuePlaying": {
-    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
-    "value": "Συνέχιση αναπαραγωγής"
-  },
-  "Amuseic.Detail.Requested": {
-    "description": "Button label when a follow request is pending.",
-    "value": "Στάλθηκε αίτημα"
-  },
-  "Amuseic.Detail.Unblock": {
-    "description": "Button label to unblock a blocked user.",
-    "value": "Κατάργηση αποκλεισμού"
-  },
-  "Amuseic.Detail.Block": {
-    "description": "Button label to block a user.",
-    "value": "Αποκλεισμός"
-  },
-  "Amuseic.Detail.Decline": {
-    "description": "Button label to decline a follow request.",
-    "value": "Απόρριψη"
-  },
-  "Amuseic.Detail.FollowRequests": {
-    "description": "Section header for incoming follow requests.",
-    "value": "Αιτήματα ακολούθησης"
-  },
-  "Amuseic.Social.Username": {
-    "description": "Field label for the user's @username handle in the profile editor.",
-    "value": "Όνομα χρήστη"
-  },
-  "Amuseic.Social.PeopleYouApprove": {
-    "description": "Privacy option label allowing only approved followers.",
-    "value": "Άτομα που εγκρίνετε"
-  },
-  "Amuseic.Cast.StopCasting": {
-    "description": "Button label to stop casting playback.",
-    "value": "Διακοπή μετάδοσης"
-  },
-  "Amuseic.Search.Kind.Song": {
-    "description": "Media kind label for a song.",
-    "value": "Τραγούδι"
-  },
-  "Amuseic.Search.Kind.Album": {
-    "description": "Media kind label for an album.",
-    "value": "Άλμπουμ"
-  },
-  "Amuseic.Search.Kind.Station": {
-    "description": "Media kind label for a radio station.",
-    "value": "Σταθμός"
-  },
-  "Amuseic.UpNext.FromAlbum": {
-    "description": "",
-    "value": "Από @@name@@"
-  },
-  "Amuseic.Search.FromYourLibrary": {
-    "description": "",
-    "value": "Από τη βιβλιοθήκη σας"
-  },
-  "Amuseic.Search.Kind.Artist": {
-    "description": "",
-    "value": "Καλλιτέχνης"
-  },
-  "Amuseic.Search.Kind.MusicVideo": {
-    "description": "",
-    "value": "Μουσικό βίντεο"
-  },
-  "Amuseic.Detail.AllTourDates": {
-    "description": "",
-    "value": "Όλες οι ημερομηνίες περιοδείας"
-  },
-  "Amuseic.Detail.ShowInAppleMusic": {
-    "description": "",
-    "value": "Εμφάνιση στο Apple Music"
-  },
-  "Amuseic.Library.FilterAll": {
-    "description": "",
-    "value": "Όλα"
-  },
-  "Amuseic.Library.FilterYourPlaylists": {
-    "description": "",
-    "value": "Οι λίστες αναπαραγωγής σας"
-  },
-  "Amuseic.Social.DisplayName": {
-    "description": "",
-    "value": "Εμφανιζόμενο όνομα"
-  },
-  "Amuseic.Social.DisplayNamePlaceholder": {
-    "description": "",
-    "value": "Το όνομά σας"
-  },
-  "Amuseic.Social.UsernamePlaceholder": {
-    "description": "",
-    "value": "όνομα_χρήστη"
-  },
-  "Amuseic.Cast.SpeakersAndTvs": {
-    "description": "",
-    "value": "Ηχεία και τηλεοράσεις"
-  },
-  "Amuseic.Cast.ThisComputer": {
-    "description": "",
-    "value": "Αυτός ο υπολογιστής"
-  },
-  "Amuseic.Cast.SecondScreen": {
-    "description": "",
-    "value": "Αυτή η συσκευή (Δεύτερη οθόνη)"
-  },
-  "Amuseic.Cast.WindowTitle": {
-    "description": "",
-    "value": "AMuseic — Δεύτερη οθόνη"
-  },
-  "Amuseic.Settings.Appearance.DisabledByTheme": {
-    "description": "",
-    "value": "Απενεργοποιήθηκε από το ενεργό θέμα"
-  },
-  "Amuseic.Settings.Appearance.TabInstalled": {
-    "description": "",
-    "value": "Εγκατεστημένα"
-  },
-  "Amuseic.Settings.Appearance.TabDiscover": {
-    "description": "",
-    "value": "Ανακάλυψη"
-  },
-  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
-    "description": "",
-    "value": "Επαναφορά των προεπιλεγμένων τιμών διαμόρφωσης αυτού του θέματος."
   }
 }
