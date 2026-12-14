@@ -1451,6 +1451,7 @@ Item {
                 clearColor: Theme.destructiveColor
                 dragGhostBg: "#48222228"
                 dragGhostBorder: "#55ffffff"
+            selectedBg: "#30ffffff"
                 onContextMenuRequested: (payload, gx, gy) => root.contextMenuRequested(payload, gx, gy)
             }
         }

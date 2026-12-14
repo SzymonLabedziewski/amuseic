@@ -2578,16 +2578,6 @@ impl MusicKitController {
         }
     }
 
-    pub async fn move_queue_item(&self, from: usize, to: usize) {
-        let moved = self.inner.write().await.queue.move_item(from, to);
-        if moved {
-            let len = self.inner.read().await.queue.items.len();
-            self.instance
-                .emit(MusicKitEvent::QueueItemsDidChange { len });
-            self.emit_snapshot().await;
-        }
-    }
-
     pub async fn remove_queue_item(&self, index: usize) {
         let (removed, was_current) = {
             let mut g = self.inner.write().await;
@@ -2604,6 +2594,51 @@ impl MusicKitController {
             } else {
                 self.emit_snapshot().await;
             }
+        }
+    }
+
+    /// Removes several entries in one pass so every index is resolved against the
+    /// queue as it was before the selection, not against async single-item removals.
+    pub async fn remove_queue_items(&self, indices: &[usize]) {
+        let mut sorted: Vec<usize> = indices.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        if sorted.is_empty() {
+            return;
+        }
+        let (removed, was_current, len) = {
+            let mut g = self.inner.write().await;
+            let was_current = g
+                .queue
+                .current_index
+                .is_some_and(|cur| sorted.contains(&cur));
+            let mut removed = false;
+            for &index in sorted.iter().rev() {
+                removed |= g.queue.remove_item(index);
+            }
+            (removed, was_current, g.queue.items.len())
+        };
+        if !removed {
+            return;
+        }
+        self.instance
+            .emit(MusicKitEvent::QueueItemsDidChange { len });
+        if was_current && len > 0 {
+            let _ = self.start_current_item().await;
+        } else {
+            self.emit_snapshot().await;
+        }
+    }
+
+    /// Moves a block of entries so it starts at `slot`, a boundary in the original
+    /// queue order. See [`QueueManager::move_items`].
+    pub async fn move_queue_items(&self, indices: &[usize], slot: usize) {
+        let moved = self.inner.write().await.queue.move_items(indices, slot);
+        if moved {
+            let len = self.inner.read().await.queue.items.len();
+            self.instance
+                .emit(MusicKitEvent::QueueItemsDidChange { len });
+            self.emit_snapshot().await;
         }
     }
 

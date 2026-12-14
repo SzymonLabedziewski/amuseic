@@ -692,6 +692,12 @@ fn spawn_batch_track_downloads(
     });
 }
 
+fn parse_queue_indices(raw: &str) -> Vec<usize> {
+    raw.split(',')
+        .filter_map(|part| part.trim().parse::<usize>().ok())
+        .collect()
+}
+
 impl qobject::PlayerBridge {
     pub fn init_player(mut self: Pin<&mut Self>) {
         static PLAYER_INIT: std::sync::atomic::AtomicBool =
@@ -1193,17 +1199,6 @@ impl qobject::PlayerBridge {
         });
     }
 
-    pub fn move_queue_item(self: Pin<&mut Self>, from_idx: i32, to_idx: i32) {
-        if from_idx < 0 || to_idx < 0 {
-            return;
-        }
-        let ctrl = Arc::clone(shared_controller());
-        shared_runtime().spawn(async move {
-            ctrl.move_queue_item(from_idx as usize, to_idx as usize)
-                .await;
-        });
-    }
-
     pub fn remove_queue_item(self: Pin<&mut Self>, index: i32) {
         if index < 0 {
             return;
@@ -1211,6 +1206,28 @@ impl qobject::PlayerBridge {
         let ctrl = Arc::clone(shared_controller());
         shared_runtime().spawn(async move {
             ctrl.remove_queue_item(index as usize).await;
+        });
+    }
+
+    pub fn remove_queue_items(self: Pin<&mut Self>, indices: &QString) {
+        let indices = parse_queue_indices(&indices.to_string());
+        if indices.is_empty() {
+            return;
+        }
+        let ctrl = Arc::clone(shared_controller());
+        shared_runtime().spawn(async move {
+            ctrl.remove_queue_items(&indices).await;
+        });
+    }
+
+    pub fn move_queue_items(self: Pin<&mut Self>, indices: &QString, slot: i32) {
+        let indices = parse_queue_indices(&indices.to_string());
+        if indices.is_empty() || slot < 0 {
+            return;
+        }
+        let ctrl = Arc::clone(shared_controller());
+        shared_runtime().spawn(async move {
+            ctrl.move_queue_items(&indices, slot as usize).await;
         });
     }
 

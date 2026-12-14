@@ -204,6 +204,80 @@ impl QueueManager {
         true
     }
 
+    /// Moves the items at `indices` together so the block starts at `slot`, a boundary
+    /// in the original item order. Dropping the block inside itself is a no-op.
+    pub fn move_items(&mut self, indices: &[usize], slot: usize) -> bool {
+        let mut sorted: Vec<usize> = indices
+            .iter()
+            .copied()
+            .filter(|&i| i < self.items.len())
+            .collect();
+        sorted.sort_unstable();
+        sorted.dedup();
+        if sorted.is_empty() || slot > self.items.len() {
+            return false;
+        }
+        let first = sorted[0];
+        let last = sorted[sorted.len() - 1];
+        if slot > first && slot <= last {
+            return false;
+        }
+        if self.current_index.is_some_and(|cur| sorted.contains(&cur)) {
+            return false;
+        }
+
+        let moved: Vec<MediaItem> = sorted.iter().map(|&i| self.items[i].clone()).collect();
+        let moved_ids: Vec<String> = moved.iter().map(|i| i.id.clone()).collect();
+        for &i in sorted.iter().rev() {
+            self.items.remove(i);
+        }
+
+        let insert_at = slot - sorted.iter().filter(|&&i| i < slot).count();
+        let lands_in_autoplay_zone = insert_at < self.items.len()
+            && self.items[insert_at].is_autoplay
+            && (insert_at == 0 || self.items[insert_at - 1].is_autoplay);
+        for (offset, mut item) in moved.into_iter().enumerate() {
+            if item.is_autoplay && !lands_in_autoplay_zone {
+                item.is_autoplay = false;
+            }
+            self.items.insert(insert_at + offset, item);
+        }
+
+        if let Some(cur) = self.current_index {
+            let shifted = cur - sorted.iter().filter(|&&i| i < cur).count();
+            self.current_index = Some(if insert_at <= shifted {
+                shifted + sorted.len()
+            } else {
+                shifted
+            });
+        }
+
+        if self.shuffle_mode == PlayerShuffleMode::Off {
+            self.unshuffled_items = self.items.clone();
+        } else {
+            let mut unshuffled_moved = Vec::with_capacity(moved_ids.len());
+            for id in &moved_ids {
+                if let Some(pos) = self.unshuffled_items.iter().position(|x| &x.id == id) {
+                    unshuffled_moved.push(self.unshuffled_items.remove(pos));
+                }
+            }
+            let insert_after = if insert_at == 0 {
+                0
+            } else {
+                self.items
+                    .get(insert_at - 1)
+                    .and_then(|prev| self.unshuffled_items.iter().position(|x| x.id == prev.id))
+                    .map(|p| p + 1)
+                    .unwrap_or(self.unshuffled_items.len())
+            };
+            for (offset, item) in unshuffled_moved.into_iter().enumerate() {
+                let at = (insert_after + offset).min(self.unshuffled_items.len());
+                self.unshuffled_items.insert(at, item);
+            }
+        }
+        true
+    }
+
     pub fn remove_item(&mut self, index: usize) -> bool {
         if index >= self.items.len() {
             return false;
@@ -533,5 +607,73 @@ mod tests {
             vec!["a"],
             "cleared upcoming resurrected on unshuffle"
         );
+    }
+
+    #[test]
+    fn move_items_moves_a_block_and_keeps_unshuffle_order() {
+        let mut q = QueueManager::default();
+        q.replace_queue(
+            vec![
+                make_item("a"),
+                make_item("b"),
+                make_item("c"),
+                make_item("d"),
+                make_item("e"),
+            ],
+            0,
+            None,
+            None,
+            None,
+        );
+
+        assert!(q.move_items(&[1, 2], 5));
+        assert_eq!(ids(&q), vec!["a", "d", "e", "b", "c"]);
+        assert_eq!(q.current_index, Some(0));
+
+        assert!(q.move_items(&[3, 4], 1));
+        assert_eq!(ids(&q), vec!["a", "b", "c", "d", "e"]);
+
+        q.set_shuffle_mode(PlayerShuffleMode::On);
+        q.set_shuffle_mode(PlayerShuffleMode::Off);
+        assert_eq!(ids(&q), vec!["a", "b", "c", "d", "e"]);
+    }
+
+    #[test]
+    fn move_items_into_itself_is_a_noop() {
+        let mut q = QueueManager::default();
+        q.replace_queue(
+            vec![make_item("a"), make_item("b"), make_item("c")],
+            0,
+            None,
+            None,
+            None,
+        );
+
+        assert!(!q.move_items(&[0, 1], 2));
+        assert_eq!(ids(&q), vec!["a", "b", "c"]);
+    }
+
+    #[test]
+    fn move_items_follows_the_current_index() {
+        let mut q = QueueManager::default();
+        q.replace_queue(
+            vec![
+                make_item("a"),
+                make_item("b"),
+                make_item("c"),
+                make_item("d"),
+                make_item("e"),
+            ],
+            3,
+            None,
+            None,
+            None,
+        );
+
+        assert!(q.move_items(&[0, 1], 5));
+        assert_eq!(ids(&q), vec!["c", "d", "e", "a", "b"]);
+        assert_eq!(q.current_index, Some(1));
+        assert!(!q.move_items(&[1], 4));
+        assert_eq!(q.current_index, Some(1));
     }
 }

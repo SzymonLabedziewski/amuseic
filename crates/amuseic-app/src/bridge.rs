@@ -638,10 +638,13 @@ pub mod qobject {
         fn play_queue_index(self: Pin<&mut PlayerBridge>, index: i32);
 
         #[qinvokable]
-        fn move_queue_item(self: Pin<&mut PlayerBridge>, from_idx: i32, to_idx: i32);
+        fn remove_queue_item(self: Pin<&mut PlayerBridge>, index: i32);
 
         #[qinvokable]
-        fn remove_queue_item(self: Pin<&mut PlayerBridge>, index: i32);
+        fn remove_queue_items(self: Pin<&mut PlayerBridge>, indices: &QString);
+
+        #[qinvokable]
+        fn move_queue_items(self: Pin<&mut PlayerBridge>, indices: &QString, slot: i32);
 
         #[qinvokable]
         fn clear_queue(self: Pin<&mut PlayerBridge>);

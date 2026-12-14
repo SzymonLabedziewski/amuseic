@@ -25,6 +25,7 @@ Item {
     property color clearColor: Theme.destructiveColor
     property color dragGhostBg: "#332c2c30"
     property color dragGhostBorder: "#44ffffff"
+    property color selectedBg: "#26ffffff"
     property color stickyHeaderBg: Theme.isDark ? "#eb202024" : "#f2ffffff"
 
     signal contextMenuRequested(var payload, real gx, real gy)
@@ -148,6 +149,11 @@ Item {
     property real dragPointerY: 0
     property real dropIndicatorContentY: -1
     property var dragItemData: null
+    property var dragBlockIndices: []
+
+    // Click-to-select state. A selection is always a contiguous run in on-screen order.
+    property var selectedQueueIndices: []
+    property int selectionAnchor: -1
 
     property int holdQueueIdx: -1
     property var holdItemData: null
@@ -169,6 +175,73 @@ Item {
             payload.queue_index = queueIndex
         }
         root.contextMenuRequested(payload, gx, gy)
+    }
+
+    // Queue indices in the order they appear on screen (Continue Playing, then Autoplay).
+    function selectableQueueIndices() {
+        const out = []
+        for (let i = 0; i < root.continueEntries.length; i++) {
+            out.push(root.continueEntries[i].queueIndex)
+        }
+        for (let i = 0; i < root.autoplayEntries.length; i++) {
+            out.push(root.autoplayEntries[i].queueIndex)
+        }
+        return out
+    }
+
+    function isSelected(queueIndex) {
+        return queueIndex >= 0 && root.selectedQueueIndices.indexOf(queueIndex) >= 0
+    }
+
+    function selectSingle(queueIndex) {
+        root.selectionAnchor = queueIndex
+        root.selectedQueueIndices = queueIndex >= 0 ? [queueIndex] : []
+    }
+
+    function extendSelectionTo(queueIndex) {
+        const list = root.selectableQueueIndices()
+        const anchorPos = list.indexOf(root.selectionAnchor)
+        const targetPos = list.indexOf(queueIndex)
+        if (anchorPos < 0 || targetPos < 0) {
+            root.selectSingle(queueIndex)
+            return
+        }
+        const lo = Math.min(anchorPos, targetPos)
+        const hi = Math.max(anchorPos, targetPos)
+        root.selectedQueueIndices = list.slice(lo, hi + 1)
+    }
+
+    function clearSelection() {
+        root.selectedQueueIndices = []
+        root.selectionAnchor = -1
+    }
+
+    function deleteSelection() {
+        if (!root.playerBridge || root.dragActive || root.selectedQueueIndices.length === 0) return
+        const indices = root.selectedQueueIndices.join(",")
+        root.clearSelection()
+        root.playerBridge.remove_queue_items(indices)
+    }
+
+    onCurIdxChanged: root.clearSelection()
+
+    // Drop selected indices that fall outside the queue after it shrinks or is replaced.
+    onAllQueueItemsChanged: {
+        if (root.selectedQueueIndices.length === 0) return
+        const valid = root.selectedQueueIndices.filter(i => i >= 0 && i < root.allQueueItems.length)
+        if (valid.length !== root.selectedQueueIndices.length) {
+            root.selectedQueueIndices = valid
+            if (valid.indexOf(root.selectionAnchor) < 0) {
+                root.selectionAnchor = valid.length > 0 ? valid[0] : -1
+            }
+        }
+    }
+
+    Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_Backspace) {
+            root.deleteSelection()
+            event.accepted = true
+        }
     }
 
     readonly property real _anchorHeaderOffset: root.showContinueSection
@@ -204,6 +277,10 @@ Item {
     }
 
     function beginDrag(queueIdx, itemData, pointerYInFlick, offsetInRow) {
+        if (!root.isSelected(queueIdx)) {
+            root.selectSingle(queueIdx)
+        }
+        root.dragBlockIndices = root.selectedQueueIndices.slice()
         root.dragActive = true
         root.justFinishedDrag = false
         root.dragSourceQueueIdx = queueIdx
@@ -286,19 +363,27 @@ Item {
         const fromIdx = root.dragSourceQueueIdx
         const targetIdx = root.dragTargetQueueIdx
         const after = root.dragInsertAfter
+        const block = root.dragBlockIndices.slice()
 
         root.dragActive = false
         root.justFinishedDrag = true
         root.dragSourceQueueIdx = -1
         root.dragTargetQueueIdx = -1
+        root.dragBlockIndices = []
         root.dropIndicatorContentY = -1
         root.dragItemData = null
 
-        if (root.playerBridge && fromIdx >= 0 && targetIdx >= 0) {
+        if (root.playerBridge && fromIdx >= 0 && targetIdx >= 0 && block.length > 0) {
             const slot = after ? (targetIdx + 1) : targetIdx
-            const toIdx = (fromIdx < slot) ? (slot - 1) : slot
-            if (toIdx >= 0 && toIdx !== fromIdx) {
-                root.playerBridge.move_queue_item(fromIdx, toIdx)
+            const sorted = block.slice().sort((a, b) => a - b)
+            const first = sorted[0]
+            const last = sorted[sorted.length - 1]
+            // Dropping the block inside itself leaves it where it is.
+            if (slot <= first || slot > last) {
+                const insertAt = slot - sorted.filter(i => i < slot).length
+                root.playerBridge.move_queue_items(sorted.join(","), slot)
+                root.selectionAnchor = insertAt
+                root.selectedQueueIndices = sorted.map((_, k) => insertAt + k)
             }
         }
         Qt.callLater(function() { root.justFinishedDrag = false })
@@ -310,6 +395,7 @@ Item {
         root.dragActive = false
         root.dragSourceQueueIdx = -1
         root.dragTargetQueueIdx = -1
+        root.dragBlockIndices = []
         root.dropIndicatorContentY = -1
         root.dragItemData = null
     }
@@ -397,7 +483,8 @@ Item {
         property bool showDivider: false
 
         readonly property bool isReorderable: !isHistory && queueIndex >= 0
-        readonly property bool isDraggedSource: root.dragActive && isReorderable && root.dragSourceQueueIdx === queueIndex
+        readonly property bool isDraggedSource: root.dragActive && isReorderable
+            && root.dragBlockIndices.indexOf(queueIndex) >= 0
         property real pressStartX: 0
         property real pressStartY: 0
         property bool movedDuringPress: false
@@ -406,9 +493,11 @@ Item {
         height: root.trackRowHeight
         radius: 8
         opacity: isDraggedSource ? 0.25 : 1.0
-        color: (!root.dragActive && (trackMouse.containsMouse || moreMouse.containsMouse))
-            ? root.hoverBg
-            : "transparent"
+        color: root.dragActive
+            ? "transparent"
+            : (root.isSelected(queueIndex)
+                ? root.selectedBg
+                : ((trackMouse.containsMouse || moreMouse.containsMouse) ? root.hoverBg : "transparent"))
 
         DragHandler {
             enabled: rowRoot.isReorderable
@@ -442,18 +531,32 @@ Item {
 
             onClicked: (mouse) => {
                 if (root.justFinishedDrag || root.dragActive) return
+                root.forceActiveFocus()
                 if (mouse.button === Qt.RightButton) {
                     const pt = trackMouse.mapToGlobal(mouse.x, mouse.y)
                     root.openItemContextMenu(rowRoot.itemObj, rowRoot.queueIndex, pt.x, pt.y)
                     return
                 }
-                if (mouse.button === Qt.LeftButton && root.playerBridge) {
-                    if (rowRoot.isHistory) {
+                if (mouse.button !== Qt.LeftButton) return
+                if (rowRoot.isHistory) {
+                    if (root.playerBridge) {
                         root.playerBridge.play_payload_json(JSON.stringify(rowRoot.itemObj), false)
-                    } else if (rowRoot.queueIndex >= 0) {
-                        root.playerBridge.play_queue_index(rowRoot.queueIndex)
                     }
+                    return
                 }
+                if (rowRoot.queueIndex < 0) return
+                if (mouse.modifiers & Qt.ShiftModifier) {
+                    root.extendSelectionTo(rowRoot.queueIndex)
+                } else {
+                    root.selectSingle(rowRoot.queueIndex)
+                }
+            }
+
+            onDoubleClicked: (mouse) => {
+                if (root.justFinishedDrag || root.dragActive) return
+                if (mouse.button !== Qt.LeftButton) return
+                if (rowRoot.isHistory || rowRoot.queueIndex < 0) return
+                if (root.playerBridge) root.playerBridge.play_queue_index(rowRoot.queueIndex)
             }
         }
 
