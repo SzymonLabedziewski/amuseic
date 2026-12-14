@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "IZKLOP"
+    "value": "Izklopljeno"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "SPREMLJAJ"
+    "value": "Spremljaj"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -385,7 +385,7 @@
   },
   "ASE.Web.Platform.Shared.AX.SignIn": {
     "description": "Button label to open the Apple Account sign-in dialog.",
-    "value": "Prijava"
+    "value": "Vpis"
   },
   "ASE.Web.Platform.Shared.AccountMenu.ProfileSettings": {
     "description": "Account menu action to edit the user's Apple Music social profile.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Prijavite se z računom Apple za sinhronizacijo knjižnice in predvajanje Lossless."
+    "value": "Vpišite se z računom Apple in odkrijte več glasbe, ki vam bo všeč."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Prijavite se s svojim računom Apple Account prek varnega okna za avtorizacijo Apple za dostop do knjižnice, pripetih vsebin in osebnih miksov."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "E-pošta računa Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Račun Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Geslo računa Apple"
+    "value": "Geslo"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Prilepite media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Vnesite 6-mestno potrditveno kodo, poslano na vašo zaupanja vredno napravo Apple."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Vnesite potrditveno kodo, poslano na telefonsko številko, povezano z vašim računom Apple"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1173,7 +1173,7 @@
   },
   "Amuseic.Settings.Audio.TransitionsSection": {
     "description": "Section heading in Playback settings for Sound Check, Gapless Playback, and Crossfade.",
-    "value": "PREHODI PREDVAJANJA"
+    "value": "Prehodi Predvajanja"
   },
   "Amuseic.Settings.Button.Open": {
     "description": "Default fallback button label for action rows in Settings.",
@@ -1245,11 +1245,11 @@
   },
   "Amuseic.Settings.Eq.Enhancements": {
     "description": "Section heading in Equalizer settings for Bass Boost, Clarity, Spatializer, and Preamp sliders.",
-    "value": "IZBOLJŠAVE ZVOKA"
+    "value": "Izboljšave Zvoka"
   },
   "Amuseic.Settings.Eq.GraphicEq": {
     "description": "Section heading in Equalizer settings above the 10-band frequency sliders.",
-    "value": "10-PASOVNI GRAFIČNI IZENAČEVALNIK"
+    "value": "10-pasovni Grafični Izenačevalnik"
   },
   "Amuseic.Settings.Eq.HeadphoneCrossfeed": {
     "description": "Slider label in Equalizer settings for Meier-style natural headphone crossfeed.",
@@ -1277,7 +1277,7 @@
   },
   "Amuseic.Settings.Eq.Presets": {
     "description": "Section heading in Equalizer settings above the genre sound preset chips.",
-    "value": "PREDNASTAVITVE"
+    "value": "Prednastavitve"
   },
   "Amuseic.Settings.Eq.ProtectionSection": {
     "description": "Section heading in Equalizer settings for anti-clipping, auto-preamp, and peak limiter controls.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Ali ste prepričani, da se želite odjaviti iz te naprave? Predvajanje Lossless ne bo na voljo, dokler se znova ne prijavite."
+    "value": "Ali ste prepričani, da se želite odjaviti iz te naprave? Sinhronizirana knjižnica in funkcije predvajanja v napravi ne bodo na voljo, dokler se znova ne vpišete."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Prijavljeno prek spleta · Prijavite se z računom Apple za predvajanje Lossless"
+    "value": "Prijavljeni prek spleta · Prijavite se z računom Apple za zvok Lossless in vse družabne funkcije"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Aggressive (24 hours)"
+    "value": "Agresivno (24 ur)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Moderate (12 hours)"
+    "value": "Zmerno (12 ur)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Custom transliteration prompt..."
+    "value": "Poziv za prečrkovanje po meri..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "Izberite, ali naj bo večje prikazano izvirno besedilo ali izgovorjava"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Dovoli zunanji vir za prečrkovanje in prevod"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Samodejno ustvari izgovorjavo in prevode"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Dovoli uporabo zunanjih storitev za izgovorjavo in prevod, kadar jih besedila ne vključujejo"
+    "value": "Ustvari manjkajočo izgovorjavo in prevode z vgrajenim romanizatorjem brez povezave ali izbranimi spletnimi storitvami"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Strnjen razmik prečrkovanja"
+    "value": "Tesnejši razmik izgovorjave"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Besede razmakni samo, ko je njihovo prečrkovanje širše"
+    "value": "Razmakni besede le, kadar je vodnik za izgovorjavo širši"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Prečrkuj angleške besede"
+    "value": "Vključi angleške besede v izgovorjavo"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Prikaži angleške besede tudi v vrstici prečrkovanja"
+    "value": "Prikaži angleške besede tudi v vrstici z izgovorjavo"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Override AI Transliteration Prompt"
+    "value": "Prepiši poziv za prečrkovanje z UI"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Use a custom prompt for Gemini/OpenRouter transliteration."
+    "value": "Uporabi poziv po meri za prečrkovanje z Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "Vizitka"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Disk {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Plošča @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Ponastavi"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Nadaljevanje predvajanja"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Zahtevano"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Odblokiraj"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Blokiraj"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Zavrni"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Zahteve za spremljanje"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Uporabniško ime"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Osebe, ki jih odobrite"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Ustavi predvajanje"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Skladba"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Postaja"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Iz @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Iz vaše knjižnice"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Izvajalec"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Glasbeni video"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Vsi datumi turneje"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Prikaži v Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Vse"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Vaši seznami predvajanja"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Prikazano ime"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Vaše ime"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "uporabnisko_ime"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Zvočniki in televizorji"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Ta računalnik"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Ta naprava (drugi zaslon)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Drugi zaslon"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Onemogočeno z aktivno temo"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Nameščeno"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Odkrijte"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Obnovi privzete konfiguracijske vrednosti te teme."
   }
 }

@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "POIS PÄÄLTÄ"
+    "value": "Pois"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "SEURAA"
+    "value": "Seuraa"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Kirjaudu Apple-tililläsi kirjaston synkronointia ja Lossless-toistoa varten."
+    "value": "Kirjaudu Apple-tilillesi ja löydä lisää musiikkia, josta pidät."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Kirjaudu sisään Apple-tililläsi suojatun Apple-valtuutusikkunan kautta käyttääksesi kirjastoasi, kiinnityksiäsi ja henkilökohtaisia miksauksiasi."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Apple-tilin sähköposti"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple‑tili"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Apple-tilin salasana"
+    "value": "Salasana"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Liitä media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Syötä luotettuun Apple-laitteeseesi lähetetty 6-numeroinen vahvistuskoodi."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Syötä Apple-tiliisi yhdistettyyn puhelinnumeroon lähetetty vahvistuskoodi"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1173,7 +1173,7 @@
   },
   "Amuseic.Settings.Audio.TransitionsSection": {
     "description": "Section heading in Playback settings for Sound Check, Gapless Playback, and Crossfade.",
-    "value": "TOISTON SIIRTYMÄT"
+    "value": "Toiston Siirtymät"
   },
   "Amuseic.Settings.Button.Open": {
     "description": "Default fallback button label for action rows in Settings.",
@@ -1245,11 +1245,11 @@
   },
   "Amuseic.Settings.Eq.Enhancements": {
     "description": "Section heading in Equalizer settings for Bass Boost, Clarity, Spatializer, and Preamp sliders.",
-    "value": "ÄÄNENPARANNUKSET"
+    "value": "Äänenparannukset"
   },
   "Amuseic.Settings.Eq.GraphicEq": {
     "description": "Section heading in Equalizer settings above the 10-band frequency sliders.",
-    "value": "10-ALUEINEN GRAAFINEN TAAJUUSKORJAIN"
+    "value": "10-alueinen Graafinen Taajuuskorjain"
   },
   "Amuseic.Settings.Eq.HeadphoneCrossfeed": {
     "description": "Slider label in Equalizer settings for Meier-style natural headphone crossfeed.",
@@ -1277,7 +1277,7 @@
   },
   "Amuseic.Settings.Eq.Presets": {
     "description": "Section heading in Equalizer settings above the genre sound preset chips.",
-    "value": "ESIASETUKSET"
+    "value": "Esiasetukset"
   },
   "Amuseic.Settings.Eq.ProtectionSection": {
     "description": "Section heading in Equalizer settings for anti-clipping, auto-preamp, and peak limiter controls.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Haluatko varmasti kirjautua ulos tästä laitteesta? Lossless-toisto ei ole käytettävissä ennen kuin kirjaudut uudelleen."
+    "value": "Haluatko varmasti kirjautua ulos tästä laitteesta? Synkronoitu kirjasto ja laitteen toisto-ominaisuudet eivät ole käytettävissä ennen kuin kirjaudut uudelleen sisään."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Kirjauduttu verkossa · Kirjaudu Apple-tililläsi Lossless-toistoa varten"
+    "value": "Kirjauduttu verkon kautta · Kirjaudu Apple-tililläsi saadaksesi Lossless-äänen ja täydet sosiaaliset ominaisuudet"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Aggressive (24 hours)"
+    "value": "Aggressiivinen (24 tuntia)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Moderate (12 hours)"
+    "value": "Kohtalainen (12 tuntia)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Custom transliteration prompt..."
+    "value": "Mukautettu translitterointikehote..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "Valitse, näytetäänkö alkuperäiset sanat vai ääntäminen suurempana"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Salli ulkoinen lähde translitteroinnille ja käännökselle"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Luo ääntäminen ja käännökset automaattisesti"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Salli ulkoisten palveluiden käyttö ääntämiseen ja kääntämiseen, kun sanoitukset eivät sisällä niitä"
+    "value": "Luo puuttuva ääntäminen ja käännökset sisäänrakennetulla offline-romanisoijalla tai valituilla verkkopalveluilla"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Tiivis translitteroinnin välistys"
+    "value": "Tiivis ääntämisen välistys"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Lisää sanojen väliin tilaa vain, kun translitterointi on sanaa leveämpi"
+    "value": "Lisää sanojen väliin tilaa vain, kun ääntämisohje on sanaa leveämpi"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Translitteroi englanninkieliset sanat"
+    "value": "Sisällytä englanninkieliset sanat ääntämiseen"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Näytä englanninkieliset sanat myös translitterointirivillä"
+    "value": "Näytä myös englanninkieliset sanat ääntämisrivillä"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Override AI Transliteration Prompt"
+    "value": "Korvaa tekoälyn translitterointikehote"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Use a custom prompt for Gemini/OpenRouter transliteration."
+    "value": "Käytä mukautettua kehotetta Gemini/OpenRouter-translitterointiin."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "Tietoja"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Levy {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "@@discNumber@@. levy"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Nollaa"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Jatka toistamista"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Pyydetty"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Poista esto"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Estä"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Hylkää"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Seuraamispyynnöt"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Käyttäjätunnus"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Hyväksymäsi henkilöt"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Lopeta suoratoisto"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Kappale"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Albumi"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "(asema)"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Kohteesta @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Kirjastostasi"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Artisti"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Musiikkivideo"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Kaikki kiertuepäivät"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Näytä Apple Musicissa"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Kaikki"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Omat soittolistat"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Näyttönimi"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Nimesi"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "käyttäjänimi"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Kaiuttimet ja televisiot"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Tämä tietokone"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Tämä laite (toinen näyttö)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Toinen näyttö"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Aktiivinen teema poisti tämän käytöstä"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Asennetut"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Löydä"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Palauta tämän teeman oletusasetukset."
   }
 }

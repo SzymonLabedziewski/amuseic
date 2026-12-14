@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "ΑΠΕΝΕΡΓΟΠΟΙΗΣΗ"
+    "value": "Όχι"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "ΑΚΟΛΟΥΘΗΣΗ"
+    "value": "Ακολούθηση"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Συνδεθείτε με τον λογαριασμό Apple για συγχρονισμό βιβλιοθήκης και αναπαραγωγή Lossless."
+    "value": "Συνδεθείτε με τον λογαριασμό Apple σας για να ανακαλύψετε περισσότερη μουσική που σας αρέσει."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Συνδεθείτε με τον λογαριασμό σας Apple μέσω του ασφαλούς παραθύρου εξουσιοδότησης της Apple για πρόσβαση στη βιβλιοθήκη, στις καρφίτσες και στις εξατομικευμένες μίξεις σας."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Email λογαριασμού Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Λογαριασμός Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Κωδικός λογαριασμού Apple"
+    "value": "Συνθηματικό"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Επικόλληση media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Εισαγάγετε τον 6ψήφιο κωδικό επαλήθευσης που στάλθηκε στην αξιόπιστη συσκευή Apple σας."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Εισαγάγετε τον κωδικό επαλήθευσης που στάλθηκε στον αριθμό τηλεφώνου που είναι συσχετισμένος με τον λογαριασμό Apple σας"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1173,7 +1173,7 @@
   },
   "Amuseic.Settings.Audio.TransitionsSection": {
     "description": "Section heading in Playback settings for Sound Check, Gapless Playback, and Crossfade.",
-    "value": "ΜΕΤΑΒΑΣΕΙΣ ΑΝΑΠΑΡΑΓΩΓΗΣ"
+    "value": "Μεταβασεις Αναπαραγωγης"
   },
   "Amuseic.Settings.Button.Open": {
     "description": "Default fallback button label for action rows in Settings.",
@@ -1245,11 +1245,11 @@
   },
   "Amuseic.Settings.Eq.Enhancements": {
     "description": "Section heading in Equalizer settings for Bass Boost, Clarity, Spatializer, and Preamp sliders.",
-    "value": "ΒΕΛΤΙΩΣΕΙΣ ΗΧΟΥ"
+    "value": "Βελτιωσεις Ηχου"
   },
   "Amuseic.Settings.Eq.GraphicEq": {
     "description": "Section heading in Equalizer settings above the 10-band frequency sliders.",
-    "value": "ΓΡΑΦΙΚΟΣ ΙΣΟΣΤΑΘΜΙΣΤΗΣ 10 ΖΩΝΩΝ"
+    "value": "Γραφικος Ισοσταθμιστης 10 Ζωνων"
   },
   "Amuseic.Settings.Eq.HeadphoneCrossfeed": {
     "description": "Slider label in Equalizer settings for Meier-style natural headphone crossfeed.",
@@ -1277,7 +1277,7 @@
   },
   "Amuseic.Settings.Eq.Presets": {
     "description": "Section heading in Equalizer settings above the genre sound preset chips.",
-    "value": "ΠΡΟΕΠΙΛΟΓΕΣ"
+    "value": "Προεπιλογες"
   },
   "Amuseic.Settings.Eq.ProtectionSection": {
     "description": "Section heading in Equalizer settings for anti-clipping, auto-preamp, and peak limiter controls.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Θέλετε σίγουρα να αποσυνδεθείτε από αυτήν τη συσκευή; Η αναπαραγωγή Lossless δεν θα είναι διαθέσιμη μέχρι να συνδεθείτε ξανά."
+    "value": "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε από αυτή τη συσκευή; Η συγχρονισμένη βιβλιοθήκη και οι λειτουργίες αναπαραγωγής συσκευής δεν θα είναι διαθέσιμες μέχρι να συνδεθείτε ξανά."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Συνδεδεμένο μέσω Web · Συνδεθείτε με λογαριασμό Apple για αναπαραγωγή Lossless"
+    "value": "Συνδεδεμένος μέσω Web · Συνδεθείτε με τον λογαριασμό Apple για ήχο Lossless και πλήρεις κοινωνικές λειτουργίες"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Επιθετική (2 ώρες)"
+    "value": "Επιθετική (24 ώρες)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Μέτρια (1 ώρα)"
+    "value": "Μέτρια (12 ώρες)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1804,28 +1804,28 @@
     "value": "Επιλέξτε αν οι αρχικοί στίχοι ή η προφορά θα εμφανίζονται με μεγαλύτερο μέγεθος"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Να επιτρέπονται εξωτερικές πηγές για μεταγραφή και μετάφραση"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Αυτόματη δημιουργία προφοράς & μεταφράσεων"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Να επιτρέπεται η χρήση εξωτερικών υπηρεσιών για προφορά και μετάφραση όταν δεν περιλαμβάνονται στους στίχους"
+    "value": "Δημιουργία προφοράς και μεταφράσεων που λείπουν με το ενσωματωμένο εργαλείο εκτός σύνδεσης ή τις επιλεγμένες διαδικτυακές υπηρεσίες"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Πυκνά διαστήματα λατινοποίησης"
+    "value": "Στενή απόσταση προφοράς"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Προσθήκη κενού μεταξύ λέξεων μόνο όταν η λατινοποίησή τους είναι πιο πλατιά"
+    "value": "Αύξηση απόστασης λέξεων μόνο όταν ο οδηγός προφοράς είναι πιο πλατύς"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Λατινοποίηση αγγλικών λέξεων"
+    "value": "Συμπερίληψη αγγλικών λέξεων στην προφορά"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Εμφάνιση των αγγλικών λέξεων και στη γραμμή λατινοποίησης"
+    "value": "Εμφάνιση και των αγγλικών λέξεων στη γραμμή προφοράς"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Παράκαμψη εντολής λατινοποίησης AI"
+    "value": "Παράκαμψη προτροπής μεταγραφής AI"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Χρησιμοποιήστε προσαρμοσμένες εντολές για λατινοποίηση Gemini/OpenRouter."
+    "value": "Χρήση προσαρμοσμένης προτροπής για μεταγραφή μέσω Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "Πληροφορίες"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Δίσκος {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Δίσκος @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Επαναφορά"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Συνέχιση αναπαραγωγής"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Στάλθηκε αίτημα"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Κατάργηση αποκλεισμού"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Αποκλεισμός"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Απόρριψη"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Αιτήματα ακολούθησης"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Όνομα χρήστη"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Άτομα που εγκρίνετε"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Διακοπή μετάδοσης"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Τραγούδι"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Άλμπουμ"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Σταθμός"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Από @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Από τη βιβλιοθήκη σας"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Καλλιτέχνης"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Μουσικό βίντεο"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Όλες οι ημερομηνίες περιοδείας"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Εμφάνιση στο Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Όλα"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Οι λίστες αναπαραγωγής σας"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Εμφανιζόμενο όνομα"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Το όνομά σας"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "όνομα_χρήστη"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Ηχεία και τηλεοράσεις"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Αυτός ο υπολογιστής"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Αυτή η συσκευή (Δεύτερη οθόνη)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Δεύτερη οθόνη"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Απενεργοποιήθηκε από το ενεργό θέμα"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Εγκατεστημένα"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Ανακάλυψη"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Επαναφορά των προεπιλεγμένων τιμών διαμόρφωσης αυτού του θέματος."
   }
 }

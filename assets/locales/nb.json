@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "AV"
+    "value": "Av"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "FØLG"
+    "value": "Følg"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Logg på med Apple-kontoen din for biblioteksynkronisering og Lossless-avspilling."
+    "value": "Logg på med Apple‑kontoen din for å finne mer musikk du vil like."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Logg på med Apple-kontoen din via det sikre Apple-autoriseringsvinduet for å få tilgang til biblioteket, festede elementer og personlige mikser."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "E-post for Apple-konto"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple‑konto"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Passord for Apple-konto"
+    "value": "Passord"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Lim inn media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Skriv inn den 6-sifrede bekreftelseskoden som ble sendt til din klarerte Apple-enhet."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Oppgi verifiseringskoden sendt til telefonnummeret som er knyttet til Apple‑kontoen din"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1173,7 +1173,7 @@
   },
   "Amuseic.Settings.Audio.TransitionsSection": {
     "description": "Section heading in Playback settings for Sound Check, Gapless Playback, and Crossfade.",
-    "value": "AVSPILLINGSOVERGANGER"
+    "value": "Avspillingsoverganger"
   },
   "Amuseic.Settings.Button.Open": {
     "description": "Default fallback button label for action rows in Settings.",
@@ -1245,11 +1245,11 @@
   },
   "Amuseic.Settings.Eq.Enhancements": {
     "description": "Section heading in Equalizer settings for Bass Boost, Clarity, Spatializer, and Preamp sliders.",
-    "value": "LYDFORBEDRINGER"
+    "value": "Lydforbedringer"
   },
   "Amuseic.Settings.Eq.GraphicEq": {
     "description": "Section heading in Equalizer settings above the 10-band frequency sliders.",
-    "value": "10-BÅNDS GRAFISK EQUALIZER"
+    "value": "10-bånds Grafisk Equalizer"
   },
   "Amuseic.Settings.Eq.HeadphoneCrossfeed": {
     "description": "Slider label in Equalizer settings for Meier-style natural headphone crossfeed.",
@@ -1277,7 +1277,7 @@
   },
   "Amuseic.Settings.Eq.Presets": {
     "description": "Section heading in Equalizer settings above the genre sound preset chips.",
-    "value": "FORHÅNDSINNSTILLINGER"
+    "value": "Forhåndsinnstillinger"
   },
   "Amuseic.Settings.Eq.ProtectionSection": {
     "description": "Section heading in Equalizer settings for anti-clipping, auto-preamp, and peak limiter controls.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Er du sikker på at du vil logge ut av denne enheten? Lossless-avspilling vil ikke være tilgjengelig før du logger på igjen."
+    "value": "Er du sikker på at du vil logge av denne enheten? Synkronisert bibliotek og avspillingsfunksjoner på enheten vil være utilgjengelige til du logger på igjen."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Logget på via Web · Logg på med Apple-kontoen din for Lossless-avspilling"
+    "value": "Logget på via nett · Logg på med Apple-kontoen din for Lossless-lyd og alle sosiale funksjoner"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Aggressive (24 hours)"
+    "value": "Aggressiv (24 timer)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Moderate (12 hours)"
+    "value": "Moderat (12 timer)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Custom transliteration prompt..."
+    "value": "Egendefinert translittereringsprompt..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "Velg om originalsangteksten eller uttalen skal vises større"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Tillat ekstern kilde for romanisering og oversettelse"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Generer uttale og oversettelser automatisk"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Tillat bruk av eksterne tjenester for uttale og oversettelse når sangtekster ikke inneholder dem"
+    "value": "Generer manglende uttale og oversettelser med den innebygde frakoblede romanisereren eller valgte nettjenester"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Kompakt avstand i uttale"
+    "value": "Tett uttaleavstand"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Legg bare til mellomrom mellom ord når uttalen er bredere"
+    "value": "Legg bare inn mellomrom mellom ord når uttaleveiledningen er bredere"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Romaniser engelske ord"
+    "value": "Inkluder engelske ord i uttale"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Vis også engelske ord i uttaleraden"
+    "value": "Vis engelske ord i uttaleraden også"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Override AI Transliteration Prompt"
+    "value": "Overstyr AI-translittereringsprompt"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Use a custom prompt for Gemini/OpenRouter transliteration."
+    "value": "Bruk en egendefinert prompt for translitterering med Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "Om"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Plate {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Plate @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Nullstill"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Fortsett avspilling"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Sendt"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Fjern blokkering"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Blokker"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Avslå"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Følgeforespørsler"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Brukernavn"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Personer du godkjenner"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Stopp castingen"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Låt"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Stasjon"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Fra @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Fra biblioteket ditt"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Artist"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Musikkvideo"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Alle turnédatoer"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Vis i Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Alle"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Dine spillelister"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Visningsnavn"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Navnet ditt"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "brukernavn"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Høyttalere og TV-er"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Denne datamaskinen"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Denne enheten (andre skjerm)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Andre skjerm"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Deaktivert av aktivt tema"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Installert"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Oppdag"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Gjenopprett standardinnstillingene for dette temaet."
   }
 }

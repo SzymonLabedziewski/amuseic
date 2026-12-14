@@ -128,7 +128,7 @@ Item {
                     spacing: 8
 
                     Text {
-                        text: "Speakers & TVs"
+                        text: Strings.t("Amuseic.Cast.SpeakersAndTvs")
                         font.pixelSize: 16
                         font.weight: Font.DemiBold
                         color: Theme.systemPrimary
@@ -236,7 +236,7 @@ Item {
                         }
 
                         Text {
-                            text: "This Computer"
+                            text: Strings.t("Amuseic.Cast.ThisComputer")
                             font.pixelSize: 14
                             font.weight: Font.Medium
                             color: Theme.systemPrimary
@@ -301,7 +301,7 @@ Item {
                                 spacing: 1
 
                                 Text {
-                                    text: "This Device (Second Screen)"
+                                    text: Strings.t("Amuseic.Cast.SecondScreen")
                                     font.pixelSize: 14
                                     font.weight: Font.Medium
                                     color: Theme.systemPrimary
@@ -526,7 +526,7 @@ Item {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Stop Casting"
+                            text: Strings.t("Amuseic.Cast.StopCasting")
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                             color: Theme.isDark ? "#ff6961" : "#d70015"

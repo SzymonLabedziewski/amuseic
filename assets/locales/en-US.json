@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "OFF"
+    "value": "Off"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "FOLLOW"
+    "value": "Follow"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -289,11 +289,11 @@
   },
   "ASE.Web.Music.Shared.Footer.CookiePolicy.Text": {
     "description": "Footer link label for the cookie notice.",
-    "value": "Cookie Warning"
+    "value": "Cookie Notice"
   },
   "ASE.Web.Music.Shared.Footer.TermsOfUse.Text": {
     "description": "Footer link label for the Apple Media Services terms of use.",
-    "value": "Internet Service Terms"
+    "value": "Terms of Service"
   },
   "ASE.Web.Music.Shared.Truncate.More": {
     "description": "Inline button to expand truncated editorial notes, album descriptions, or artist biographies.",
@@ -385,7 +385,7 @@
   },
   "ASE.Web.Platform.Shared.AX.SignIn": {
     "description": "Button label to open the Apple Account sign-in dialog.",
-    "value": "Sign in"
+    "value": "Sign In"
   },
   "ASE.Web.Platform.Shared.AccountMenu.ProfileSettings": {
     "description": "Account menu action to edit the user's Apple Music social profile.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Sign in with your Apple Account for library sync and Lossless playback."
+    "value": "Sign in with your Apple Account to discover more music you'll love."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Sign in with your Apple Account using the secure Apple authorization window to access your library, pins, and personalized mixes."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Apple Account Email"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple Account"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Apple Account Password"
+    "value": "Password"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Paste media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Enter the 6-digit verification code sent to your trusted Apple device."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Enter the verification code sent to the phone number associated with your Apple Account"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -545,7 +545,7 @@
   },
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
-    "value": "Sign in to access your library, personalized mixes, pins, and Listen Now recommendations."
+    "value": "Sign in to access your library, personalized mixes, pins, and Home recommendations."
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Are you sure you want to sign out of this device? Lossless playback will be unavailable until you sign in again."
+    "value": "Are you sure you want to sign out of this device? Synced library and device playback features will be unavailable until you sign in again."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Logged in via Web · Sign in with your Apple Account for Lossless playback"
+    "value": "Signed in via Web · Sign in with your Apple Account for Lossless audio and full social features"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Aggressive (2 hours)"
+    "value": "Aggressive (24 hours)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Moderate (1 hour)"
+    "value": "Moderate (12 hours)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Custom romanization prompt..."
+    "value": "Custom transliteration prompt..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "Choose whether lyrics or pronunciation is shown larger when both appear."
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Allow external source for romanization and translation"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Auto-Generate Pronunciation & Translations"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Allow using external services for pronunciation and translation when lyrics don’t include them"
+    "value": "Generate missing pronunciation and translations using the built-in offline romanizer or your selected online services"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Tight Romanization Spacing"
+    "value": "Tight Pronunciation Spacing"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Only space words apart when their romanization is wider"
+    "value": "Only space words apart when their pronunciation guide is wider"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Romanize English Words"
+    "value": "Include English Words in Pronunciation"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Show English words in the romanization row too"
+    "value": "Show English words in the pronunciation row too"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Override AI Romanization Prompt"
+    "value": "Override AI Transliteration Prompt"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Use a custom prompt for Gemini/OpenRouter romanization."
+    "value": "Use a custom prompt for Gemini/OpenRouter transliteration."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "About"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Disc {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Disc @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2049,7 +2049,7 @@
   },
   "FUSE.Onboarding.SelectionsWillInspire.ListenNow": {
     "description": "Helper text shown on empty recommendation views explaining how user tastes shape Listen Now.",
-    "value": "Your selections will inspire the recommendations that we make in Listen Now."
+    "value": "Your selections will inspire the recommendations that we make in Home."
   },
   "FUSE.Search.Clear": {
     "description": "Button label to clear the recent searches history list.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Reset"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Continue Playing"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Requested"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Unblock"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Block"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Decline"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Follow Requests"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Username"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "People You Approve"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Stop casting"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Song"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Station"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "From @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "From Your Library"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Artist"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Music Video"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "All Tour Dates"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Show in Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "All"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Your Playlists"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Display Name"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Your name"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "username"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Speakers & TVs"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "This Computer"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "This Device (Second Screen)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Second Screen"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Disabled by active theme"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Installed"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Discover"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Restore this theme's default configuration values."
   }
 }

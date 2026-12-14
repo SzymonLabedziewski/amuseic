@@ -677,9 +677,9 @@ ColumnLayout {
 
         Repeater {
             model: root.isAllPlaylistsPage ? [
-                { key: "all", label: "All" },
-                { key: "yours", label: "Your Playlists" },
-                { key: "apple", label: "Apple Music" }
+                { key: "all", label: Strings.t("Amuseic.Library.FilterAll") },
+                { key: "yours", label: Strings.t("Amuseic.Library.FilterYourPlaylists") },
+                { key: "apple", label: Strings.t("ASE.Web.Music.AppleMusic") }
             ] : []
             delegate: Rectangle {
                 required property var modelData

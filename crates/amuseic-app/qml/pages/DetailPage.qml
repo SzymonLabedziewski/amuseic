@@ -1008,9 +1008,7 @@ ColumnLayout {
                         }
 
                         Text {
-                            text: root.detailSocialBadges.length === 1
-                                ? Strings.t("ASE.Web.Music.Social.Friends.Listening.one")
-                                : Strings.t("ASE.Web.Music.Social.Friends.Listening.other", { count: root.detailSocialBadges.length })
+                            text: Strings.plural("ASE.Web.Music.Social.Friends.Listening", root.detailSocialBadges.length)
                             font.family: Typography.fontFamily
                             font.pixelSize: Typography.calloutSize
                             font.weight: Font.Medium
@@ -1413,7 +1411,7 @@ ColumnLayout {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "All Tour Dates"
+                        text: Strings.t("Amuseic.Detail.AllTourDates")
                         font.family: Typography.fontFamily
                         font.pixelSize: Typography.calloutSize
                         font.weight: Font.DemiBold
@@ -1495,9 +1493,9 @@ ColumnLayout {
                         text: root.followState === "following"
                             ? Strings.t("FUSE.Social.Following")
                             : (root.followState === "requested"
-                                ? "Requested"
+                                ? Strings.t("Amuseic.Detail.Requested")
                                 : (root.followState === "blocked"
-                                    ? "Unblock"
+                                    ? Strings.t("Amuseic.Detail.Unblock")
                                     : Strings.t("ASE.Web.Music.Library.PlaylistCollaborators.Follow")))
                         font.family: Typography.fontFamily
                         font.pixelSize: Typography.title3Size
@@ -1533,7 +1531,7 @@ ColumnLayout {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "Block"
+                        text: Strings.t("Amuseic.Detail.Block")
                         font.family: Typography.fontFamily
                         font.pixelSize: Typography.title3Size
                         font.weight: Font.Medium
@@ -2266,7 +2264,7 @@ ColumnLayout {
             id: showInAppleMusicTxt
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: "Show in Apple Music"
+            text: Strings.t("Amuseic.Detail.ShowInAppleMusic")
             font.family: Typography.fontFamily
             font.pixelSize: Typography.bodySize
             font.weight: Font.Medium
@@ -3070,7 +3068,7 @@ ColumnLayout {
                     Text {
                         Layout.leftMargin: root.gutter
                         Layout.rightMargin: root.gutter
-                        text: (modelData.title || "Follow Requests") + " (" + ((modelData.items || []).length) + ")"
+                        text: (modelData.title || Strings.t("Amuseic.Detail.FollowRequests")) + " (" + ((modelData.items || []).length) + ")"
                         font.family: Typography.fontFamily
                         font.pixelSize: Typography.title2Size
                         font.weight: Font.Bold
@@ -3160,7 +3158,7 @@ ColumnLayout {
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: "Decline"
+                                        text: Strings.t("Amuseic.Detail.Decline")
                                         font.family: Typography.fontFamily
                                         font.pixelSize: Typography.subheadSize
                                         font.weight: Font.Medium

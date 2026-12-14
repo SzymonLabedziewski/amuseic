@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "התחבר עם חשבון Apple לסנכרון הספרייה והשמעה באיכות Lossless."
+    "value": "התחברות עם חשבון ה-Apple שלך תאפשר לך לגלות עוד המון מוזיקה מדהימה."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "התחבר עם חשבון Apple שלך באמצעות חלון האימות המאובטח של Apple כדי לגשת לספרייה, להצמדות ולמיקסים המותאמים אישית שלך."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "דוא״ל של חשבון Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "חשבון Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "סיסמת חשבון Apple"
+    "value": "סיסמה"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "הדבק media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "הזן את קוד האימות בן 6 הספרות שנשלח למכשיר Apple המהימן שלך."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "יש להזין את קוד האימות שנשלח למספר הטלפון המשויך לחשבון ה-Apple שלך"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "האם אתה בטוח שברצונך להתנתק ממכשיר זה? השמעת Lossless לא תהיה זמינה עד שתתחבר שוב."
+    "value": "האם ברצונך להתנתק ממכשיר זה? ספרייה מסונכרנת ותכונות השמעה במכשיר לא יהיו זמינות עד שתתחבר שוב."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "מחובר דרך האינטרנט · התחבר עם חשבון Apple להשמעת Lossless"
+    "value": "מחובר דרך האינטרנט · התחבר עם חשבון Apple שלך עבור שמע Lossless ותכונות חברתיות מלאות"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "אגרסיבי (שעתיים)"
+    "value": "אגרסיבי (24 שעות)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "מתון (שעה אחת)"
+    "value": "מתון (12 שעות)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1804,28 +1804,28 @@
     "value": "בחר אם להציג את המילים המקוריות או את ההגייה בגדול יותר"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "אפשר מקור חיצוני לתעתיק ותרגום"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "יצירת הגייה ותרגומים אוטומטית"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "אפשר שימוש בשירותים חיצוניים להגייה ולתרגום כאשר המילים אינן כוללות אותם"
+    "value": "יצירת הגייה ותרגומים חסרים באמצעות ממיר האותיות הלא-מקוון המובנה או השירותים המקוונים שבחרת"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "ריווח תעתיק הדוק"
+    "value": "ריווח הגייה צפוף"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "הרווח בין מילים רק כשהתעתיק רחב מהמילה"
+    "value": "רווח בין מילים רק כאשר מדריך ההגייה רחב יותר"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "תעתיק מילים באנגלית"
+    "value": "כלול מילים באנגלית בהגייה"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "הצג מילים באנגלית גם בשורת התעתיק"
+    "value": "הצגת מילים באנגלית גם בשורת ההגייה"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "עקוף הנחיית רומניזציה AI"
+    "value": "עקיפת הנחיית תעתיק AI"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "השתמש בהנחיות מותאמות אישית לרומניזציה של Gemini/OpenRouter."
+    "value": "שימוש בהנחיה מותאמת אישית לתעתיק ב-Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "מידע"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "דיסק {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "תקליטור @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "איפוס"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "המשך בהפעלה"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "הבקשה נשלחה"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "ביטול החסימה"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "חסימה"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "סירוב"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "בקשות מעקב"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "שם משתמש"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "אנשים שאישרת"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "עצירת העברה"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "שיר"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "אלבום"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "תחנה"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "מתוך @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "מהספרייה שלך"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "אמן"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "קליפ"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "כל תאריכי ההופעות"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "הצג ב-Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "הכל"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "הפלייליסטים שלך"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "שם תצוגה"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "השם שלך"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "שם_משתמש"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "רמקולים וטלוויזיות"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "מחשב זה"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "מכשיר זה (מסך שני)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — מסך שני"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "מושבת על ידי ערכת הנושא הפעילה"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "מותקנות"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "גילוי"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "שחזור ערכי התצורה המוגדרים כברירת מחדל של ערכת נושא זו."
   }
 }

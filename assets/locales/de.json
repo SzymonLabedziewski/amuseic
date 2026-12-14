@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "AUS"
+    "value": "Aus"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "FOLGEN"
+    "value": "Folgen"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -293,7 +293,7 @@
   },
   "ASE.Web.Music.Shared.Footer.TermsOfUse.Text": {
     "description": "Footer link label for the Apple Media Services terms of use.",
-    "value": "Nutzungsbedingungen für Internetdienste"
+    "value": "Nutzungsbedingungen"
   },
   "ASE.Web.Music.Shared.Truncate.More": {
     "description": "Inline button to expand truncated editorial notes, album descriptions, or artist biographies.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Melde dich mit deinem Apple Account für Mediathek-Synchronisierung und Lossless-Wiedergabe an."
+    "value": "Melde dich mit deinem Apple Account an, um mehr Musik nach deinem Geschmack zu entdecken."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Melde dich mit deinem Apple Account über das sichere Apple-Autorisierungsfenster an, um auf deine Mediathek, angepinnte Elemente und persönliche Mixe zuzugreifen."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Apple Account-E-Mail"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple Account"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Apple Account-Passwort"
+    "value": "Passwort"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "media-user-token einfügen..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Gib den 6-stelligen Bestätigungscode ein, der an dein vertrauenswürdiges Apple-Gerät gesendet wurde."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Bestätigungscode eingeben, der an die mit deinem Apple Account verknüpfte Telefonnummer gesendet wurde"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1173,7 +1173,7 @@
   },
   "Amuseic.Settings.Audio.TransitionsSection": {
     "description": "Section heading in Playback settings for Sound Check, Gapless Playback, and Crossfade.",
-    "value": "WIEDERGABEÜBERGÄNGE"
+    "value": "Wiedergabeübergänge"
   },
   "Amuseic.Settings.Button.Open": {
     "description": "Default fallback button label for action rows in Settings.",
@@ -1245,11 +1245,11 @@
   },
   "Amuseic.Settings.Eq.Enhancements": {
     "description": "Section heading in Equalizer settings for Bass Boost, Clarity, Spatializer, and Preamp sliders.",
-    "value": "KLANGVERBESSERUNGEN"
+    "value": "Klangverbesserungen"
   },
   "Amuseic.Settings.Eq.GraphicEq": {
     "description": "Section heading in Equalizer settings above the 10-band frequency sliders.",
-    "value": "10-BAND-GRAFIK-EQUALIZER"
+    "value": "10-band-grafik-equalizer"
   },
   "Amuseic.Settings.Eq.HeadphoneCrossfeed": {
     "description": "Slider label in Equalizer settings for Meier-style natural headphone crossfeed.",
@@ -1277,7 +1277,7 @@
   },
   "Amuseic.Settings.Eq.Presets": {
     "description": "Section heading in Equalizer settings above the genre sound preset chips.",
-    "value": "VOREINSTELLUNGEN"
+    "value": "Voreinstellungen"
   },
   "Amuseic.Settings.Eq.ProtectionSection": {
     "description": "Section heading in Equalizer settings for anti-clipping, auto-preamp, and peak limiter controls.",
@@ -1325,7 +1325,7 @@
   },
   "Amuseic.Settings.General.AccountAndRegion": {
     "description": "Section heading in General settings grouping Apple Account, Country & Region, and Language.",
-    "value": "Account & Region"
+    "value": "Konto & Region"
   },
   "Amuseic.Settings.General.AnimatedArt": {
     "description": "Toggle title in Appearance settings to enable animated cover art playback.",
@@ -1393,7 +1393,7 @@
   },
   "Amuseic.Settings.General.CastingAndTv": {
     "description": "Section heading in General settings for casting and TV display options.",
-    "value": "Casting & TV"
+    "value": "Übertragung & TV"
   },
   "Amuseic.Settings.General.Change": {
     "description": "Button label in General settings to open the Country & Region switcher.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Möchtest du dich wirklich von diesem Gerät abmelden? Lossless-Wiedergabe ist erst nach erneuter Anmeldung wieder verfügbar."
+    "value": "Möchtest du dich wirklich von diesem Gerät abmelden? Synchronisierte Mediathek- und Gerätewiedergabefunktionen sind nicht verfügbar, bis du dich erneut anmeldest."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Über Web angemeldet · Melde dich mit deinem Apple Account für Lossless-Wiedergabe an"
+    "value": "Über Web angemeldet · Mit deinem Apple-Account anmelden für Lossless-Audio und alle sozialen Funktionen"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Aggressiv (2 Stunden)"
+    "value": "Aggressiv (24 Stunden)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Moderat (1 Stunde)"
+    "value": "Moderat (12 Stunden)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Eigener Romanisierungs-Prompt..."
+    "value": "Benutzerdefinierter Transliterations-Prompt..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "Wähle, ob der Originaltext oder die Aussprache größer angezeigt wird"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Externe Quelle für Romanisierung und Übersetzung erlauben"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Aussprache & Übersetzungen automatisch generieren"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Externe Dienste für Aussprache und Übersetzung verwenden, wenn Liedtexte diese nicht enthalten"
+    "value": "Fehlende Aussprache und Übersetzungen mit dem integrierten Offline-Romanisierer oder den ausgewählten Onlinediensten generieren"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Kompakter Romanisierungsabstand"
+    "value": "Kompakter Aussprache-Abstand"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Wörter nur auseinanderrücken, wenn ihre Romanisierung breiter ist"
+    "value": "Wörter nur dann weiter auseinandersetzen, wenn die Aussprachehilfe breiter ist"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Englische Wörter romanisieren"
+    "value": "Englische Wörter in Aussprache einbeziehen"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Englische Wörter auch in der Romanisierungszeile anzeigen"
+    "value": "Englische Wörter ebenfalls in der Aussprachezeile anzeigen"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "AI-Romanisierungs-Prompt überschreiben"
+    "value": "KI-Transliterations-Prompt überschreiben"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Verwenden Sie benutzerdefinierte Prompts für die Gemini/OpenRouter-Romanisierung."
+    "value": "Einen benutzerdefinierten Prompt für die Transliteration mit Gemini/OpenRouter verwenden."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "Über"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "CD {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Disc @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Zurücksetzen"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Wiedergabe fortsetzen"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Angefordert"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Blockierung aufheben"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Blockieren"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Ablehnen"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Anfragen zum Folgen"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Benutzername"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Von dir bestätigte Personen"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Streaming beenden"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Titel"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Sender"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Aus @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Aus deiner Mediathek"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Künstler"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Musikvideo"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Alle Tourdaten"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "In Apple Music anzeigen"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Alle"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Deine Playlists"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Anzeigename"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Dein Name"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "benutzername"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Lautsprecher & TVs"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Dieser Computer"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Dieses Gerät (Zweitbildschirm)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Zweitbildschirm"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Durch aktives Design deaktiviert"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Installiert"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Entdecken"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Standardkonfigurationswerte dieses Designs wiederherstellen."
   }
 }

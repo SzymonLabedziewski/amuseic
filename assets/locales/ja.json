@@ -289,11 +289,11 @@
   },
   "ASE.Web.Music.Shared.Footer.CookiePolicy.Text": {
     "description": "Footer link label for the cookie notice.",
-    "value": "Cookieに関する警告"
+    "value": "Cookieに関するお知らせ"
   },
   "ASE.Web.Music.Shared.Footer.TermsOfUse.Text": {
     "description": "Footer link label for the Apple Media Services terms of use.",
-    "value": "インターネットサービス規約"
+    "value": "利用規約"
   },
   "ASE.Web.Music.Shared.Truncate.More": {
     "description": "Inline button to expand truncated editorial notes, album descriptions, or artist biographies.",
@@ -385,7 +385,7 @@
   },
   "ASE.Web.Platform.Shared.AX.SignIn": {
     "description": "Button label to open the Apple Account sign-in dialog.",
-    "value": "ログイン"
+    "value": "サインイン"
   },
   "ASE.Web.Platform.Shared.AccountMenu.ProfileSettings": {
     "description": "Account menu action to edit the user's Apple Music social profile.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "ライブラリ同期とロスレス再生のためにApple Accountでサインインしてください。"
+    "value": "お気に入りの音楽をさらに見つけるには、Apple Accountでサインインしてください。"
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "安全なApple認証ウィンドウからApple Accountでサインインして、ライブラリ、ピン留め、パーソナルミックスにアクセスします。"
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Apple Accountのメールアドレス"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple Account"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Apple Accountのパスワード"
+    "value": "パスワード"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "media-user-tokenをペースト..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "信頼済みのAppleデバイスに送信された6桁の確認コードを入力してください。"
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Apple Accountに関連付けられている電話番号に送信された確認コードを入力してください"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "このデバイスからサインアウトしてもよろしいですか？再度サインインするまでロスレス再生は利用できません。"
+    "value": "このデバイスからサインアウトしてもよろしいですか？再度サインインするまで、同期されたライブラリとデバイス再生機能は利用できません。"
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Web経由でログイン中 · ロスレス再生にはApple Accountでサインインしてください"
+    "value": "Web経由でサインイン中 · Apple Accountでサインインするとロスレスオーディオとすべてのソーシャル機能が利用できます"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "積極的 (2時間)"
+    "value": "積極的（24時間）"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "標準 (1時間)"
+    "value": "標準（12時間）"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "カスタムローマ字化プロンプト..."
+    "value": "カスタム音訳プロンプト..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "元の歌詞と発音のどちらを大きく表示するか選択します"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "音訳と翻訳に外部ソースを許可"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "発音ガイドと翻訳を自動生成"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "歌詞に発音や翻訳が含まれていない場合、外部サービスの使用を許可します。"
+    "value": "内蔵のオフラインローマ字変換または選択したオンラインサービスを使って、不足している発音ガイドと翻訳を生成します"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "発音の間隔を詰める"
+    "value": "発音ガイドの間隔を詰める"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "発音が単語より幅広い場合のみ、単語の間隔を空けます"
+    "value": "発音ガイドが元の単語より広い場合のみ間隔を空けます"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "英単語にも発音を表示"
+    "value": "発音行に英単語も含める"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "発音の行にも英単語を表示します"
+    "value": "発音ガイドの行にも英単語を表示します"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "AI 発音ガイドプロンプトを上書きする"
+    "value": "AI音訳プロンプトを上書き"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Gemini/OpenRouter 発音ガイドにカスタムプロンプトを使用します。"
+    "value": "Gemini / OpenRouter の音訳にカスタムプロンプトを使用します。"
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "情報"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "ディスク{discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "ディスク@@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "リセット"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "再生を続ける"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "リクエスト済み"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "ブロックを解除"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "ブロック"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "拒否"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "フォローリクエスト"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "ユーザ名"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "承認されたユーザ"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "キャストを停止"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "曲"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "アルバム"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "ステーション"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "@@name@@ から"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "ライブラリから"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "アーティスト"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "ミュージックビデオ"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "すべてのツアー日程"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Apple Musicで表示"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "すべて"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "マイプレイリスト"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "表示名"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "あなたの名前"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "ユーザー名"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "スピーカーとテレビ"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "このコンピュータ"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "このデバイス（セカンドスクリーン）"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — セカンドスクリーン"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "現在のテーマにより無効"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "インストール済み"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "見つける"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "このテーマのデフォルト設定値を復元します。"
   }
 }

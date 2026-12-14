@@ -289,11 +289,11 @@
   },
   "ASE.Web.Music.Shared.Footer.CookiePolicy.Text": {
     "description": "Footer link label for the cookie notice.",
-    "value": "Cookie 警告"
+    "value": "Cookie 聲明"
   },
   "ASE.Web.Music.Shared.Footer.TermsOfUse.Text": {
     "description": "Footer link label for the Apple Media Services terms of use.",
-    "value": "網際網路服務條款"
+    "value": "服務條款"
   },
   "ASE.Web.Music.Shared.Truncate.More": {
     "description": "Inline button to expand truncated editorial notes, album descriptions, or artist biographies.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "使用您的 Apple 帳號登入以同步資料庫與保真壓縮播放。"
+    "value": "登入你的「Apple 帳號」來探索更多喜愛的音樂。"
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "透過安全的 Apple 授權視窗登入你的 Apple 帳號，以存取你的資料庫、釘選項目與個人化合輯。"
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Apple 帳號電子郵件"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple 帳號"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Apple 帳號密碼"
+    "value": "密碼"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "貼上 media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "請輸入傳送至受信任 Apple 裝置的 6 位數驗證碼。"
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "輸入已傳送至與你「Apple 帳號」綁定之電話號碼的驗證碼"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "確定要登出此裝置嗎？重新登入前將無法使用保真壓縮播放。"
+    "value": "確定要登出此裝置嗎？在重新登入之前，已同步的資料庫和裝置播放功能將無法使用。"
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "已透過網頁登入 · 使用 Apple 帳號登入以啟用保真壓縮播放"
+    "value": "已透過網頁登入 · 登入 Apple 帳號以使用無損音訊與完整社交功能"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "積極（2 小時）"
+    "value": "積極（24 小時）"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "中等（1 小時）"
+    "value": "適中（12 小時）"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "自訂羅馬拼音提示詞..."
+    "value": "自訂音譯提示詞..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,12 +1804,12 @@
     "value": "選擇以較大字體顯示原文歌詞還是發音"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "允許使用外部來源進行音譯與翻譯"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "自動產生發音與翻譯"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "當歌詞未包含發音或翻譯時，允許使用外部服務。"
+    "value": "使用內建離線羅馬拼音轉換器或所選線上服務產生缺少的發音與翻譯"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
@@ -1817,15 +1817,15 @@
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "僅在發音比單字更寬時才拉開單字間距"
+    "value": "僅在發音標示比原詞更寬時才拉開詞距"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "為英文單字標註發音"
+    "value": "在發音中顯示英文單字"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "在發音行中同時顯示英文單字"
+    "value": "在發音列中也顯示英文單字"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "覆蓋 AI 拼音/注音提示詞"
+    "value": "覆寫 AI 音譯提示詞"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "針對 Gemini/OpenRouter 拼音/注音使用自訂提示詞。"
+    "value": "為 Gemini/OpenRouter 音譯使用自訂提示詞。"
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "關於"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "光碟 {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "光碟 @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "重置"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "繼續播放"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "已傳送要求"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "解除封鎖"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "封鎖"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "拒絕"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "追蹤要求"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "使用者名稱"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "你核准的人"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "停止投放"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "歌曲"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "專輯"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "電台"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "來自《@@name@@》"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "來自你的資料庫"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "藝人"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "音樂錄影帶"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "所有巡演日期"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "在 Apple Music 中顯示"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "全部"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "你的播放列表"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "顯示名稱"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "你的名稱"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "使用者名稱"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "揚聲器與電視"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "這台電腦"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "此裝置（第二螢幕）"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — 第二螢幕"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "已被目前主題停用"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "已安裝"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "探索"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "還原此主題的預設設定值。"
   }
 }

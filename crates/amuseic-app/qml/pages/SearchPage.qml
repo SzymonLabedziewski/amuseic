@@ -50,13 +50,13 @@ ColumnLayout {
 
     function _kindLabel(kind) {
         const k = String(kind || "").toLowerCase()
-        if (k === "artists" || k === "artist" || k === "library-artists") return "Artist"
-        if (k === "songs" || k === "song" || k === "library-songs") return "Song"
-        if (k === "music-videos" || k === "music-video" || k === "library-music-videos") return "Music Video"
-        if (k === "albums" || k === "album" || k === "library-albums") return "Album"
-        if (k === "playlists" || k === "playlist" || k === "library-playlists") return "Playlist"
-        if (k === "stations" || k === "station") return "Station"
-        if (k === "curators" || k === "curator") return "Curator"
+        if (k === "artists" || k === "artist" || k === "library-artists") return Strings.t("Amuseic.Search.Kind.Artist")
+        if (k === "songs" || k === "song" || k === "library-songs") return Strings.t("Amuseic.Search.Kind.Song")
+        if (k === "music-videos" || k === "music-video" || k === "library-music-videos") return Strings.t("Amuseic.Search.Kind.MusicVideo")
+        if (k === "albums" || k === "album" || k === "library-albums") return Strings.t("Amuseic.Search.Kind.Album")
+        if (k === "playlists" || k === "playlist" || k === "library-playlists") return Strings.t("ASE.Web.Music.IXDisplayableKind.playlist.one")
+        if (k === "stations" || k === "station") return Strings.t("Amuseic.Search.Kind.Station")
+        if (k === "curators" || k === "curator") return Strings.t("ASE.Web.Music.IXDisplayableKind.brand.one")
         return ""
     }
 
@@ -74,7 +74,7 @@ ColumnLayout {
     function _formatSubtitle(kind, rawSub) {
         const label = _kindLabel(kind)
         const sub = String(rawSub || "").trim()
-        if (label === "Artist") return "Artist"
+        if (String(kind || "").toLowerCase().indexOf("artist") !== -1) return label
         if (label.length > 0 && sub.length > 0) {
             if (sub.toLowerCase().indexOf(label.toLowerCase()) === 0) return sub
             return label + " · " + sub
@@ -404,7 +404,8 @@ ColumnLayout {
                                     Text {
                                         visible: !!modelData.from_library
                                         Layout.fillWidth: true
-                                        text: "FROM YOUR LIBRARY"
+                                        text: Strings.t("Amuseic.Search.FromYourLibrary")
+                                        font.capitalization: Font.AllUppercase
                                         elide: Text.ElideRight
                                         font.family: Typography.fontFamily
                                         font.pixelSize: 9

@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "NONAKTIF"
+    "value": "Mati"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "IKUTI"
+    "value": "Ikuti"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -177,7 +177,7 @@
   },
   "ASE.Web.Music.Pins.ContextMenu.Pin.album": {
     "description": "Context menu action to pin an album to the top of the library.",
-    "value": "Sematkan Album"
+    "value": "Pin Album"
   },
   "ASE.Web.Music.Pins.ContextMenu.Pin.artist": {
     "description": "Context menu action to pin an artist to the top of the library.",
@@ -185,7 +185,7 @@
   },
   "ASE.Web.Music.Pins.ContextMenu.Pin.musicVideo": {
     "description": "Context menu action to pin a music video to the top of the library.",
-    "value": "Sematkan Video Musik"
+    "value": "Pin Video Musik"
   },
   "ASE.Web.Music.Pins.ContextMenu.Pin.playlist": {
     "description": "Context menu action to pin a playlist to the top of the library.",
@@ -205,7 +205,7 @@
   },
   "ASE.Web.Music.Pins.ContextMenu.Unpin.musicVideo": {
     "description": "Context menu action to remove a pinned music video from the pinned section.",
-    "value": "Lepas Sematan Video Musik"
+    "value": "Lepas Pin Video Musik"
   },
   "ASE.Web.Music.Pins.ContextMenu.Unpin.playlist": {
     "description": "Context menu action to remove a pinned playlist from the pinned section.",
@@ -217,7 +217,7 @@
   },
   "ASE.Web.Music.Pins.MaxPinsWarning.Body": {
     "description": "Dialog body explaining that the 6-pin limit has been reached and an existing pin must be removed first.",
-    "value": "Untuk mengepin ini, lepas pin item lain. Anda dapat mengepin hingga 6 item di perpustakaan Anda."
+    "value": "Untuk mem-pin ini, lepas pin item lain. Anda dapat mem-pin hingga 6 item di perpustakaan Anda."
   },
   "ASE.Web.Music.Pins.MaxPinsWarning.Header": {
     "description": "Dialog title shown when the user tries to pin more than 6 items.",
@@ -289,11 +289,11 @@
   },
   "ASE.Web.Music.Shared.Footer.CookiePolicy.Text": {
     "description": "Footer link label for the cookie notice.",
-    "value": "Peringatan Cookie"
+    "value": "Pemberitahuan Cookie"
   },
   "ASE.Web.Music.Shared.Footer.TermsOfUse.Text": {
     "description": "Footer link label for the Apple Media Services terms of use.",
-    "value": "Ketentuan Layanan Internet"
+    "value": "Ketentuan Layanan"
   },
   "ASE.Web.Music.Shared.Truncate.More": {
     "description": "Inline button to expand truncated editorial notes, album descriptions, or artist biographies.",
@@ -385,7 +385,7 @@
   },
   "ASE.Web.Platform.Shared.AX.SignIn": {
     "description": "Button label to open the Apple Account sign-in dialog.",
-    "value": "Login"
+    "value": "Masuk"
   },
   "ASE.Web.Platform.Shared.AccountMenu.ProfileSettings": {
     "description": "Account menu action to edit the user's Apple Music social profile.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Masuk dengan Akun Apple Anda untuk sinkronisasi perpustakaan dan pemutaran Lossless."
+    "value": "Masuk dengan Akun Apple Anda untuk menemukan musik lainnya yang akan Anda sukai."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Masuk dengan Akun Apple Anda menggunakan jendela otorisasi Apple yang aman untuk mengakses perpustakaan, pin, dan mix pribadi Anda."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Email Akun Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Akun Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Kata Sandi Akun Apple"
+    "value": "Kata Sandi"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Tempel media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Masukkan kode verifikasi 6 digit yang dikirim ke perangkat Apple tepercaya Anda."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Masukkan kode verifikasi yang dikirim ke nomor telepon yang dikaitkan dengan Akun Apple Anda"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -545,7 +545,7 @@
   },
   "Amuseic.Home.FallbackSubtitle": {
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
-    "value": "Masuk untuk mengakses perpustakaan, mix pribadi, pin, dan rekomendasi Dengarkan Sekarang."
+    "value": "Masuk untuk mengakses perpustakaan, mix pilihan, item yang disematkan, dan rekomendasi Beranda."
   },
   "Amuseic.LibrarySync.ActivityTitle": {
     "description": "Title of the cloud library sync activity popover",
@@ -1393,7 +1393,7 @@
   },
   "Amuseic.Settings.General.CastingAndTv": {
     "description": "Section heading in General settings for casting and TV display options.",
-    "value": "Casting & TV"
+    "value": "Transmisi & TV"
   },
   "Amuseic.Settings.General.Change": {
     "description": "Button label in General settings to open the Country & Region switcher.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Yakin ingin keluar dari perangkat ini? Pemutaran Lossless tidak akan tersedia sampai Anda masuk kembali."
+    "value": "Apakah Anda yakin ingin keluar dari perangkat ini? Fitur perpustakaan tersinkronisasi dan pemutaran perangkat tidak akan tersedia hingga Anda masuk lagi."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Masuk melalui Web · Masuk dengan Akun Apple Anda untuk pemutaran Lossless"
+    "value": "Masuk melalui Web · Masuk dengan Akun Apple untuk audio Lossless dan fitur sosial lengkap"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Agresif (2 jam)"
+    "value": "Agresif (24 jam)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Moderat (1 jam)"
+    "value": "Sedang (12 jam)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Prompt romanisasi kustom..."
+    "value": "Prompt transliterasi kustom..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "Pilih apakah lirik atau pelafalan ditampilkan lebih besar saat keduanya muncul."
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Izinkan sumber eksternal untuk romanisasi dan terjemahan"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Buat Pelafalan & Terjemahan Otomatis"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Izinkan penggunaan layanan eksternal untuk pelafalan dan terjemahan saat lirik tidak menyertakannya"
+    "value": "Buat pelafalan dan terjemahan yang belum tersedia menggunakan romanizer offline bawaan atau layanan online pilihan Anda"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "Spasi Romanisasi Rapat"
+    "value": "Jarak Pelafalan Rapat"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Beri spasi antarkata hanya jika romanisasinya lebih lebar"
+    "value": "Beri jarak antar kata hanya jika panduan pelafalannya lebih lebar"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Romanisasikan Kata Bahasa Inggris"
+    "value": "Sertakan Kata Bahasa Inggris di Pelafalan"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Tampilkan juga kata bahasa Inggris di baris romanisasi"
+    "value": "Tampilkan juga kata berbahasa Inggris di baris pelafalan"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Ganti Prompt Romanisasi AI"
+    "value": "Ganti Prompt Transliterasi AI"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Gunakan prompt kustom untuk romanisasi Gemini/OpenRouter."
+    "value": "Gunakan prompt kustom untuk transliterasi Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -1901,7 +1901,7 @@
   },
   "Amuseic.Settings.Lyrics.RelaxedScroll": {
     "description": "Toggle title in Lyrics settings for smoother, less abrupt auto-scrolling of synced lyrics.",
-    "value": "Gulir Otomatis Santai"
+    "value": "Gulir Otomatis Halus"
   },
   "Amuseic.Settings.Lyrics.RelaxedScrollDesc": {
     "description": "Helper description for the Relaxed Auto-Scroll toggle.",
@@ -2036,8 +2036,8 @@
     "value": "Mengenai"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Disk {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Disk @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2049,7 +2049,7 @@
   },
   "FUSE.Onboarding.SelectionsWillInspire.ListenNow": {
     "description": "Helper text shown on empty recommendation views explaining how user tastes shape Listen Now.",
-    "value": "Pilihan Anda akan menginspirasi rekomendasi yang kami buat di Dengarkan Sekarang."
+    "value": "Pilihan Anda akan menjadi inspirasi bagi rekomendasi kami di Beranda."
   },
   "FUSE.Search.Clear": {
     "description": "Button label to clear the recent searches history list.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Atur Ulang"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Lanjutkan Memutar"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Diminta"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Buka Blokir"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Blokir"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Tolak"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Permintaan Mengikuti"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Nama Pengguna"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Orang yang Anda Setujui"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Hentikan transmisi"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Lagu"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Stasiun"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Dari @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Dari Perpustakaan Anda"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Artis"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Video Musik"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Semua Jadwal Tur"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Tampilkan di Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Semua"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Daftar Putar Anda"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Nama Tampilan"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Nama Anda"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "nama_pengguna"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Speaker & TV"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Komputer Ini"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Perangkat Ini (Layar Kedua)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Layar Kedua"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Dinonaktifkan oleh tema aktif"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Terpasang"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Temukan"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Kembalikan nilai konfigurasi bawaan tema ini."
   }
 }

@@ -385,7 +385,7 @@
   },
   "ASE.Web.Platform.Shared.AX.SignIn": {
     "description": "Button label to open the Apple Account sign-in dialog.",
-    "value": "ลงชื่อเข้าใช้"
+    "value": "ลงชื่อเข้า"
   },
   "ASE.Web.Platform.Shared.AccountMenu.ProfileSettings": {
     "description": "Account menu action to edit the user's Apple Music social profile.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "ลงชื่อเข้าใช้ด้วยบัญชี Apple ของคุณเพื่อซิงค์คลังเพลงและเล่นเสียงแบบ Lossless"
+    "value": "ลงชื่อเข้าด้วยบัญชี Apple ของคุณเพื่อค้นหาเพลงที่คุณจะหลงรักมากขึ้น"
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "ลงชื่อเข้าใช้ด้วย Apple Account ของคุณผ่านหน้าต่างการอนุญาตที่ปลอดภัยของ Apple เพื่อเข้าถึงคลัง รายการที่ปักหมุด และมิกซ์ส่วนตัวของคุณ"
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "อีเมลบัญชี Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "บัญชี Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "รหัสผ่านบัญชี Apple"
+    "value": "รหัสผ่าน"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "วาง media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "ป้อนรหัสยืนยัน 6 หลักที่ส่งไปยังอุปกรณ์ Apple ที่เชื่อถือได้ของคุณ"
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "ป้อนรหัสตรวจสอบยืนยันที่ส่งไปยังเบอร์โทรศัพท์ที่ผูกกับบัญชี Apple ของคุณ"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "คุณแน่ใจหรือไม่ว่าต้องการออกจากระบบบนอุปกรณ์นี้ การเล่นแบบ Lossless จะใช้งานไม่ได้จนกว่าคุณจะลงชื่อเข้าใช้อีกครั้ง"
+    "value": "คุณแน่ใจหรือไม่ว่าต้องการลงชื่อออกจากอุปกรณ์นี้? คลังที่ซิงค์และคุณสมบัติการเล่นบนอุปกรณ์จะไม่พร้อมใช้งานจนกว่าคุณจะลงชื่อเข้าใช้อีกครั้ง"
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "ลงชื่อเข้าใช้ผ่านเว็บ · ลงชื่อเข้าใช้ด้วยบัญชี Apple เพื่อเล่นเสียงแบบ Lossless"
+    "value": "ลงชื่อเข้าใช้ผ่านเว็บแล้ว · ลงชื่อเข้าใช้ด้วยบัญชี Apple ของคุณเพื่อเสียง Lossless และฟีเจอร์โซเชียลเต็มรูปแบบ"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "เชิงรุก (2 ชั่วโมง)"
+    "value": "เชิงรุก (24 ชั่วโมง)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "ปานกลาง (1 ชั่วโมง)"
+    "value": "ปานกลาง (12 ชั่วโมง)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1804,12 +1804,12 @@
     "value": "เลือกว่าจะแสดงเนื้อเพลงต้นฉบับหรือคำอ่านออกเสียงด้วยตัวอักษรขนาดใหญ่กว่า"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "อนุญาตแหล่งภายนอกสำหรับการทับศัพท์และการแปล"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "สร้างคำอ่านและคำแปลอัตโนมัติ"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "อนุญาตให้ใช้บริการภายนอกสำหรับการออกเสียงและการแปลเมื่อเนื้อเพลงไม่มีข้อมูล"
+    "value": "สร้างคำอ่านและคำแปลที่ไม่มีอยู่โดยใช้ตัวแปลงอักษรโรมันออฟไลน์ในตัวหรือบริการออนไลน์ที่คุณเลือก"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
@@ -1817,11 +1817,11 @@
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "เว้นระยะระหว่างคำเมื่อคำอ่านกว้างกว่าคำเท่านั้น"
+    "value": "เว้นระยะห่างระหว่างคำเฉพาะเมื่อคำอ่านกว้างกว่าคำเดิม"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "เขียนคำอ่านของคำภาษาอังกฤษ"
+    "value": "รวมคำภาษาอังกฤษในคำอ่าน"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "กำหนด Prompt การเขียนคำอ่านของ AI เอง"
+    "value": "กำหนดพรอมต์การทับศัพท์ AI เอง"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "ใช้ prompt ที่กำหนดเองสำหรับการเขียนคำอ่าน Gemini/OpenRouter"
+    "value": "ใช้พรอมต์แบบกำหนดเองสำหรับการทับศัพท์ด้วย Gemini/OpenRouter"
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "เกี่ยวกับ"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "แผ่นที่ {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "ดิสก์ @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "รีเซ็ต"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "การเล่นต่อเนื่อง"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "ส่งคำขอแล้ว"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "เลิกปิดกั้น"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "ปิดกั้น"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "ปฏิเสธ"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "คำขอติดตาม"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "ชื่อผู้ใช้"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "ผู้คนที่คุณอนุญาต"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "หยุดแคสต์"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "เพลง"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "อัลบั้ม"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "สถานี"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "จาก @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "จากคลังของคุณ"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "ศิลปิน"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "มิวสิกวิดีโอ"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "วันที่ทัวร์ทั้งหมด"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "แสดงใน Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "ทั้งหมด"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "เพลย์ลิสต์ของคุณ"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "ชื่อที่แสดง"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "ชื่อของคุณ"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "ชื่อผู้ใช้"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "ลำโพงและทีวี"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "คอมพิวเตอร์เครื่องนี้"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "อุปกรณ์นี้ (หน้าจอที่สอง)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — หน้าจอที่สอง"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "ปิดใช้งานโดยธีมที่ใช้อยู่"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "ติดตั้งแล้ว"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "ค้นพบ"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "คืนค่าการกำหนดค่าเริ่มต้นของธีมนี้"
   }
 }

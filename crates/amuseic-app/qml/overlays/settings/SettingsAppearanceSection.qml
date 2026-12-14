@@ -108,7 +108,7 @@ ColumnLayout {
                 Text {
                     visible: parent.parent.featureDisabled
                     Layout.fillWidth: true
-                    text: "Disabled by active theme"
+                    text: Strings.t("Amuseic.Settings.Appearance.DisabledByTheme")
                     font.family: Typography.fontFamily
                     font.pixelSize: 11
                     color: Theme.systemTertiary
@@ -205,8 +205,8 @@ ColumnLayout {
                 anchors.margins: 2
                 spacing: 2
 
-                TabSegmentBtn { label: "Installed"; tabKey: "installed" }
-                TabSegmentBtn { label: "Discover"; tabKey: "discover" }
+                TabSegmentBtn { label: Strings.t("Amuseic.Settings.Appearance.TabInstalled"); tabKey: "installed" }
+                TabSegmentBtn { label: Strings.t("Amuseic.Settings.Appearance.TabDiscover"); tabKey: "discover" }
             }
         }
     }
@@ -553,7 +553,7 @@ ColumnLayout {
 
         SettingsButtonRow {
             title: Strings.t("Amuseic.Settings.Appearance.ResetThemeOptions")
-            subtitle: "Restore this theme's default configuration values."
+            subtitle: Strings.t("Amuseic.Settings.Appearance.ResetThemeOptionsDesc")
             buttonText: Strings.t("Reset")
             onTriggered: Theme.resetThemeConfig(Theme.activeThemeId)
         }

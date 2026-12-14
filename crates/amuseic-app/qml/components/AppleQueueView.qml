@@ -92,10 +92,10 @@ Item {
     readonly property string continueSubtitle: {
         if (continueEntries.length > 0) {
             const firstAlbum = (continueEntries[0].item && continueEntries[0].item.album_name) || ""
-            if (firstAlbum.length > 0) return "From " + firstAlbum
+            if (firstAlbum.length > 0) return Strings.t("Amuseic.UpNext.FromAlbum", { name: firstAlbum })
         }
         if (playerBridge && playerBridge.track_album && playerBridge.track_album.length > 0) {
-            return "From " + playerBridge.track_album
+            return Strings.t("Amuseic.UpNext.FromAlbum", { name: playerBridge.track_album })
         }
         return ""
     }
@@ -855,7 +855,7 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
-                            text: "Continue Playing"
+                            text: Strings.t("Amuseic.UpNext.ContinuePlaying")
                             elide: Text.ElideRight
                             font.family: Typography.fontFamily
                             font.pixelSize: root.compact ? 15 : 17
@@ -1079,7 +1079,7 @@ Item {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "Continue Playing"
+                                        text: Strings.t("Amuseic.UpNext.ContinuePlaying")
                                         elide: Text.ElideRight
                                         font.family: Typography.fontFamily
                                         font.pixelSize: root.compact ? 15 : 17

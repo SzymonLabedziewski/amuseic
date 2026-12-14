@@ -385,7 +385,7 @@
   },
   "ASE.Web.Platform.Shared.AX.SignIn": {
     "description": "Button label to open the Apple Account sign-in dialog.",
-    "value": "تسجل الدخول"
+    "value": "تسجيل الدخول"
   },
   "ASE.Web.Platform.Shared.AccountMenu.ProfileSettings": {
     "description": "Account menu action to edit the user's Apple Music social profile.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "سجّل الدخول بحساب Apple لمزامنة المكتبة وتشغيل الصوت غير المضغوط."
+    "value": "سجِّل الدخول باستخدام حساب Apple لاكتشاف المزيد من الموسيقى التي ستحبها."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "سجّل الدخول باستخدام Apple Account عبر نافذة تفويض Apple الآمنة للوصول إلى مكتبتك والعناصر المثبّتة والتشكيلات المخصصة."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "البريد الإلكتروني لحساب Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "حساب Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "كلمة سر حساب Apple"
+    "value": "كلمة السر"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "الصق media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "أدخل رمز التحقق المكوّن من 6 أرقام المرسل إلى جهاز Apple الموثوق."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "أدخل رمز التحقق الذي أُرسلَ إلى رقم الهاتف المرتبط بحساب Apple"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "هل أنت متأكد من تسجيل الخروج من هذا الجهاز؟ لن يتوفر تشغيل Lossless حتى تسجّل الدخول مجدداً."
+    "value": "هل أنت متأكد من رغبتك في تسجيل الخروج من هذا الجهاز؟ لن تتوفر ميزات مزامنة المكتبة وتشغيل الجهاز حتى تسجّل الدخول مرة أخرى."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "تم تسجيل الدخول عبر الويب · سجّل الدخول بحساب Apple لتشغيل Lossless"
+    "value": "تم تسجيل الدخول عبر الويب · سجّل الدخول بحساب Apple للحصول على صوت Lossless والميزات الاجتماعية الكاملة"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "عنيف (ساعتان)"
+    "value": "مكثف (24 ساعة)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "معتدل (ساعة واحدة)"
+    "value": "متوسط (12 ساعة)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "موجه نقل صوتي مخصص..."
+    "value": "موجه نسخ صوتي مخصص..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,28 +1804,28 @@
     "value": "اختر ما إذا كانت الكلمات الأصلية أو النطق يظهر بحجم أكبر"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "السماح بمصادر خارجية للنقل الصوتي والترجمة"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "إنشاء النطق والترجمات تلقائيًا"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "السماح باستخدام خدمات خارجية للنطق والترجمة عندما لا تتضمنها الكلمات"
+    "value": "إنشاء النطق والترجمات المفقودة باستخدام المحوّل اللاتيني المدمج دون إنترنت أو الخدمات المتصلة التي تختارها"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "تباعد الرومنة المضغوط"
+    "value": "تباعد نطق متقارب"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "باعد بين الكلمات فقط عندما تكون رومنتها أعرض"
+    "value": "توسيع المسافة بين الكلمات فقط عندما يكون دليل النطق أعرض"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "رومنة الكلمات الإنجليزية"
+    "value": "تضمين الكلمات الإنجليزية في النطق"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "عرض الكلمات الإنجليزية أيضًا في صف الرومنة"
+    "value": "إظهار الكلمات الإنجليزية في سطر النطق أيضًا"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "تجاوز أمر الرومنة للذكاء الاصطناعي"
+    "value": "تخصيص موجه النسخ الصوتي بالذكاء الاصطناعي"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "استخدم أوامر مخصصة لرومنة Gemini/OpenRouter."
+    "value": "استخدم موجهًا مخصصًا للنسخ الصوتي عبر Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "حول"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "القرص {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "القرص @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "إعادة تعيين"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "متابعة التشغيل"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "تم الطلب"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "إلغاء الحظر"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "حظر"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "رفض"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "طلبات المتابعة"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "اسم المستخدم"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "من توافق عليهم"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "إيقاف البث"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "أغنية"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "الألبوم"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "المحطة"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "من @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "من مكتبتك"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "فنان"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "فيديو موسيقي"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "جميع مواعيد الجولة"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "عرض في Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "الكل"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "قوائم التشغيل الخاصة بك"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "اسم العرض"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "اسمك"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "اسم المستخدم"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "مكبرات الصوت وأجهزة التلفاز"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "هذا الكمبيوتر"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "هذا الجهاز (الشاشة الثانية)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — الشاشة الثانية"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "معطل بواسطة السمة النشطة"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "المثبتة"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "استكشاف"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "استعادة قيم التكوين الافتراضية لهذه السمة."
   }
 }

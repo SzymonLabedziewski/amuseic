@@ -112,7 +112,7 @@ Rectangle {
                 spacing: 6
 
                 Text {
-                    text: "Display Name"
+                    text: Strings.t("Amuseic.Social.DisplayName")
                     font.family: Typography.fontFamily
                     font.pixelSize: Typography.subheadSize
                     font.weight: Font.DemiBold
@@ -124,7 +124,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: modal.editName
                     onTextEdited: modal.nameEdited(text)
-                    placeholderText: "Your name"
+                    placeholderText: Strings.t("Amuseic.Social.DisplayNamePlaceholder")
                     font.family: Typography.fontFamily
                     font.pixelSize: Typography.bodySize
                     color: Theme.systemPrimary
@@ -142,7 +142,7 @@ Rectangle {
                 spacing: 6
 
                 Text {
-                    text: "Username"
+                    text: Strings.t("Amuseic.Social.Username")
                     font.family: Typography.fontFamily
                     font.pixelSize: Typography.subheadSize
                     font.weight: Font.DemiBold
@@ -154,7 +154,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: modal.editHandle
                     onTextEdited: modal.handleEdited(text)
-                    placeholderText: "username"
+                    placeholderText: Strings.t("Amuseic.Social.UsernamePlaceholder")
                     font.family: Typography.fontFamily
                     font.pixelSize: Typography.bodySize
                     color: Theme.systemPrimary
@@ -213,7 +213,7 @@ Rectangle {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "People You Approve"
+                            text: Strings.t("Amuseic.Social.PeopleYouApprove")
                             font.family: Typography.fontFamily
                             font.pixelSize: Typography.bodySize
                             font.weight: Font.DemiBold

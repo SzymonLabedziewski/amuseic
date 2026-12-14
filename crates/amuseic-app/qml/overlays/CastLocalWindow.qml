@@ -15,7 +15,7 @@ Window {
     minimumHeight: 360
     visible: true
     color: "#0e0e14"
-    title: "AMuseic — Second Screen"
+    title: Strings.t("Amuseic.Cast.WindowTitle")
 
     property var playerBridge: null
     property var lyricsBridge: null

@@ -1,7 +1,7 @@
 {
   "ASE.Web.IPod.Settings.Value.Off": {
     "description": "Option button label indicating that a setting, such as Crossfade, is turned off.",
-    "value": "TẮT"
+    "value": "Tắt"
   },
   "ASE.Web.Music.AllPlaylists.Pageheader": {
     "description": "Page title for the library view listing all user playlists.",
@@ -105,7 +105,7 @@
   },
   "ASE.Web.Music.Library.PlaylistCollaborators.Follow": {
     "description": "Button label on a social profile or playlist card to follow a user or curator.",
-    "value": "THEO DÕI"
+    "value": "Theo dõi"
   },
   "ASE.Web.Music.Library.PlaylistCreation.Create": {
     "description": "Confirm button label in the New Playlist modal to create the playlist.",
@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "Đăng nhập bằng Tài khoản Apple của bạn để đồng bộ thư viện và phát Lossless."
+    "value": "Đăng nhập bằng Tài khoản Apple của bạn để khám phá thêm các bản nhạc mà bạn sẽ yêu thích."
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "Đăng nhập bằng Tài khoản Apple qua cửa sổ xác thực bảo mật của Apple để truy cập thư viện, mục đã ghim và các bản phối cá nhân hóa."
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Email Tài khoản Apple"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Tài khoản Apple"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Mật khẩu Tài khoản Apple"
+    "value": "Mật khẩu"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "Dán media-user-token..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "Nhập mã xác minh 6 chữ số được gửi đến thiết bị Apple tin cậy của bạn."
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "Nhập mã xác minh được gửi đến số điện thoại được liên kết với Tài khoản Apple của bạn"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1173,7 +1173,7 @@
   },
   "Amuseic.Settings.Audio.TransitionsSection": {
     "description": "Section heading in Playback settings for Sound Check, Gapless Playback, and Crossfade.",
-    "value": "CHUYỂN TIẾP PHÁT NHẠC"
+    "value": "Chuyển Tiếp Phát Nhạc"
   },
   "Amuseic.Settings.Button.Open": {
     "description": "Default fallback button label for action rows in Settings.",
@@ -1245,11 +1245,11 @@
   },
   "Amuseic.Settings.Eq.Enhancements": {
     "description": "Section heading in Equalizer settings for Bass Boost, Clarity, Spatializer, and Preamp sliders.",
-    "value": "CẢI THIỆN ÂM THANH"
+    "value": "Cải Thiện Âm Thanh"
   },
   "Amuseic.Settings.Eq.GraphicEq": {
     "description": "Section heading in Equalizer settings above the 10-band frequency sliders.",
-    "value": "BỘ CHỈNH ÂM ĐỒ HỌA 10 BĂNG TẦN"
+    "value": "Bộ Chỉnh Âm Đồ Họa 10 Băng Tần"
   },
   "Amuseic.Settings.Eq.HeadphoneCrossfeed": {
     "description": "Slider label in Equalizer settings for Meier-style natural headphone crossfeed.",
@@ -1277,7 +1277,7 @@
   },
   "Amuseic.Settings.Eq.Presets": {
     "description": "Section heading in Equalizer settings above the genre sound preset chips.",
-    "value": "CÀI ĐẶT SẴN"
+    "value": "Cài Đặt Sẵn"
   },
   "Amuseic.Settings.Eq.ProtectionSection": {
     "description": "Section heading in Equalizer settings for anti-clipping, auto-preamp, and peak limiter controls.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "Bạn có chắc chắn muốn đăng xuất khỏi thiết bị này không? Phát Lossless sẽ không khả dụng cho đến khi bạn đăng nhập lại."
+    "value": "Bạn có chắc chắn muốn đăng xuất khỏi thiết bị này không? Thư viện được đồng bộ hóa và các tính năng phát lại trên thiết bị sẽ không khả dụng cho đến khi bạn đăng nhập lại."
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "Đã đăng nhập qua Web · Đăng nhập bằng Tài khoản Apple để phát Lossless"
+    "value": "Đã đăng nhập qua Web · Đăng nhập bằng Tài khoản Apple để nghe âm thanh Lossless và dùng đầy đủ tính năng xã hội"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "Mạnh mẽ (2 giờ)"
+    "value": "Tích cực (24 giờ)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "Vừa phải (1 giờ)"
+    "value": "Vừa phải (12 giờ)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1737,7 +1737,7 @@
   },
   "Amuseic.Settings.Lyrics.CustomRomanizePromptPlaceholder": {
     "description": "Placeholder text for custom AI transliteration prompt.",
-    "value": "Lời nhắc chuyển tự tùy chỉnh..."
+    "value": "Prompt chuyển tự tùy chỉnh..."
   },
   "Amuseic.Settings.Lyrics.DeepLApiKey": {
     "description": "Label for DeepL API key input.",
@@ -1804,12 +1804,12 @@
     "value": "Chọn hiển thị lời bài hát gốc hay cách phát âm lớn hơn"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "Cho phép nguồn bên ngoài cho phiên âm và dịch thuật"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "Tự động tạo phiên âm & bản dịch"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "Cho phép dùng dịch vụ bên ngoài cho cách phát âm và bản dịch khi lời bài hát không có sẵn"
+    "value": "Tạo phiên âm và bản dịch còn thiếu bằng trình phiên âm ngoại tuyến tích hợp hoặc các dịch vụ trực tuyến bạn đã chọn"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
@@ -1817,15 +1817,15 @@
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "Chỉ giãn các từ khi phiên âm rộng hơn từ gốc"
+    "value": "Chỉ giãn khoảng cách từ khi phần phiên âm rộng hơn"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "Phiên âm từ tiếng Anh"
+    "value": "Hiển thị từ tiếng Anh trong phiên âm"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "Hiển thị cả từ tiếng Anh trong hàng phiên âm"
+    "value": "Hiển thị cả các từ tiếng Anh ở dòng phiên âm"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,11 +1857,11 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "Ghi đè Prompt Phiên âm của AI"
+    "value": "Tùy chỉnh prompt chuyển tự AI"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
-    "value": "Sử dụng prompt tùy chỉnh để phiên âm Gemini/OpenRouter."
+    "value": "Sử dụng prompt tùy chỉnh cho việc chuyển tự qua Gemini/OpenRouter."
   },
   "Amuseic.Settings.Lyrics.OverrideTranslateTarget": {
     "description": "Toggle to override the default target language for lyrics translation.",
@@ -2036,8 +2036,8 @@
     "value": "Giới thiệu"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "Đĩa {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "Đĩa @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "Đặt lại"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "Tiếp tục phát"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "Đã yêu cầu"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "Bỏ chặn"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "Chặn"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "Từ chối"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "Yêu cầu theo dõi"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "Tên người dùng"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "Những người bạn phê duyệt"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "Dừng truyền"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "Bài hát"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "Album"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "Đài phát"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "Từ @@name@@"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "Từ Thư viện của bạn"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "Nghệ sĩ"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "Video nhạc"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "Tất cả ngày lưu diễn"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Hiển thị trong Apple Music"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "Tất cả"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "Playlist của bạn"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "Tên hiển thị"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "Tên của bạn"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "tên_người_dùng"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "Loa & TV"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "Máy tính này"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "Thiết bị này (Màn hình thứ hai)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — Màn hình thứ hai"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "Bị tắt bởi giao diện đang dùng"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "Đã cài đặt"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "Khám phá"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "Khôi phục các giá trị cấu hình mặc định của giao diện này."
   }
 }

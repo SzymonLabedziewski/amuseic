@@ -405,7 +405,7 @@
   },
   "Amuseic.Auth.AppleAccountDescription": {
     "description": "Introductory subtitle in the sign-in dialog for Apple Account credentials.",
-    "value": "लाइब्रेरी सिंक और Lossless प्लेबैक के लिए अपने Apple खाते से साइन इन करें।"
+    "value": "अपनी पसंद का और संगीत खोजने के लिए अपने Apple खाते से साइन इन करें।"
   },
   "Amuseic.Auth.Continue": {
     "description": "Primary button in the sign-in dialog to start Apple Account browser authorization.",
@@ -416,8 +416,8 @@
     "value": "अपनी लाइब्रेरी, पिन और व्यक्तिगत मिक्स एक्सेस करने के लिए सुरक्षित Apple प्रमाणीकरण विंडो का उपयोग करके अपने Apple खाते से साइन इन करें।"
   },
   "Amuseic.Auth.EmailPlaceholder": {
-    "description": "Placeholder text inside the Apple Account email input field.",
-    "value": "Apple खाता ईमेल"
+    "description": "Placeholder text inside the Apple Account input field.",
+    "value": "Apple खाता"
   },
   "Amuseic.Auth.HideManual": {
     "description": "Toggle link in the sign-in dialog to collapse the manual Media User Token input form.",
@@ -433,7 +433,7 @@
   },
   "Amuseic.Auth.PasswordPlaceholder": {
     "description": "Placeholder text inside the Apple Account password input field.",
-    "value": "Apple खाता पासवर्ड"
+    "value": "पासवर्ड"
   },
   "Amuseic.Auth.ShowManual": {
     "description": "Toggle link in the sign-in dialog to reveal the manual Media User Token import form.",
@@ -452,8 +452,8 @@
     "value": "media-user-token पेस्ट करें..."
   },
   "Amuseic.Auth.TwoFactorDescription": {
-    "description": "Instructional subtitle in the sign-in dialog when a 6-digit two-factor verification code is required.",
-    "value": "अपने विश्वसनीय Apple डिवाइस पर भेजा गया 6-अंकीय सत्यापन कोड दर्ज करें।"
+    "description": "Instructional subtitle in the sign-in dialog when a two-factor verification code is required.",
+    "value": "अपने Apple खाते से जुड़े फ़ोन नंबर पर भेजा गया सत्यापन कोड दर्ज करें"
   },
   "Amuseic.Auth.VerifyCode": {
     "description": "Submit button label in the sign-in dialog to verify a 6-digit 2FA code.",
@@ -1421,7 +1421,7 @@
   },
   "Amuseic.Settings.General.ConfirmSignOutDevicePrompt": {
     "description": "Confirmation prompt shown before signing out of this device.",
-    "value": "क्या आप वाकई इस डिवाइस से साइन आउट करना चाहते हैं? दोबारा साइन इन करने तक Lossless प्लेबैक उपलब्ध नहीं होगा।"
+    "value": "क्या आप वाकई इस डिवाइस से साइन आउट करना चाहते हैं? जब तक आप फिर से साइन इन नहीं करते, तब तक सिंक की गई लाइब्रेरी और डिवाइस प्लेबैक फ़ीचर उपलब्ध नहीं होंगे।"
   },
   "Amuseic.Settings.General.DeauthorizeResetDevice": {
     "description": "Destructive button label in General settings to deauthorize and reset this device profile.",
@@ -1445,7 +1445,7 @@
   },
   "Amuseic.Settings.General.DeviceWebOnlyDesc": {
     "description": "Status subtitle when signed in only via Web without device authorization.",
-    "value": "वेब से लॉग इन · Lossless प्लेबैक के लिए Apple खाते से साइन इन करें"
+    "value": "वेब के ज़रिए साइन इन · Lossless ऑडियो और सभी सोशल फ़ीचर्स के लिए अपने Apple खाते से साइन इन करें"
   },
   "Amuseic.Settings.General.KeyboardShortcuts": {
     "description": "Section heading in General settings listing available keyboard shortcuts.",
@@ -1689,7 +1689,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheAggressive": {
     "description": "Cache strategy option keeping cached lyrics for 24 hours.",
-    "value": "आक्रामक (2 घंटे)"
+    "value": "आक्रामक (24 घंटे)"
   },
   "Amuseic.Settings.Lyrics.CacheCleared": {
     "description": "Confirmation message after clearing lyrics cache.",
@@ -1697,7 +1697,7 @@
   },
   "Amuseic.Settings.Lyrics.CacheModerate": {
     "description": "Cache strategy option keeping cached lyrics for 12 hours.",
-    "value": "मध्यम (1 घंटा)"
+    "value": "मध्यम (12 घंटे)"
   },
   "Amuseic.Settings.Lyrics.CacheNone": {
     "description": "Cache strategy option disabling local disk caching.",
@@ -1804,28 +1804,28 @@
     "value": "चुनें कि मूल बोल बड़े दिखें या उच्चारण"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanization": {
-    "description": "Toggle title in Lyrics settings to generate romanized pronunciation locally on the device.",
-    "value": "रोमनाइज़ेशन और अनुवाद के लिए बाहरी स्रोत की अनुमति दें"
+    "description": "Toggle title in Lyrics settings to allow offline romanisation and external pronunciation/translation fallback.",
+    "value": "उच्चारण और अनुवाद स्वतः जनरेट करें"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizationDesc": {
     "description": "Helper description explaining that on-device pronunciation is generated when tracks lack it.",
-    "value": "जब गीत में उच्चारण या अनुवाद न हों तो बाहरी सेवाओं के उपयोग की अनुमति दें"
+    "value": "अंतर्निहित ऑफ़लाइन रोमनाइज़र या आपकी चुनी हुई ऑनलाइन सेवाओं से अनुपलब्ध उच्चारण और अनुवाद जनरेट करें"
   },
   "Amuseic.Settings.Lyrics.CompactRomanization": {
     "description": "Toggle title in Lyrics settings to pack per-word romanization tightly, only adding space when a romanization is wider than its word.",
-    "value": "सघन लिप्यंतरण स्पेसिंग"
+    "value": "सघन उच्चारण अंतराल"
   },
   "Amuseic.Settings.Lyrics.CompactRomanizationDesc": {
     "description": "Helper description for the Tight Romanization Spacing toggle.",
-    "value": "शब्दों के बीच तभी जगह दें जब उनका लिप्यंतरण चौड़ा हो"
+    "value": "शब्दों के बीच अंतराल तभी बढ़ाएँ जब उच्चारण मार्गदर्शिका अधिक चौड़ी हो"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWords": {
     "description": "Toggle title in Lyrics settings to repeat English/Latin words in the romanization row of romanized lines.",
-    "value": "अंग्रेज़ी शब्दों का लिप्यंतरण करें"
+    "value": "उच्चारण में अंग्रेज़ी शब्द शामिल करें"
   },
   "Amuseic.Settings.Lyrics.RomanizeLatinWordsDesc": {
     "description": "Helper description for the English words in romanization toggle.",
-    "value": "लिप्यंतरण पंक्ति में अंग्रेज़ी शब्द भी दिखाएँ"
+    "value": "उच्चारण पंक्ति में अंग्रेज़ी शब्द भी दिखाएँ"
   },
   "Amuseic.Settings.Lyrics.OfflineRomanizer": {
     "description": "Option for built-in offline romanizer.",
@@ -1857,7 +1857,7 @@
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePrompt": {
     "description": "Toggle to use a custom AI transliteration prompt.",
-    "value": "AI लिप्यंतरण प्रॉम्प्ट ओवरराइड करें"
+    "value": "AI लिप्यंतरण प्रॉम्प्ट बदलें"
   },
   "Amuseic.Settings.Lyrics.OverrideAiRomanizePromptDesc": {
     "description": "Helper description for custom AI transliteration prompt.",
@@ -2036,8 +2036,8 @@
     "value": "परिचय"
   },
   "FUSE.Disc": {
-    "description": "Section header label separating discs on multi-disc albums.",
-    "value": "डिस्क {discNumber}"
+    "description": "Disc header above tracks in multi-disc albums; keep @@discNumber@@ untranslated.",
+    "value": "डिस्क @@discNumber@@"
   },
   "FUSE.Error.GenericDataError": {
     "description": "Generic error message shown when content fails to load from Apple Music.",
@@ -2174,5 +2174,129 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "रीसेट करें"
+  },
+  "Amuseic.UpNext.ContinuePlaying": {
+    "description": "Section header in Up Next queue for items queued to continue playing after the current context.",
+    "value": "चलाना जारी रखें"
+  },
+  "Amuseic.Detail.Requested": {
+    "description": "Button label when a follow request is pending.",
+    "value": "अनुरोधित"
+  },
+  "Amuseic.Detail.Unblock": {
+    "description": "Button label to unblock a blocked user.",
+    "value": "अनब्लॉक करें"
+  },
+  "Amuseic.Detail.Block": {
+    "description": "Button label to block a user.",
+    "value": "ब्लॉक करें"
+  },
+  "Amuseic.Detail.Decline": {
+    "description": "Button label to decline a follow request.",
+    "value": "अस्वीकार करें"
+  },
+  "Amuseic.Detail.FollowRequests": {
+    "description": "Section header for incoming follow requests.",
+    "value": "फ़ॉलो अनुरोध"
+  },
+  "Amuseic.Social.Username": {
+    "description": "Field label for the user's @username handle in the profile editor.",
+    "value": "यूज़रनेम"
+  },
+  "Amuseic.Social.PeopleYouApprove": {
+    "description": "Privacy option label allowing only approved followers.",
+    "value": "आपके द्वारा अनुमोदित लोग"
+  },
+  "Amuseic.Cast.StopCasting": {
+    "description": "Button label to stop casting playback.",
+    "value": "कास्ट करना रोकें"
+  },
+  "Amuseic.Search.Kind.Song": {
+    "description": "Media kind label for a song.",
+    "value": "गीत"
+  },
+  "Amuseic.Search.Kind.Album": {
+    "description": "Media kind label for an album.",
+    "value": "ऐल्बम"
+  },
+  "Amuseic.Search.Kind.Station": {
+    "description": "Media kind label for a radio station.",
+    "value": "स्टेशन"
+  },
+  "Amuseic.UpNext.FromAlbum": {
+    "description": "",
+    "value": "@@name@@ से"
+  },
+  "Amuseic.Search.FromYourLibrary": {
+    "description": "",
+    "value": "आपकी लाइब्रेरी से"
+  },
+  "Amuseic.Search.Kind.Artist": {
+    "description": "",
+    "value": "कलाकार"
+  },
+  "Amuseic.Search.Kind.MusicVideo": {
+    "description": "",
+    "value": "संगीत वीडियो"
+  },
+  "Amuseic.Detail.AllTourDates": {
+    "description": "",
+    "value": "टूर की सभी तारीखें"
+  },
+  "Amuseic.Detail.ShowInAppleMusic": {
+    "description": "",
+    "value": "Apple Music में दिखाएं"
+  },
+  "Amuseic.Library.FilterAll": {
+    "description": "",
+    "value": "सभी"
+  },
+  "Amuseic.Library.FilterYourPlaylists": {
+    "description": "",
+    "value": "आपकी प्लेलिस्ट"
+  },
+  "Amuseic.Social.DisplayName": {
+    "description": "",
+    "value": "प्रदर्शित नाम"
+  },
+  "Amuseic.Social.DisplayNamePlaceholder": {
+    "description": "",
+    "value": "आपका नाम"
+  },
+  "Amuseic.Social.UsernamePlaceholder": {
+    "description": "",
+    "value": "उपयोगकर्ता नाम"
+  },
+  "Amuseic.Cast.SpeakersAndTvs": {
+    "description": "",
+    "value": "स्पीकर और टीवी"
+  },
+  "Amuseic.Cast.ThisComputer": {
+    "description": "",
+    "value": "यह कंप्यूटर"
+  },
+  "Amuseic.Cast.SecondScreen": {
+    "description": "",
+    "value": "यह डिवाइस (दूसरी स्क्रीन)"
+  },
+  "Amuseic.Cast.WindowTitle": {
+    "description": "",
+    "value": "AMuseic — दूसरी स्क्रीन"
+  },
+  "Amuseic.Settings.Appearance.DisabledByTheme": {
+    "description": "",
+    "value": "सक्रिय थीम द्वारा अक्षम"
+  },
+  "Amuseic.Settings.Appearance.TabInstalled": {
+    "description": "",
+    "value": "इंस्टॉल किए गए"
+  },
+  "Amuseic.Settings.Appearance.TabDiscover": {
+    "description": "",
+    "value": "खोजें"
+  },
+  "Amuseic.Settings.Appearance.ResetThemeOptionsDesc": {
+    "description": "",
+    "value": "इस थीम के डिफ़ॉल्ट कॉन्फ़िगरेशन मान पुनर्स्थापित करें।"
   }
 }
