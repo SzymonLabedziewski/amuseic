@@ -672,7 +672,12 @@ impl qobject::AuthBridge {
             let (sf, lang) = current_locale();
             match endpoints::delete_from_library(&client, &sf, &lang, &kind_s, &id_s).await {
                 Ok(()) => {
-                    super::state::shared_library_store().remove_item_locally(&id_s);
+                    let store = super::state::shared_library_store();
+                    store.remove_item_locally(&id_s);
+                    // A track's album_id may be the catalog id, so drop cached album pages that could list it.
+                    if kind_s.contains("song") {
+                        store.invalidate_details_of_kind(LibraryDetailKind::Album);
+                    }
                     queue_library_mutated(qt_thread, "Removed from Library".into());
                     super::state::spawn_library_sync(false);
                 }

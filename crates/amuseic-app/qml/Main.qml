@@ -3615,6 +3615,10 @@ ApplicationWindow {
         }
         else if (actionId === "delete_library" && id) {
             if (id === pageModel.resource_id) pageModel.set_header_in_library(false)
+            else if (pageModel.route_kind === "album" && Router.currentPath.startsWith("/library/")) {
+                const list = safeJsonArray(pageModel.tracks_json).filter(t => (t.id || "") !== id)
+                pageModel.apply_playlist_tracks_json(JSON.stringify(list))
+            }
             authBridge.delete_from_library(kind, id)
         }
         else if (actionId === "favorite" && id) {
