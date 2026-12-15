@@ -512,6 +512,84 @@ async fn library_detail_user_state_hydration_uses_active_storefront() {
 }
 
 #[tokio::test]
+async fn library_album_detail_falls_back_to_track_artist_and_artwork() {
+    let track_art = "https://store-033.blobstore.apple.com/sq-mq-us-033-000002/e5/image?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=deadbeef";
+    let body = serde_json::json!({
+        "data": [{ "id": "l.RTexEG7", "type": "library-albums" }],
+        "resources": {
+            "library-albums": {
+                "l.RTexEG7": {
+                    "id": "l.RTexEG7",
+                    "type": "library-albums",
+                    "attributes": { "name": "Eusa Kills" },
+                    "relationships": {
+                        "tracks": { "data": [{ "id": "i.1", "type": "library-songs" }] }
+                    }
+                }
+            },
+            "library-songs": {
+                "i.1": {
+                    "id": "i.1",
+                    "type": "library-songs",
+                    "attributes": {
+                        "name": "Now I Fall",
+                        "artistName": "The Dead C",
+                        "trackNumber": 5,
+                        "discNumber": 1,
+                        "durationInMillis": 220160,
+                        "artwork": { "url": track_art }
+                    },
+                    "relationships": {
+                        "artists": { "data": [{ "id": "r.deadc", "type": "library-artists" }] }
+                    }
+                }
+            },
+            "library-artists": {
+                "r.deadc": {
+                    "id": "r.deadc",
+                    "type": "library-artists",
+                    "attributes": { "name": "The Dead C" }
+                }
+            }
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let body_bytes = serde_json::to_vec(&body).unwrap();
+    tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        loop {
+            let Ok((mut sock, _)) = listener.accept().await else {
+                break;
+            };
+            let body_bytes = body_bytes.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let _ = sock.read(&mut buf).await;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body_bytes.len()
+                );
+                let _ = sock.write_all(resp.as_bytes()).await;
+                let _ = sock.write_all(&body_bytes).await;
+            });
+        }
+    });
+
+    let client = crate::client::AmpClient::with_base_url(format!("http://{addr}")).unwrap();
+    client.set_developer_token(Some("dev-tok".into())).await;
+    let page = fetch_library_album_detail_for_storefront(&client, "gb", "en-gb", "l.RTexEG7")
+        .await
+        .unwrap();
+    assert_eq!(page.title, "Eusa Kills");
+    assert_eq!(page.subtitle, "The Dead C");
+    assert_eq!(page.artist_id, "r.deadc");
+    assert_eq!(page.artists.len(), 1);
+    assert_eq!(page.artists[0].name, "The Dead C");
+    assert_eq!(page.artwork_url, track_art);
+}
+
+#[tokio::test]
 async fn fetch_album_hydrates_all_requested_views_and_params() {
     let album_body = serde_json::json!({
         "data": [{ "id": "alb-1", "type": "albums" }],

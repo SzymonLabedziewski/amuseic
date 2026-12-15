@@ -360,6 +360,7 @@ pub async fn fetch_library_album_detail_for_storefront(
     let cat_id = cat_album.and_then(|c| c.get("id")).and_then(Value::as_str);
     hydrate_artist_credits_names(client, sf, lang, &mut page.artists).await;
     hydrate_tracks_artists(client, sf, lang, &mut page.tracks).await;
+    super::mapping::fill_page_metadata_from_tracks(&mut page);
     hydrate_library_detail_user_states(
         client,
         sf,

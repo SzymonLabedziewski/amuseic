@@ -411,7 +411,8 @@ impl LibraryStore {
         }
     }
 
-    pub fn save_albums(&self, items: Vec<LockupItem>) {
+    pub fn save_albums(&self, mut items: Vec<LockupItem>) {
+        self.fill_album_items_from_songs(&mut items);
         let file = LockupsFile {
             version: LIBRARY_STORE_VERSION,
             saved_at_unix: now_unix_secs(),
@@ -423,6 +424,13 @@ impl LibraryStore {
         }
         if let Some(dir) = self.root_dir.as_deref() {
             let _ = write_json_atomic(&dir.join("albums.json"), &file);
+        }
+    }
+
+    fn fill_album_items_from_songs(&self, items: &mut [LockupItem]) {
+        let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
+        if let Some(songs) = guard.songs.as_deref() {
+            fill_album_metadata_from_songs(items, songs);
         }
     }
 
@@ -471,7 +479,8 @@ impl LibraryStore {
         }
     }
 
-    pub fn save_recently_added(&self, items: Vec<LockupItem>) {
+    pub fn save_recently_added(&self, mut items: Vec<LockupItem>) {
+        self.fill_album_items_from_songs(&mut items);
         let file = LockupsFile {
             version: LIBRARY_STORE_VERSION,
             saved_at_unix: now_unix_secs(),
@@ -535,12 +544,13 @@ impl LibraryStore {
 
     pub fn recently_added_page(&self) -> Option<PageData> {
         self.load_from_disk_if_needed();
-        let items = self
+        let mut items = self
             .inner
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .recently_added
             .clone()?;
+        self.fill_album_items_from_songs(&mut items);
         let shelves = if items.is_empty() {
             Vec::new()
         } else {
@@ -562,12 +572,13 @@ impl LibraryStore {
 
     pub fn albums_page(&self) -> Option<PageData> {
         self.load_from_disk_if_needed();
-        let items = self
+        let mut items = self
             .inner
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .albums
             .clone()?;
+        self.fill_album_items_from_songs(&mut items);
         let shelves = if items.is_empty() {
             Vec::new()
         } else {
@@ -1078,6 +1089,41 @@ impl LibraryStore {
     }
 }
 
+fn fill_album_metadata_from_songs(items: &mut [LockupItem], songs: &[TrackItem]) {
+    let mut wanted: HashMap<String, usize> = HashMap::new();
+    for (idx, item) in items.iter().enumerate() {
+        if item.kind != "library-albums"
+            || (!item.subtitle.is_empty() && !item.artwork_url.is_empty())
+        {
+            continue;
+        }
+        if !item.id.is_empty() {
+            wanted.entry(item.id.clone()).or_insert(idx);
+        }
+        if !item.catalog_id.is_empty() {
+            wanted.entry(item.catalog_id.clone()).or_insert(idx);
+        }
+    }
+    if wanted.is_empty() {
+        return;
+    }
+    for track in songs {
+        if track.album_id.is_empty() {
+            continue;
+        }
+        let Some(&idx) = wanted.get(track.album_id.as_str()) else {
+            continue;
+        };
+        let item = &mut items[idx];
+        if item.subtitle.is_empty() && !track.artist_name.is_empty() {
+            item.subtitle = track.artist_name.clone();
+        }
+        if item.artwork_url.is_empty() && !track.artwork_url.is_empty() {
+            item.artwork_url = track.artwork_url.clone();
+        }
+    }
+}
+
 pub fn now_unix_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1309,6 +1355,36 @@ mod tests {
             store
                 .get_detail(LibraryDetailKind::Playlist, "p.2", "en-GB")
                 .is_some()
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn albums_page_fills_missing_artist_and_artwork_from_songs() {
+        let base = temp_base("album-fallback");
+        let store = LibraryStore::new(Some(base.clone()));
+        let mut album = sample_lockup("l.RTexEG7", "library-albums");
+        album.subtitle.clear();
+        album.artwork_url.clear();
+        store.save_albums(vec![album]);
+
+        let mut track = sample_track("i.1");
+        track.album_id = "l.RTexEG7".into();
+        track.album_name = "Eusa Kills".into();
+        track.artist_name = "The Dead C".into();
+        track.artwork_url =
+            "https://store-033.blobstore.apple.com/eusa/image?X-Amz-Signature=x".into();
+        store.save_songs(vec![track]);
+
+        let reloaded = LibraryStore::new(Some(base.clone()));
+        assert!(reloaded.load_from_disk_if_needed());
+        let page = reloaded.albums_page().unwrap();
+        let item = &page.shelves[0].items[0];
+        assert_eq!(item.subtitle, "The Dead C");
+        assert_eq!(
+            item.artwork_url,
+            "https://store-033.blobstore.apple.com/eusa/image?X-Amz-Signature=x"
         );
 
         let _ = std::fs::remove_dir_all(&base);

@@ -786,6 +786,75 @@ pub(super) fn extract_resource_artists(v: &Value, mapper: &ResourceMapper) -> Ve
     artists
 }
 
+pub(super) fn fill_page_metadata_from_tracks(page: &mut PageData) {
+    if page.artists.iter().all(|a| a.name.is_empty()) {
+        let mut artists: Vec<ArtistCredit> = Vec::new();
+        for track in &page.tracks {
+            for credit in track.artists.iter().filter(|c| !c.name.is_empty()) {
+                let duplicate = artists
+                    .iter()
+                    .any(|a| (!credit.id.is_empty() && a.id == credit.id) || a.name == credit.name);
+                if !duplicate {
+                    artists.push(credit.clone());
+                }
+            }
+            if !track.artist_name.is_empty() {
+                let duplicate = artists.iter().any(|a| {
+                    a.name == track.artist_name
+                        || (!track.artist_id.is_empty() && a.id == track.artist_id)
+                });
+                if !duplicate {
+                    artists.push(ArtistCredit {
+                        id: track.artist_id.clone(),
+                        name: track.artist_name.clone(),
+                    });
+                }
+            }
+        }
+        if !artists.is_empty() {
+            page.artists = artists;
+        }
+    }
+    if page.artist_id.is_empty() {
+        if let Some(id) = page.artists.iter().map(|a| &a.id).find(|id| !id.is_empty()) {
+            page.artist_id = id.clone();
+        } else if let Some(id) = page
+            .tracks
+            .iter()
+            .map(|t| &t.artist_id)
+            .find(|id| !id.is_empty())
+        {
+            page.artist_id = id.clone();
+        }
+    }
+    if page.subtitle.is_empty() {
+        if let Some(name) = page
+            .artists
+            .iter()
+            .map(|a| &a.name)
+            .find(|name| !name.is_empty())
+        {
+            page.subtitle = name.clone();
+        } else if let Some(name) = page
+            .tracks
+            .iter()
+            .map(|t| &t.artist_name)
+            .find(|name| !name.is_empty())
+        {
+            page.subtitle = name.clone();
+        }
+    }
+    if page.artwork_url.is_empty()
+        && let Some(url) = page
+            .tracks
+            .iter()
+            .map(|t| &t.artwork_url)
+            .find(|url| !url.is_empty())
+    {
+        page.artwork_url = url.clone();
+    }
+}
+
 pub(super) fn track_with_catalog_fallback(
     mapper: &ResourceMapper,
     v: &Value,
