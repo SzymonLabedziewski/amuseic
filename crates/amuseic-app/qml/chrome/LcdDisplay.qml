@@ -512,7 +512,7 @@ Item {
                         clip: true
                         Behavior on height {
                             enabled: !Theme.reducedMotion
-                            SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+                            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
                         }
 
                         // @style "PlayerBar Slider::track:active" keep-radius
@@ -569,7 +569,7 @@ Item {
                         visible: scale > 0.05
                         Behavior on scale {
                             enabled: !Theme.reducedMotion
-                            SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+                            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
                         }
                     }
 
