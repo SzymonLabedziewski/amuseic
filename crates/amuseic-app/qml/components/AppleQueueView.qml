@@ -138,7 +138,7 @@ Item {
     property real prevAnchorY: 0
     property bool initialAnchorDone: false
 
-    // Long-press drag-to-reorder state (timer-based so tiny mouse jitter never cancels hold)
+    // Drag-to-reorder state
     property bool dragActive: false
     property bool justFinishedDrag: false
     property int dragSourceQueueIdx: -1
@@ -155,11 +155,6 @@ Item {
     // Click-to-select state. A selection is always a contiguous run in on-screen order.
     property var selectedQueueIndices: []
     property int selectionAnchor: -1
-
-    property int holdQueueIdx: -1
-    property var holdItemData: null
-    property real holdStartPointerY: 0
-    property real holdOffsetInRow: 0
 
     function formatSubtitle(item) {
         if (!item) return ""
@@ -261,20 +256,6 @@ Item {
         if (desired <= minY || Math.abs(targetY - desired) <= 1.0) {
             root.initialAnchorDone = true
         }
-    }
-
-    function startHoldCandidate(queueIdx, itemData, pointerYInFlick, offsetInRow) {
-        root.holdQueueIdx = queueIdx
-        root.holdItemData = itemData
-        root.holdStartPointerY = pointerYInFlick
-        root.holdOffsetInRow = offsetInRow
-        holdTimer.restart()
-    }
-
-    function cancelHoldCandidate() {
-        holdTimer.stop()
-        root.holdQueueIdx = -1
-        root.holdItemData = null
     }
 
     function beginDrag(queueIdx, itemData, pointerYInFlick, offsetInRow) {
@@ -394,7 +375,6 @@ Item {
 
     function cancelDrag() {
         dragAutoScrollTimer.stop()
-        cancelHoldCandidate()
         root.dragActive = false
         root.dragSourceQueueIdx = -1
         root.dragTargetQueueIdx = -1
@@ -441,17 +421,6 @@ Item {
     }
 
     Timer {
-        id: holdTimer
-        interval: 220
-        repeat: false
-        onTriggered: {
-            if (root.holdQueueIdx >= 0 && root.holdItemData !== null) {
-                root.beginDrag(root.holdQueueIdx, root.holdItemData, root.holdStartPointerY, root.holdOffsetInRow)
-            }
-        }
-    }
-
-    Timer {
         id: dragAutoScrollTimer
         interval: 16
         repeat: true
@@ -490,7 +459,7 @@ Item {
             && root.dragBlockIndices.indexOf(queueIndex) >= 0
         property real pressStartX: 0
         property real pressStartY: 0
-        property bool movedDuringPress: false
+        property bool pendingDoubleClick: false
 
         width: parent ? parent.width : 0
         height: root.trackRowHeight
@@ -502,35 +471,54 @@ Item {
                 ? root.selectedBg
                 : ((trackMouse.containsMouse || moreMouse.containsMouse) ? root.hoverBg : "transparent"))
 
-        DragHandler {
-            enabled: rowRoot.isReorderable
-            target: null
-            xAxis.enabled: false
-            yAxis.enabled: true
-            dragThreshold: 8
-            cursorShape: active ? Qt.ClosedHandCursor : Qt.ArrowCursor
-            onActiveChanged: {
-                if (active) {
-                    const ptInFlick = rowRoot.mapToItem(flick, centroid.pressPosition.x, centroid.pressPosition.y)
-                    root.beginDrag(rowRoot.queueIndex, rowRoot.itemObj, ptInFlick.y, centroid.pressPosition.y)
-                } else if (rowRoot.isDraggedSource) {
-                    root.commitDrag()
-                }
-            }
-            onCentroidChanged: {
-                if (!active || !rowRoot.isDraggedSource) return
-                const ptInFlick = rowRoot.mapToItem(flick, centroid.position.x, centroid.position.y)
-                root.updateDrag(ptInFlick.y)
-            }
-        }
-
         MouseArea {
             id: trackMouse
             anchors.fill: parent
             anchors.rightMargin: 32
             hoverEnabled: true
+            preventStealing: rowRoot.isReorderable
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: rowRoot.isDraggedSource ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
+            onPressed: (mouse) => {
+                rowRoot.pendingDoubleClick = false
+                if (mouse.button !== Qt.LeftButton) return
+                rowRoot.pressStartX = mouse.x
+                rowRoot.pressStartY = mouse.y
+            }
+
+            onPositionChanged: (mouse) => {
+                if (!pressed || !(mouse.buttons & Qt.LeftButton) || !rowRoot.isReorderable) return
+                if (!root.dragActive) {
+                    const dx = mouse.x - rowRoot.pressStartX
+                    const dy = mouse.y - rowRoot.pressStartY
+                    if (Math.abs(dy) <= 8 || Math.abs(dx) > Math.abs(dy)) return
+                    rowRoot.pendingDoubleClick = false
+                    const ptInFlick = trackMouse.mapToItem(flick, mouse.x, mouse.y)
+                    root.beginDrag(rowRoot.queueIndex, rowRoot.itemObj, ptInFlick.y, rowRoot.pressStartY)
+                } else if (rowRoot.isDraggedSource) {
+                    const ptInFlick = trackMouse.mapToItem(flick, mouse.x, mouse.y)
+                    root.updateDrag(ptInFlick.y)
+                }
+            }
+
+            onReleased: {
+                rowRoot.pressStartX = 0
+                rowRoot.pressStartY = 0
+                if (root.dragActive) {
+                    root.commitDrag()
+                    return
+                }
+                if (rowRoot.pendingDoubleClick) {
+                    rowRoot.pendingDoubleClick = false
+                    if (root.playerBridge) root.playerBridge.play_queue_index(rowRoot.queueIndex)
+                }
+            }
+
+            onCanceled: {
+                rowRoot.pendingDoubleClick = false
+                if (root.dragActive) root.cancelDrag()
+            }
 
             onClicked: (mouse) => {
                 if (root.justFinishedDrag || root.dragActive) return
@@ -559,7 +547,7 @@ Item {
                 if (root.justFinishedDrag || root.dragActive) return
                 if (mouse.button !== Qt.LeftButton) return
                 if (rowRoot.isHistory || rowRoot.queueIndex < 0) return
-                if (root.playerBridge) root.playerBridge.play_queue_index(rowRoot.queueIndex)
+                rowRoot.pendingDoubleClick = true
             }
         }
 
