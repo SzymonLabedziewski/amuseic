@@ -32,6 +32,26 @@ pub struct MacosMenuState {
     pub user_display_name: String,
 }
 
+fn parse_i18n_vars(vars_json: &QString) -> HashMap<String, String> {
+    let raw = vars_json.to_string();
+    if raw.trim().is_empty() {
+        return HashMap::new();
+    }
+    let Ok(serde_json::Value::Object(map)) = serde_json::from_str(&raw) else {
+        return HashMap::new();
+    };
+    map.into_iter()
+        .map(|(k, v)| {
+            let s = match v {
+                serde_json::Value::String(s) => s,
+                serde_json::Value::Null => String::new(),
+                other => other.to_string(),
+            };
+            (k, s)
+        })
+        .collect()
+}
+
 pub struct AppBridgeRust {
     pub(super) app_title: QString,
     pub(super) is_playing: bool,
@@ -120,14 +140,7 @@ impl qobject::AppBridge {
     }
     pub fn translate(&self, key: &QString, vars_json: &QString) -> QString {
         let key_str = key.to_string();
-        if vars_json.is_empty() {
-            return QString::from(&self.i18n.t(&key_str, &[]));
-        }
-        let vars_str = vars_json.to_string();
-        if vars_str.trim().is_empty() {
-            return QString::from(&self.i18n.t(&key_str, &[]));
-        }
-        let parsed: HashMap<String, String> = serde_json::from_str(&vars_str).unwrap_or_default();
+        let parsed = parse_i18n_vars(vars_json);
         let pairs: Vec<(&str, &str)> = parsed
             .iter()
             .map(|(k, v)| (k.as_str(), v.as_str()))
@@ -138,14 +151,7 @@ impl qobject::AppBridge {
     pub fn plural(&self, base_key: &QString, count: i32, vars_json: &QString) -> QString {
         let key_str = base_key.to_string();
         let n = count.max(0) as usize;
-        if vars_json.is_empty() {
-            return QString::from(&self.i18n.plural(&key_str, n, &[]));
-        }
-        let vars_str = vars_json.to_string();
-        if vars_str.trim().is_empty() {
-            return QString::from(&self.i18n.plural(&key_str, n, &[]));
-        }
-        let parsed: HashMap<String, String> = serde_json::from_str(&vars_str).unwrap_or_default();
+        let parsed = parse_i18n_vars(vars_json);
         let pairs: Vec<(&str, &str)> = parsed
             .iter()
             .map(|(k, v)| (k.as_str(), v.as_str()))
@@ -484,5 +490,24 @@ impl qobject::AppBridge {
             self.as_mut().set_themes_revision(next);
         }
         QString::from(&slug)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_i18n_vars;
+    use cxx_qt_lib::QString;
+
+    #[test]
+    fn parses_string_and_numeric_vars() {
+        let vars = parse_i18n_vars(&QString::from(r#"{"discNumber":2,"name":"Sun Ra"}"#));
+        assert_eq!(vars.get("discNumber").map(String::as_str), Some("2"));
+        assert_eq!(vars.get("name").map(String::as_str), Some("Sun Ra"));
+    }
+
+    #[test]
+    fn empty_vars_yield_empty_map() {
+        assert!(parse_i18n_vars(&QString::from("")).is_empty());
+        assert!(parse_i18n_vars(&QString::from("not json")).is_empty());
     }
 }
