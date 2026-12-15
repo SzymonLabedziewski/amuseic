@@ -261,7 +261,17 @@ impl NativeHlsBackend {
                 let buf_empty = ticker_shared.ring_frames.load(Ordering::Acquire) == 0;
                 let eof = ticker_shared.decode_eof.load(Ordering::Relaxed);
 
-                if (eof && buf_empty && pos >= 300) || (dur > 0 && pos >= dur) {
+                // With a prepared gapless next, the audio callback promotes once the
+                // current ring drains; ending on the clock alone forces a silent reload.
+                let defer_for_promotion = dur > 0
+                    && pos >= dur
+                    && pos < dur.saturating_add(2000)
+                    && !buf_empty
+                    && ticker_shared.next_ready.load(Ordering::SeqCst)
+                    && ticker_shared.gapless_enabled.load(Ordering::SeqCst);
+                if ((eof && buf_empty && pos >= 300) || (dur > 0 && pos >= dur))
+                    && !defer_for_promotion
+                {
                     if dur > 0 {
                         ticker_shared.position_ms.store(dur, Ordering::Relaxed);
                     }
