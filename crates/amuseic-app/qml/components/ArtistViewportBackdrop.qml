@@ -111,9 +111,10 @@ Item {
                     verticalAlign: 0.0
                     videoCover: true
                     paused: artistViewportBackdrop.artworkOpacity <= 0.20
+                    keepVideoLoaded: artistViewportBackdrop.entryVisible
                     sourceUrl: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual) ? artistViewportBackdrop.heroArtworkUrl : ""
-                    videoUrl: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual && artistViewportBackdrop.entryVisible) ? artistViewportBackdrop.videoUrl : ""
-                    videoUrlMobile: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual && artistViewportBackdrop.entryVisible) ? artistViewportBackdrop.videoUrlMobile : ""
+                    videoUrl: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual) ? artistViewportBackdrop.videoUrl : ""
+                    videoUrlMobile: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual) ? artistViewportBackdrop.videoUrlMobile : ""
                     layer.enabled: !artistViewportBackdrop.fullscreenCoversMain && artistViewportBackdrop.entryVisible && artistViewportBackdrop.visible && artistViewportBackdrop.hasVisual && artistViewportBackdrop.artworkOpacity > 0.01 && width > 0 && height > 0
                     layer.smooth: true
                     onImageReadyChanged: if (imageReady) artistViewportBackdrop._bumpHeroStaticSnapshot()

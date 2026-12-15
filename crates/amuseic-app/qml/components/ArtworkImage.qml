@@ -32,6 +32,7 @@ Item {
     property bool videoCover: false
     property bool paused: false
     property bool forceAnimation: false
+    property bool keepVideoLoaded: false
     property bool pauseForFullScreenModal: true
     property real viewportThreshold: 0.25
 
@@ -157,7 +158,7 @@ Item {
         && (root.forceAnimation || (Theme.effectiveAnimatedArt && !Theme.effectiveReducedMotion))
 
     readonly property bool wantVideoLoaded: root.videoAllowed && (
-        root.forceAnimation || (
+        root.forceAnimation || root.keepVideoLoaded || (
             root.visible
             && root.windowActive
             && !root.paused
@@ -312,7 +313,7 @@ Item {
         interval: 18000
         repeat: false
         onTriggered: {
-            if (!root.wantVideoLoaded && !root.forceAnimation) {
+            if (!root.wantVideoLoaded && !root.forceAnimation && !root.keepVideoLoaded) {
                 root._videoLoaded = false
                 root._videoOpaque = false
             }
