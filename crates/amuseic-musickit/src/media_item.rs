@@ -101,10 +101,14 @@ impl MediaItem {
             track_number: t.track_number,
             disc_number: t.disc_number,
             is_explicit: t.is_explicit,
-            is_playable: !t.id.is_empty() || !t.preview_url.is_empty(),
+            is_playable: !t.is_unavailable && (!t.id.is_empty() || !t.preview_url.is_empty()),
             is_live: kind == "stations",
             is_uts: false,
-            state: MediaItemState::None,
+            state: if t.is_unavailable {
+                MediaItemState::Unavailable
+            } else {
+                MediaItemState::None
+            },
             play_params: PlayParams {
                 id: t.id.clone(),
                 kind: play_params_kind,

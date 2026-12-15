@@ -125,12 +125,14 @@ ColumnLayout {
                 Repeater {
                     model: modelData
                     delegate: Rectangle {
+                        id: songGridRow
                         required property var modelData
                         required property int index
+                        readonly property bool isUnavailable: !!(modelData && modelData.is_unavailable)
                         Layout.fillWidth: true
                         height: 55
                         radius: 6
-                        color: songRowHover.hovered ? Theme.tracklistHoverColor : "transparent"
+                        color: (!songGridRow.isUnavailable && songRowHover.hovered) ? Theme.tracklistHoverColor : "transparent"
 
                         HoverHandler {
                             id: songRowHover
@@ -155,6 +157,7 @@ ColumnLayout {
                             Item {
                                 width: 40
                                 height: 40
+                                opacity: songGridRow.isUnavailable ? 0.42 : 1.0
 
                                 ArtworkImage {
                                     anchors.fill: parent
@@ -166,7 +169,7 @@ ColumnLayout {
                                 anchors.fill: parent
                                 radius: 5
                                 color: "#80000000"
-                                visible: songRowHover.hovered
+                                visible: !songGridRow.isUnavailable && songRowHover.hovered
 
                                 SvgIcon {
                                     anchors.centerIn: parent
@@ -182,6 +185,7 @@ ColumnLayout {
 
                         ColumnLayout {
                             Layout.fillWidth: true
+                            opacity: songGridRow.isUnavailable ? 0.42 : 1.0
                             spacing: 1
 
                             Item {
@@ -276,6 +280,7 @@ ColumnLayout {
                                 root.contextMenuRequested(modelData, pt.x, pt.y)
                                 return
                             }
+                            if (songGridRow.isUnavailable) return
                             const flatIdx = colRoot.index * 4 + index
                             root.playTrackListRequested(root.tracks, flatIdx)
                         }

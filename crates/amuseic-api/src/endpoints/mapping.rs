@@ -597,6 +597,30 @@ pub(super) fn lockup_from_value(v: &Value) -> LockupItem {
     }
 }
 
+fn resource_has_playable_params(v: &Value) -> bool {
+    let Some(attrs) = v.get("attributes").and_then(Value::as_object) else {
+        return false;
+    };
+    if attrs.get("playParams").is_some_and(Value::is_object) {
+        return true;
+    }
+    attrs
+        .get("offers")
+        .and_then(Value::as_array)
+        .is_some_and(|offers| {
+            offers
+                .iter()
+                .any(|o| o.get("kind").and_then(Value::as_str) == Some("subscription"))
+        })
+}
+
+fn resource_is_available(v: &Value) -> bool {
+    if v.get("attributes").and_then(Value::as_object).is_none() {
+        return true;
+    }
+    resource_has_playable_params(v)
+}
+
 pub(super) fn track_from_value(v: &Value, fallback_num: u32) -> TrackItem {
     let id = v.get("id").and_then(Value::as_str).unwrap_or("").to_owned();
     let kind = v
@@ -677,6 +701,7 @@ pub(super) fn track_from_value(v: &Value, fallback_num: u32) -> TrackItem {
             .or_else(|| v.pointer("/attributes/popularity"))
             .and_then(Value::as_f64)
             .is_some_and(|p| p >= 0.75),
+        is_unavailable: !resource_is_available(v),
     }
 }
 
@@ -919,6 +944,9 @@ pub(super) fn track_with_catalog_fallback(
                 .pointer("/attributes/durationInMillis")
                 .and_then(Value::as_u64)
                 .unwrap_or(0);
+        }
+        if t.is_unavailable && resource_has_playable_params(cat) {
+            t.is_unavailable = false;
         }
     }
     if t.artist_id.is_empty()
@@ -1471,5 +1499,121 @@ pub(super) fn format_bg_hex(v: &Value) -> String {
         raw.to_owned()
     } else {
         format!("#{raw}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn track_availability_reflects_play_params_and_offers() {
+        let playable = track_from_value(
+            &json!({
+                "id": "1",
+                "type": "songs",
+                "attributes": {
+                    "name": "Playable",
+                    "playParams": { "id": "1", "kind": "song" }
+                }
+            }),
+            1,
+        );
+        assert!(!playable.is_unavailable);
+
+        let delisted = track_from_value(
+            &json!({
+                "id": "2",
+                "type": "songs",
+                "attributes": {
+                    "name": "Delisted"
+                }
+            }),
+            2,
+        );
+        assert!(delisted.is_unavailable);
+
+        let subscription_offer = track_from_value(
+            &json!({
+                "id": "3",
+                "type": "songs",
+                "attributes": {
+                    "name": "Sub Offer",
+                    "offers": [{ "kind": "subscription" }]
+                }
+            }),
+            3,
+        );
+        assert!(!subscription_offer.is_unavailable);
+
+        let stub = track_from_value(&json!({ "id": "4", "type": "songs" }), 4);
+        assert!(!stub.is_unavailable);
+    }
+
+    #[test]
+    fn library_track_uses_catalog_fallback_availability() {
+        let body = json!({
+            "resources": {
+                "library-songs": {
+                    "i.1": {
+                        "id": "i.1",
+                        "type": "library-songs",
+                        "attributes": { "name": "Recovered" },
+                        "relationships": {
+                            "catalog": { "data": [{ "id": "100", "type": "songs" }] }
+                        }
+                    },
+                    "i.2": {
+                        "id": "i.2",
+                        "type": "library-songs",
+                        "attributes": { "name": "Gone" }
+                    },
+                    "i.3": {
+                        "id": "i.3",
+                        "type": "library-songs",
+                        "attributes": { "name": "Stub Catalog" },
+                        "relationships": {
+                            "catalog": { "data": [{ "id": "200", "type": "songs" }] }
+                        }
+                    }
+                },
+                "songs": {
+                    "100": {
+                        "id": "100",
+                        "type": "songs",
+                        "attributes": {
+                            "name": "Recovered",
+                            "playParams": { "id": "100", "kind": "song" }
+                        }
+                    },
+                    "200": {
+                        "id": "200",
+                        "type": "songs"
+                    }
+                }
+            }
+        });
+        let mapper = ResourceMapper::from_response(&body);
+        let recovered = track_with_catalog_fallback(
+            &mapper,
+            mapper.resource("i.1", "library-songs").unwrap(),
+            1,
+        );
+        assert!(!recovered.is_unavailable);
+
+        let gone = track_with_catalog_fallback(
+            &mapper,
+            mapper.resource("i.2", "library-songs").unwrap(),
+            2,
+        );
+        assert!(gone.is_unavailable);
+
+        let stub_catalog = track_with_catalog_fallback(
+            &mapper,
+            mapper.resource("i.3", "library-songs").unwrap(),
+            3,
+        );
+        assert!(stub_catalog.is_unavailable);
     }
 }

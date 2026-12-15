@@ -212,6 +212,7 @@ ColumnLayout {
         let downloadable = 0
         for (let i = 0; i < arr.length; i++) {
             const t = arr[i]
+            if (t && t.is_unavailable) continue
             const k = (t.kind || "songs").toLowerCase()
             if (k.indexOf("video") !== -1 || k === "stations") continue
             downloadable += 1
@@ -2454,6 +2455,7 @@ ColumnLayout {
                         id: sugItem
                         required property var modelData
                         required property int index
+                        readonly property bool isUnavailable: !!(modelData && modelData.is_unavailable)
                         readonly property string trackIdVal: (modelData && (modelData.id || "")) || ""
                         readonly property string trackCatIdVal: (modelData && (modelData.catalog_id || "")) || ""
                         readonly property bool isActiveSug: root.activeTrackId.length > 0 && (trackIdVal === root.activeTrackId || (trackCatIdVal.length > 0 && trackCatIdVal === root.activeTrackId))
@@ -2477,7 +2479,7 @@ ColumnLayout {
                             anchors.leftMargin: -6
                             anchors.rightMargin: -6
                             radius: 8
-                            color: sugRowMouse.containsMouse ? root.subtleHoverBg : "transparent"
+                            color: (!sugItem.isUnavailable && sugRowMouse.containsMouse) ? root.subtleHoverBg : "transparent"
                         }
 
                         MouseArea {
@@ -2485,13 +2487,14 @@ ColumnLayout {
                             anchors.fill: parent
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
+                            cursorShape: sugItem.isUnavailable ? Qt.ArrowCursor : Qt.PointingHandCursor
                             onClicked: (mouse) => {
                                 if (mouse.button === Qt.RightButton) {
                                     const pt = sugItem.mapToGlobal(mouse.x, mouse.y)
                                     root.contextMenuRequested(sugItem.modelData, pt.x, pt.y)
                                     return
                                 }
+                                if (sugItem.isUnavailable) return
                                 root.playTrackListRequested(root.suggestedSongsShelf ? (root.suggestedSongsShelf.tracks || []) : [sugItem.modelData], sugItem.index)
                             }
                         }
@@ -2505,6 +2508,7 @@ ColumnLayout {
                                 Layout.preferredHeight: 40
                                 radius: 6
                                 clip: true
+                                opacity: sugItem.isUnavailable ? 0.42 : 1.0
                                 color: root.subtleBg
 
                                 ArtworkImage {
@@ -2517,7 +2521,7 @@ ColumnLayout {
                                     anchors.fill: parent
                                     radius: 6
                                     color: "#66000000"
-                                    visible: sugRowMouse.containsMouse || sugItem.isActiveSug
+                                    visible: !sugItem.isUnavailable && (sugRowMouse.containsMouse || sugItem.isActiveSug)
 
                                     SvgIcon {
                                         anchors.centerIn: parent
@@ -2533,6 +2537,7 @@ ColumnLayout {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                opacity: sugItem.isUnavailable ? 0.42 : 1.0
                                 spacing: 1
 
                                 Text {

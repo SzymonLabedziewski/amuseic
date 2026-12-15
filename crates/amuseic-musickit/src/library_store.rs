@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-pub const LIBRARY_STORE_VERSION: u32 = 1;
-pub const DETAIL_STORE_VERSION: u32 = 2;
+pub const LIBRARY_STORE_VERSION: u32 = 2;
+pub const DETAIL_STORE_VERSION: u32 = 3;
 pub const FULL_RECONCILE_TTL_SECS: u64 = 24 * 3600;
 pub const RECENTLY_ADDED_PROBE_LIMIT: usize = 15;
 

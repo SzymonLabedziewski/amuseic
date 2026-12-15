@@ -860,11 +860,23 @@ impl MusicKitController {
         shuffled: bool,
         container_id: Option<String>,
     ) -> Result<(), ControllerError> {
-        let items: Vec<MediaItem> = tracks
+        let playable: Vec<(usize, MediaItem)> = tracks
             .iter()
-            .map(|t| MediaItem::from_track_item(t, container_id.clone()))
+            .enumerate()
+            .filter(|(_, t)| !t.is_unavailable)
+            .map(|(i, t)| (i, MediaItem::from_track_item(t, container_id.clone())))
             .collect();
-        self.play_media_items(items, start_index, shuffled, container_id)
+        if playable.is_empty() {
+            return Err(ControllerError::Playback(
+                "No playable tracks in selection".into(),
+            ));
+        }
+        let effective_start = playable
+            .iter()
+            .position(|(orig_idx, _)| *orig_idx >= start_index)
+            .unwrap_or(0);
+        let items: Vec<MediaItem> = playable.into_iter().map(|(_, item)| item).collect();
+        self.play_media_items(items, effective_start, shuffled, container_id)
             .await
     }
 
@@ -941,8 +953,12 @@ impl MusicKitController {
     pub async fn play_next_tracks(&self, tracks: Vec<TrackItem>, clear: bool) {
         let items: Vec<MediaItem> = tracks
             .iter()
+            .filter(|t| !t.is_unavailable)
             .map(|t| MediaItem::from_track_item(t, None))
             .collect();
+        if items.is_empty() {
+            return;
+        }
         let was_empty = {
             let mut g = self.inner.write().await;
             let empty = g.queue.items.is_empty();
@@ -961,8 +977,12 @@ impl MusicKitController {
     pub async fn play_later_tracks(&self, tracks: Vec<TrackItem>) {
         let items: Vec<MediaItem> = tracks
             .iter()
+            .filter(|t| !t.is_unavailable)
             .map(|t| MediaItem::from_track_item(t, None))
             .collect();
+        if items.is_empty() {
+            return;
+        }
         let was_empty = {
             let mut g = self.inner.write().await;
             let empty = g.queue.items.is_empty();
@@ -981,8 +1001,12 @@ impl MusicKitController {
     pub async fn insert_tracks_at(&self, tracks: Vec<TrackItem>, slot: usize) {
         let items: Vec<MediaItem> = tracks
             .iter()
+            .filter(|t| !t.is_unavailable)
             .map(|t| MediaItem::from_track_item(t, None))
             .collect();
+        if items.is_empty() {
+            return;
+        }
         let was_empty = {
             let mut g = self.inner.write().await;
             let empty = g.queue.items.is_empty();
@@ -2875,6 +2899,9 @@ impl MusicKitController {
         &self,
         track: TrackItem,
     ) -> Result<OfflineTrackRecord, ControllerError> {
+        if track.is_unavailable {
+            return Err(ControllerError::Playback("Track is unavailable".into()));
+        }
         let canon = canonical_track_id(&track.id, &track.catalog_id);
         if canon.is_empty() {
             return Err(ControllerError::Playback(

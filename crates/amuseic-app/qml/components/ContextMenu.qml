@@ -94,6 +94,7 @@ Item {
         const isArtist = kind === "artists" || kind === "library-artists"
         const isStation = kind === "stations"
         const isTrack = kind === "songs" || kind === "library-songs" || kind === "music-videos" || kind === "library-music-videos"
+        const isUnavailable = isTrack && !!it.is_unavailable
         const isSocialProfile = kind === "social-profiles" || kind === "personal-social-profiles"
         const isContainer = kind === "albums" || kind === "library-albums" || kind === "downloaded-albums" || kind === "playlists" || kind === "library-playlists"
         const list = []
@@ -130,17 +131,19 @@ Item {
                 list.push({ id: "shuffle_item", label: Strings.t("FUSE.Shuffle"), icon: "qrc:/icons/shuffle.svg" })
             }
         }
-        if (!isArtist) {
+        if (!isArtist && !isUnavailable) {
             list.push({ id: "play_next", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayNext"), icon: "qrc:/icons/play-next.svg" })
             list.push({ id: "play_later", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayLast"), icon: "qrc:/icons/play-later.svg" })
             if (!isStation && typeof it.queue_index === "number" && it.queue_index >= 0) {
                 list.push({ id: "remove_from_queue", label: Strings.t("ASE.Web.Music.UpNext.RemoveItem"), icon: "qrc:/icons/trash.svg" })
             }
         }
-        if (isTrack || isArtist) {
+        if ((isTrack && !isUnavailable) || isArtist) {
             list.push({ id: "create_station", label: Strings.t("ASE.Web.Music.ContextualMenu.CreateStation"), icon: "qrc:/icons/radio.svg" })
         }
-        list.push({ id: "sep1", separator: true })
+        if (list.length > 0) {
+            list.push({ id: "sep1", separator: true })
+        }
 
         if (root.playerBarActions) {
             list.push({
@@ -164,7 +167,7 @@ Item {
             }
             if (inLib) {
                 list.push({ id: "delete_library", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.DeleteFromLibrary"), icon: "qrc:/icons/trash.svg" })
-            } else {
+            } else if (!isUnavailable) {
                 list.push({ id: "add_library", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.AddToLibrary"), icon: "qrc:/icons/add-to-library.svg" })
             }
 
@@ -177,12 +180,14 @@ Item {
                 }
                 list.push({ id: "remove_from_playlist", label: Strings.t("ASE.Web.Music.ContextualMenu.RemoveFromPlaylist"), icon: "qrc:/icons/trash.svg" })
             }
-            list.push({
-                id: "add_playlist",
-                label: Strings.t("ASE.Web.Music.ContextualMenu.AddToPlaylist"),
-                icon: "qrc:/icons/add-to-playlist.svg",
-                hasSubMenu: true
-            })
+            if (!isUnavailable) {
+                list.push({
+                    id: "add_playlist",
+                    label: Strings.t("ASE.Web.Music.ContextualMenu.AddToPlaylist"),
+                    icon: "qrc:/icons/add-to-playlist.svg",
+                    hasSubMenu: true
+                })
+            }
 
             if (kind === "songs" || kind === "library-songs") {
                 if (root.isDownloading) {
@@ -197,7 +202,7 @@ Item {
                         label: Strings.t("Amuseic.Offline.RemoveDownload"),
                         icon: "qrc:/icons/trash.svg"
                     })
-                } else {
+                } else if (!isUnavailable) {
                     list.push({
                         id: "download_offline",
                         label: Strings.t("Amuseic.Offline.DownloadForOffline"),
@@ -276,19 +281,22 @@ Item {
     }
 
     function buildSelectionMenuItems(tracks) {
+        const anyPlayable = tracks.some(t => !(t && t.is_unavailable))
         const anyNotInLib = tracks.some(t => {
             const k = ((t && t.kind) || "").toLowerCase()
-            return !(t && t.in_library) && k.indexOf("library-") !== 0
+            return !(t && t.is_unavailable) && !(t && t.in_library) && k.indexOf("library-") !== 0
         })
         const anyDownloadable = tracks.some(t => {
             const k = ((t && t.kind) || "").toLowerCase()
-            return k === "songs" || k === "library-songs"
+            return !(t && t.is_unavailable) && (k === "songs" || k === "library-songs")
         })
         const allFavorited = tracks.every(t => !!(t && t.is_favorited))
         const list = []
-        list.push({ id: "play_next", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayNext"), icon: "qrc:/icons/play-next.svg" })
-        list.push({ id: "play_later", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayLast"), icon: "qrc:/icons/play-later.svg" })
-        list.push({ id: "sep1", separator: true })
+        if (anyPlayable) {
+            list.push({ id: "play_next", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayNext"), icon: "qrc:/icons/play-next.svg" })
+            list.push({ id: "play_later", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.PlayLast"), icon: "qrc:/icons/play-later.svg" })
+            list.push({ id: "sep1", separator: true })
+        }
         if (anyNotInLib) {
             list.push({ id: "add_library", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.AddToLibrary"), icon: "qrc:/icons/add-to-library.svg" })
         }

@@ -611,12 +611,14 @@ fn spawn_batch_track_downloads(
         let pending: Vec<TrackItem> = tracks
             .into_iter()
             .filter(|t| {
-                !matches!(
-                    t.kind.as_str(),
-                    "music-videos" | "library-music-videos" | "uploaded-videos" | "stations"
-                ) && !ctrl
-                    .offline_storage()
-                    .is_track_downloaded(&t.id, &t.catalog_id)
+                !t.is_unavailable
+                    && !matches!(
+                        t.kind.as_str(),
+                        "music-videos" | "library-music-videos" | "uploaded-videos" | "stations"
+                    )
+                    && !ctrl
+                        .offline_storage()
+                        .is_track_downloaded(&t.id, &t.catalog_id)
             })
             .collect();
 

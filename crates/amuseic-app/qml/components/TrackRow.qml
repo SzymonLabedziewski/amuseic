@@ -29,6 +29,7 @@ Rectangle {
     readonly property bool showPointerDot: isHighlightedTrack
     readonly property bool isDownloaded: Theme.isTrackDownloaded(trackIdVal, trackCatalogIdVal)
     readonly property bool isDownloading: Theme.isTrackDownloading(trackIdVal, trackCatalogIdVal)
+    readonly property bool isUnavailable: !!(trackData && trackData.is_unavailable)
 
     readonly property bool rowHovered: rowHoverHandler.hovered
     readonly property bool isSelected: selection !== null && selection.indices.indexOf(rowIndex) >= 0
@@ -169,7 +170,7 @@ Rectangle {
     implicitHeight: isPlaylist ? 56 : (showArtwork ? 54 : 48)
     height: implicitHeight
     radius: 6
-    color: root.isSelected ? rowSelected : (root.rowHovered ? rowHover : (root.isCurrentTrack ? rowHighlight : "transparent"))
+    color: root.isSelected ? rowSelected : ((!root.isUnavailable && root.rowHovered) ? rowHover : (root.isCurrentTrack ? rowHighlight : "transparent"))
 
     DragHandler {
         target: null
@@ -196,7 +197,7 @@ Rectangle {
 
         // @style "TrackRow > .divider"
         Rectangle {
-        visible: root.rowIndex > 0 && !root.rowHovered && !root.isCurrentTrack && !root.isSelected
+        visible: root.rowIndex > 0 && (root.isUnavailable || !root.rowHovered) && !root.isCurrentTrack && !root.isSelected
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -216,7 +217,7 @@ Rectangle {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: (mouse) => {
-            if (root.selection !== null) return
+            if (root.selection !== null || root.isUnavailable) return
             if (mouse.button === Qt.LeftButton) {
                 root.playRequested(root.trackData, root.rowIndex)
             }
@@ -233,7 +234,7 @@ Rectangle {
             }
         }
         onDoubleClicked: (mouse) => {
-            if (root.selection === null) return
+            if (root.selection === null || root.isUnavailable) return
             if (mouse.button !== Qt.LeftButton) return
             root.playRequested(root.trackData, root.rowIndex)
         }
@@ -252,6 +253,7 @@ Rectangle {
             Layout.maximumWidth: root.dotColW
             Layout.preferredHeight: 16
             Layout.alignment: Qt.AlignVCenter
+            opacity: root.isUnavailable ? 0.42 : 1.0
 
             Rectangle {
                 anchors.centerIn: parent
@@ -280,10 +282,11 @@ Rectangle {
             Layout.maximumWidth: root.numColW
             Layout.preferredHeight: 24
             Layout.alignment: Qt.AlignVCenter
+            opacity: root.isUnavailable ? 0.42 : 1.0
 
             Text {
                 anchors.centerIn: parent
-                visible: !root.rowHovered && !root.isCurrentTrack
+                visible: root.isUnavailable || (!root.rowHovered && !root.isCurrentTrack)
                 text: String(root.trackData.track_number || (root.rowIndex + 1))
                 font.family: Typography.fontFamily
                 font.pixelSize: Typography.calloutSize
@@ -293,7 +296,7 @@ Rectangle {
             // @style TrackRow kind=icon selected=root.isCurrentTrack selected-only
             SvgIcon {
                 anchors.centerIn: parent
-                visible: root.rowHovered || root.isCurrentTrack
+                visible: !root.isUnavailable && (root.rowHovered || root.isCurrentTrack)
                 width: 14
                 height: 14
                 iconWidth: 14
@@ -304,7 +307,7 @@ Rectangle {
 
             MouseArea {
                 anchors.fill: parent
-                enabled: root.selection !== null && (root.rowHovered || root.isCurrentTrack)
+                enabled: !root.isUnavailable && root.selection !== null && (root.rowHovered || root.isCurrentTrack)
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.playRequested(root.trackData, root.rowIndex)
             }
@@ -317,6 +320,7 @@ Rectangle {
             Layout.maximumWidth: root.artColW
             Layout.preferredHeight: 40
             Layout.alignment: Qt.AlignVCenter
+            opacity: root.isUnavailable ? 0.42 : 1.0
 
             ArtworkImage {
                 anchors.fill: parent
@@ -327,7 +331,7 @@ Rectangle {
             Rectangle {
                 anchors.fill: parent
                 radius: 4
-                visible: root.rowHovered || (root.isCurrentTrack && !root.showNumber)
+                visible: !root.isUnavailable && (root.rowHovered || (root.isCurrentTrack && !root.showNumber))
                 color: "#66000000"
 
                 SvgIcon {
@@ -343,7 +347,7 @@ Rectangle {
 
             MouseArea {
                 anchors.fill: parent
-                enabled: root.selection !== null && root.rowHovered
+                enabled: !root.isUnavailable && root.selection !== null && root.rowHovered
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.playRequested(root.trackData, root.rowIndex)
             }
@@ -356,6 +360,7 @@ Rectangle {
             Layout.maximumWidth: root.isPlaylist ? root.titleColW : 100000
             Layout.alignment: Qt.AlignVCenter
             spacing: 2
+            opacity: root.isUnavailable ? 0.42 : 1.0
 
             Item {
                 id: titleRowBox
@@ -450,6 +455,7 @@ Rectangle {
             Layout.preferredHeight: Math.max(18, colArtistRow.implicitHeight)
             Layout.alignment: Qt.AlignVCenter
             clip: true
+            opacity: root.isUnavailable ? 0.42 : 1.0
 
             Row {
                 id: colArtistRow
@@ -497,6 +503,7 @@ Rectangle {
             font.pixelSize: Typography.calloutSize
             font.underline: colAlbumMouse.containsMouse
             color: colAlbumMouse.containsMouse ? root.fgPrimary : root.fgSecondary
+            opacity: root.isUnavailable ? 0.42 : 1.0
 
             MouseArea {
                 id: colAlbumMouse
@@ -523,6 +530,7 @@ Rectangle {
             font.family: Typography.fontFamily
             font.pixelSize: Typography.calloutSize
             color: root.fgSecondary
+            opacity: root.isUnavailable ? 0.42 : 1.0
         }
 
         RowLayout {
@@ -563,7 +571,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 radius: 11
                 color: trackFavMouse.containsMouse ? Theme.systemQuaternary : "transparent"
-                opacity: (root.rowHovered || !!root.trackData.is_favorited) ? 1.0 : 0.0
+                opacity: ((!root.isUnavailable && root.rowHovered) || !!root.trackData.is_favorited) ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: 100 } }
 
                 SvgIcon {

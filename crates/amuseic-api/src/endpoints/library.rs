@@ -576,11 +576,11 @@ pub async fn fetch_library_playlist_detail_for_storefront(
         .param("fields[artists]", "name,url")
         .param(
             "fields[songs]",
-            "artistUrl,artwork,contentRating,durationInMillis,url",
+            "artistUrl,artwork,contentRating,durationInMillis,playParams,url",
         )
         .param(
             "fields[music-videos]",
-            "artistUrl,artwork,durationInMillis,url",
+            "artistUrl,artwork,durationInMillis,playParams,url",
         )
         .param("art[library-music-videos:url]", "c,f")
         .param("omit[resource]", "autos")
