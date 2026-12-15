@@ -72,28 +72,43 @@ Item {
         return { rect: Qt.rect(x0, y0, rw, rh), cx: uCx, cy: uCy }
     }
 
-    ShaderEffectSource {
-        id: pillSource
+    Loader {
+        id: frostedEffectLoader
         anchors.fill: parent
-        visible: false
-        smooth: true
-        mipmap: false
-        sourceItem: root.sourceItem
-        sourceRect: root.captureGeom.rect
-        live: root.liveCapture
-        textureSize: Qt.size(16, 16)
+        active: root.liveCapture
+        visible: active
+        sourceComponent: frostedEffectComp
     }
 
-    ShaderEffect {
-        anchors.fill: parent
-        visible: root.liveCapture
-        property variant source: pillSource
-        property size uSize: Qt.size(width, height)
-        property point uCenter: Qt.point(root.captureGeom.cx, root.captureGeom.cy)
-        property color uPageBg: root.pageBgColor
-        property real uRadius: root.radius
-        property real uSaturation: root.saturation
-        fragmentShader: "qrc:/shaders/frosted_pill.frag.qsb"
+    Component {
+        id: frostedEffectComp
+        Item {
+            anchors.fill: parent
+
+            ShaderEffectSource {
+                id: pillSource
+                anchors.fill: parent
+                visible: false
+                smooth: true
+                mipmap: false
+                sourceItem: root.liveCapture ? root.sourceItem : null
+                sourceRect: root.captureGeom.rect
+                live: root.liveCapture
+                textureSize: Qt.size(16, 16)
+            }
+
+            ShaderEffect {
+                anchors.fill: parent
+                visible: root.liveCapture
+                property variant source: pillSource
+                property size uSize: Qt.size(width, height)
+                property point uCenter: Qt.point(root.captureGeom.cx, root.captureGeom.cy)
+                property color uPageBg: root.pageBgColor
+                property real uRadius: root.radius
+                property real uSaturation: root.saturation
+                fragmentShader: "qrc:/shaders/frosted_pill.frag.qsb"
+            }
+        }
     }
 
     Rectangle {

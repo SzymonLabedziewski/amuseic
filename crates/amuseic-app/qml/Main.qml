@@ -1517,7 +1517,10 @@ ApplicationWindow {
                     readonly property bool isLibraryRoute: pageModel.route_kind === "library"
                     readonly property alias model: pageModel
                     readonly property alias flickable: pageFlickable
-                    readonly property alias searchPageItem: searchPage
+                    readonly property var searchPageItem: searchPageLoader.item
+                    property string _pendingSearchQuery: ""
+                    property string _pendingSearchScope: ""
+                    property bool _pendingSearchFocus: false
                     readonly property var parsedShelves: root.safeJsonArray(pageModel.shelves_json)
                     readonly property var parsedTracks: root.safeJsonArray(pageModel.tracks_json)
                     readonly property var parsedSuggestions: root.safeJsonArray(pageModel.suggestions_json)
@@ -1547,11 +1550,22 @@ ApplicationWindow {
                             const termPart = ampIdx >= 0 ? raw.slice(0, ampIdx) : raw
                             let decoded = termPart.replace(/\+/g, " ")
                             try { decoded = decodeURIComponent(decoded) } catch (e) {}
-                            searchPage.setQuery(decoded)
-                            searchPage.setScope(path.indexOf("scope=library") !== -1 ? "library" : "apple_music")
+                            const scope = path.indexOf("scope=library") !== -1 ? "library" : "apple_music"
+                            _pendingSearchQuery = decoded
+                            _pendingSearchScope = scope
+                            _pendingSearchFocus = false
+                            if (searchPageLoader.item) {
+                                searchPageLoader.item.setQuery(decoded)
+                                searchPageLoader.item.setScope(scope)
+                            }
                         } else if (path === "/search") {
-                            searchPage.setQuery("")
-                            Qt.callLater(() => { if (searchPage) searchPage.focusInput() })
+                            _pendingSearchQuery = ""
+                            _pendingSearchScope = ""
+                            _pendingSearchFocus = true
+                            if (searchPageLoader.item) {
+                                searchPageLoader.item.setQuery("")
+                                Qt.callLater(() => { if (searchPageLoader.item) searchPageLoader.item.focusInput() })
+                            }
                         }
                     }
 
@@ -1594,22 +1608,30 @@ ApplicationWindow {
                 cache: true
             }
 
-            ArtistViewportBackdrop {
-                id: artistViewportBackdrop
+            Loader {
+                id: artistViewportBackdropLoader
                 anchors.fill: parent
-                artistHeroFlush: entryHost.artistHeroFlush
-                heroArtworkUrl: pageModel.hero_artwork_url
-                videoUrl: pageModel.video_url
-                videoUrlMobile: pageModel.video_url_mobile
-                artworkUrl: pageModel.artwork_url
-                effectiveBgHex: entryHost.effectiveBgHex
-                effectiveDarkAmbient: entryHost.effectiveDarkAmbient
-                heroH: root.artistHeroHeight
-                contentY: pageFlickable.contentY
-                fullscreenCoversMain: root.fullscreenCoversMain
-                sidebarWidth: root.contentLeftInset
-                dockedRightInset: root.contentRightInset
-                entryVisible: entryHost.isActive || entryHost.isPeeking
+                active: entryHost.artistHeroFlush
+                visible: active
+                sourceComponent: Component {
+                    ArtistViewportBackdrop {
+                        id: artistViewportBackdrop
+                        anchors.fill: parent
+                        artistHeroFlush: entryHost.artistHeroFlush
+                        heroArtworkUrl: pageModel.hero_artwork_url
+                        videoUrl: pageModel.video_url
+                        videoUrlMobile: pageModel.video_url_mobile
+                        artworkUrl: pageModel.artwork_url
+                        effectiveBgHex: entryHost.effectiveBgHex
+                        effectiveDarkAmbient: entryHost.effectiveDarkAmbient
+                        heroH: root.artistHeroHeight
+                        contentY: pageFlickable.contentY
+                        fullscreenCoversMain: root.fullscreenCoversMain
+                        sidebarWidth: root.contentLeftInset
+                        dockedRightInset: root.contentRightInset
+                        entryVisible: entryHost.isActive || entryHost.isPeeking
+                    }
+                }
             }
 
             Flickable {
@@ -1843,158 +1865,188 @@ ApplicationWindow {
                         }
                     }
 
-                    HomePage {
-                        id: homePage
+                    Loader {
+                        id: homePageLoader
                         Layout.fillWidth: true
-                        visible: root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
-                                 && pageModel.route_kind === "home"
-                        isAuthenticated: authBridge.is_authenticated
-                        subtitle: pageModel.subtitle
-                        editorialNotes: pageModel.editorial_notes
-                        heroArtworkUrl: pageModel.hero_artwork_url
-                        shelves: entryHost.isHomeRoute ? entryHost.parsedShelves : []
-                        tracks: entryHost.isHomeRoute ? entryHost.parsedTracks : []
-                        gutter: Theme.bodyGutterFor(root.width)
-                        scrollY: pageFlickable.contentY
-                        viewportHeight: pageFlickable.height
-                        onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
-                        onSignInRequested: authModal.open()
-                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
-                        onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
-                        onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
+                        active: entryHost.isHomeRoute
+                        visible: active && root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
+                        sourceComponent: Component {
+                            HomePage {
+                                id: homePage
+                                isAuthenticated: authBridge.is_authenticated
+                                subtitle: pageModel.subtitle
+                                editorialNotes: pageModel.editorial_notes
+                                heroArtworkUrl: pageModel.hero_artwork_url
+                                shelves: entryHost.isHomeRoute ? entryHost.parsedShelves : []
+                                tracks: entryHost.isHomeRoute ? entryHost.parsedTracks : []
+                                gutter: Theme.bodyGutterFor(root.width)
+                                scrollY: pageFlickable.contentY
+                                viewportHeight: pageFlickable.height
+                                onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
+                                onSignInRequested: authModal.open()
+                                onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
+                                onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
+                            }
+                        }
                     }
 
-                    CatalogPage {
-                        id: catalogPage
+                    Loader {
+                        id: catalogPageLoader
                         Layout.fillWidth: true
-                        visible: root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
-                                 && (pageModel.route_kind === "new" || pageModel.route_kind === "radio" || pageModel.route_kind === "concerts" || pageModel.route_kind === "charts" || pageModel.route_kind === "replay")
-                        routeKind: pageModel.route_kind
-                        shareUrl: pageModel.share_url
-                        subtitle: pageModel.subtitle
-                        concertGeoHash: pageModel.concert_geo_hash
-                        concertDatePreset: pageModel.concert_date_preset
-                        concertGenreId: {
-                            const m = (entryHost.routePath || "").match(/[?&]genre=([^&]+)/)
-                            return m ? decodeURIComponent(m[1]) : ""
-                        }
-                        chartKind: {
-                            const clean = (entryHost.routePath || "").split("?")[0]
-                            const segs = clean.split("/").filter(s => s.length > 0)
-                            if (segs.length >= 2 && (segs[0] === "charts" || segs[0] === "top-charts")) return segs[1]
-                            return ""
-                        }
-                        chartGenreId: {
-                            const raw = entryHost.routePath || ""
-                            const clean = raw.split("?")[0]
-                            const segs = clean.split("/").filter(s => s.length > 0)
-                            if (segs.length >= 3 && (segs[0] === "charts" || segs[0] === "top-charts")) return segs[2]
-                            const m = raw.match(/[?&]genre=([^&]+)/)
-                            return m ? decodeURIComponent(m[1]) : ""
-                        }
-                        onConcertFilterChanged: (geoHash, datePreset, genreId) => {
-                            const parts = []
-                            if (geoHash && geoHash.length > 0) parts.push("geo=" + encodeURIComponent(geoHash))
-                            if (datePreset && datePreset.length > 0 && datePreset !== "all") parts.push("date=" + encodeURIComponent(datePreset))
-                            if (genreId && genreId.length > 0) parts.push("genre=" + encodeURIComponent(genreId))
-                            const target = parts.length > 0 ? ("/concerts?" + parts.join("&")) : "/concerts"
-                            Router.navigate(target, 0)
-                        }
-                        onChartFilterChanged: (kind, genreId) => {
-                            let target = "/charts"
-                            if (kind && kind.length > 0 && genreId && genreId.length > 0) {
-                                target = "/charts/" + encodeURIComponent(kind) + "/" + encodeURIComponent(genreId)
-                            } else if (kind && kind.length > 0) {
-                                target = "/charts/" + encodeURIComponent(kind)
-                            } else if (genreId && genreId.length > 0) {
-                                target = "/charts?genre=" + encodeURIComponent(genreId)
+                        active: entryHost.isCatalogRoute
+                        visible: active && root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
+                        sourceComponent: Component {
+                            CatalogPage {
+                                id: catalogPage
+                                routeKind: pageModel.route_kind
+                                shareUrl: pageModel.share_url
+                                subtitle: pageModel.subtitle
+                                concertGeoHash: pageModel.concert_geo_hash
+                                concertDatePreset: pageModel.concert_date_preset
+                                concertGenreId: {
+                                    const m = (entryHost.routePath || "").match(/[?&]genre=([^&]+)/)
+                                    return m ? decodeURIComponent(m[1]) : ""
+                                }
+                                chartKind: {
+                                    const clean = (entryHost.routePath || "").split("?")[0]
+                                    const segs = clean.split("/").filter(s => s.length > 0)
+                                    if (segs.length >= 2 && (segs[0] === "charts" || segs[0] === "top-charts")) return segs[1]
+                                    return ""
+                                }
+                                chartGenreId: {
+                                    const raw = entryHost.routePath || ""
+                                    const clean = raw.split("?")[0]
+                                    const segs = clean.split("/").filter(s => s.length > 0)
+                                    if (segs.length >= 3 && (segs[0] === "charts" || segs[0] === "top-charts")) return segs[2]
+                                    const m = raw.match(/[?&]genre=([^&]+)/)
+                                    return m ? decodeURIComponent(m[1]) : ""
+                                }
+                                onConcertFilterChanged: (geoHash, datePreset, genreId) => {
+                                    const parts = []
+                                    if (geoHash && geoHash.length > 0) parts.push("geo=" + encodeURIComponent(geoHash))
+                                    if (datePreset && datePreset.length > 0 && datePreset !== "all") parts.push("date=" + encodeURIComponent(datePreset))
+                                    if (genreId && genreId.length > 0) parts.push("genre=" + encodeURIComponent(genreId))
+                                    const target = parts.length > 0 ? ("/concerts?" + parts.join("&")) : "/concerts"
+                                    Router.navigate(target, 0)
+                                }
+                                onChartFilterChanged: (kind, genreId) => {
+                                    let target = "/charts"
+                                    if (kind && kind.length > 0 && genreId && genreId.length > 0) {
+                                        target = "/charts/" + encodeURIComponent(kind) + "/" + encodeURIComponent(genreId)
+                                    } else if (kind && kind.length > 0) {
+                                        target = "/charts/" + encodeURIComponent(kind)
+                                    } else if (genreId && genreId.length > 0) {
+                                        target = "/charts?genre=" + encodeURIComponent(genreId)
+                                    }
+                                    Router.navigate(target, 0)
+                                }
+                                shelves: entryHost.isCatalogRoute ? entryHost.parsedShelves : []
+                                tracks: entryHost.isCatalogRoute ? entryHost.parsedTracks : []
+                                gutter: Theme.bodyGutterFor(root.width)
+                                scrollY: pageFlickable.contentY
+                                viewportHeight: pageFlickable.height
+                                onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
+                                onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
+                                onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                             }
-                            Router.navigate(target, 0)
                         }
-                        shelves: entryHost.isCatalogRoute ? entryHost.parsedShelves : []
-                        tracks: entryHost.isCatalogRoute ? entryHost.parsedTracks : []
-                        gutter: Theme.bodyGutterFor(root.width)
-                        scrollY: pageFlickable.contentY
-                        viewportHeight: pageFlickable.height
-                        onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
-                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
-                        onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
-                        onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                     }
 
-                    SearchPage {
-                        id: searchPage
+                    Loader {
+                        id: searchPageLoader
                         Layout.fillWidth: true
-                        visible: root.activeSeeAllShelf === null && pageModel.error_message.length === 0
-                                 && pageModel.route_kind === "search"
-                        loading: pageModel.loading
-                        isAuthenticated: authBridge.is_authenticated
-                        appBridge: bridge
-                        isActiveEntry: entryHost.isActive
-                        hasActiveQuery: entryHost.routePath.startsWith("/search?term=")
-                        shelves: entryHost.isSearchRoute ? entryHost.parsedShelves : []
-                        tracks: entryHost.isSearchRoute ? entryHost.parsedTracks : []
-                        suggestions: visible ? entryHost.parsedSuggestions : []
-                        gutter: Theme.bodyGutterFor(root.width)
-                        scrollY: pageFlickable.contentY
-                        onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
-                        onSuggestionClicked: (term) => {
-                            suggestionTimer.stop()
-                            pageModel.clear_suggestions()
-                            const suffix = searchPage.searchScope === "library" ? "&scope=library" : ""
-                            Router.navigate("/search?term=" + encodeURIComponent(term) + suffix, pageFlickable.contentY)
-                        }
-                        onSearchEdited: (term) => {
-                            const clean = term.trim()
-                            if (clean.length === 0) {
-                                suggestionTimer.stop()
-                                pageModel.clear_suggestions()
-                                return
+                        active: entryHost.isSearchRoute || entryHost.routePath.startsWith("/search")
+                        visible: active && root.activeSeeAllShelf === null && pageModel.error_message.length === 0 && pageModel.route_kind === "search"
+                        sourceComponent: Component {
+                            SearchPage {
+                                id: searchPage
+                                Component.onCompleted: {
+                                    if (entryHost._pendingSearchQuery.length > 0) {
+                                        setQuery(entryHost._pendingSearchQuery)
+                                    }
+                                    if (entryHost._pendingSearchScope.length > 0) {
+                                        setScope(entryHost._pendingSearchScope)
+                                    }
+                                    if (entryHost._pendingSearchFocus) {
+                                        entryHost._pendingSearchFocus = false
+                                        Qt.callLater(() => focusInput())
+                                    }
+                                }
+                                loading: pageModel.loading
+                                isAuthenticated: authBridge.is_authenticated
+                                appBridge: bridge
+                                isActiveEntry: entryHost.isActive
+                                hasActiveQuery: entryHost.routePath.startsWith("/search?term=")
+                                shelves: entryHost.isSearchRoute ? entryHost.parsedShelves : []
+                                tracks: entryHost.isSearchRoute ? entryHost.parsedTracks : []
+                                suggestions: searchPageLoader.visible ? entryHost.parsedSuggestions : []
+                                gutter: Theme.bodyGutterFor(root.width)
+                                scrollY: pageFlickable.contentY
+                                onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
+                                onSuggestionClicked: (term) => {
+                                    suggestionTimer.stop()
+                                    pageModel.clear_suggestions()
+                                    const suffix = searchPage.searchScope === "library" ? "&scope=library" : ""
+                                    Router.navigate("/search?term=" + encodeURIComponent(term) + suffix, pageFlickable.contentY)
+                                }
+                                onSearchEdited: (term) => {
+                                    const clean = term.trim()
+                                    if (clean.length === 0) {
+                                        suggestionTimer.stop()
+                                        pageModel.clear_suggestions()
+                                        return
+                                    }
+                                    suggestionTimer.pendingTerm = clean
+                                    suggestionTimer.restart()
+                                }
+                                onSearchSubmitted: (term) => {
+                                    suggestionTimer.stop()
+                                    pageModel.clear_suggestions()
+                                    if (term.length > 0) {
+                                        const suffix = searchPage.searchScope === "library" ? "&scope=library" : ""
+                                        Router.navigate("/search?term=" + encodeURIComponent(term) + suffix, pageFlickable.contentY)
+                                    }
+                                }
+                                onSearchCleared: {
+                                    suggestionTimer.stop()
+                                    pageModel.clear_suggestions()
+                                    if (entryHost.routePath !== "/search") {
+                                        Router.navigate("/search", 0)
+                                    }
+                                }
+                                onScopeChanged: (scope, term) => {
+                                    Theme.searchScope = scope
+                                    suggestionTimer.stop()
+                                    pageModel.clear_suggestions()
+                                    if (term.length > 0) {
+                                        const suffix = scope === "library" ? "&scope=library" : ""
+                                        Router.navigate("/search?term=" + encodeURIComponent(term) + suffix, pageFlickable.contentY)
+                                    } else if (entryHost.routePath !== "/search") {
+                                        Router.navigate("/search", 0)
+                                    }
+                                }
+                                onSignInRequested: authModal.open()
+                                onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
+                                onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                             }
-                            suggestionTimer.pendingTerm = clean
-                            suggestionTimer.restart()
                         }
-                        onSearchSubmitted: (term) => {
-                            suggestionTimer.stop()
-                            pageModel.clear_suggestions()
-                            if (term.length > 0) {
-                                const suffix = searchPage.searchScope === "library" ? "&scope=library" : ""
-                                Router.navigate("/search?term=" + encodeURIComponent(term) + suffix, pageFlickable.contentY)
-                            }
-                        }
-                        onSearchCleared: {
-                            suggestionTimer.stop()
-                            pageModel.clear_suggestions()
-                            if (entryHost.routePath !== "/search") {
-                                Router.navigate("/search", 0)
-                            }
-                        }
-                        onScopeChanged: (scope, term) => {
-                            Theme.searchScope = scope
-                            suggestionTimer.stop()
-                            pageModel.clear_suggestions()
-                            if (term.length > 0) {
-                                const suffix = scope === "library" ? "&scope=library" : ""
-                                Router.navigate("/search?term=" + encodeURIComponent(term) + suffix, pageFlickable.contentY)
-                            } else if (entryHost.routePath !== "/search") {
-                                Router.navigate("/search", 0)
-                            }
-                        }
-                        onSignInRequested: authModal.open()
-                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
-                        onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
-                        onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                     }
 
-                    DetailPage {
+                    Loader {
+                        id: detailPageLoader
                         Layout.fillWidth: true
-                        visible: root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
-                                 && (pageModel.route_kind === "album" || pageModel.route_kind === "playlist" || pageModel.route_kind === "station" || pageModel.route_kind === "artist" || pageModel.route_kind === "music-video" || pageModel.route_kind === "curator" || pageModel.route_kind === "profile" || pageModel.route_kind === "lyrics-snippet" || pageModel.route_kind === "credits" || pageModel.route_kind === "concert" || pageModel.route_kind === "artist-concerts")
-                        externalHeroBackdrop: entryHost.artistHeroFlush
-                        heroBackdropSource: artistViewportBackdrop.heroBackdropSource
+                        active: entryHost.isDetailRoute
+                        visible: active && root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
+                        sourceComponent: Component {
+                            DetailPage {
+                                externalHeroBackdrop: entryHost.artistHeroFlush
+                                heroBackdropSource: artistViewportBackdropLoader.item ? artistViewportBackdropLoader.item.heroBackdropSource : null
                         heroHeight: root.artistHeroHeight
                         routeKind: pageModel.route_kind
                         title: pageModel.title
@@ -2174,63 +2226,77 @@ ApplicationWindow {
                             root.artistBioArtwork = bioArt
                             root.artistBioOpen = true
                         }
+                            }
+                        }
                     }
 
-                    LibraryPage {
-                        id: libraryPage
+                    Loader {
+                        id: libraryPageLoader
                         Layout.fillWidth: true
-                        visible: root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
-                                 && pageModel.route_kind === "library"
-                        isAuthenticated: authBridge.is_authenticated
-                        currentPath: entryHost.routePath
-                        title: pageModel.title
-                        subtitle: pageModel.subtitle
-                        shelves: entryHost.isLibraryRoute ? entryHost.parsedShelves : []
-                        tracks: entryHost.isLibraryRoute ? entryHost.parsedTracks : []
-                        gutter: Theme.bodyGutterFor(root.width)
-                        scrollY: pageFlickable.contentY
-                        viewportHeight: pageFlickable.height
-                        activeTrackId: playerBridge.track_id
-                        highlightedTrackId: root.highlightedTrackId
-                        isPlaying: playerBridge.is_playing
-                        selectedArtistJson: pageModel.selected_artist_json
-                        selectedArtistLoading: pageModel.selected_artist_loading
-                        moreSongsAvailable: pageModel.library_more_available
-                        moreSongsLoading: pageModel.loading_more
-                        onSelectLibraryArtistRequested: (aid) => pageModel.load_library_artist_detail(aid)
-                        onLoadMoreSongsRequested: pageModel.load_more_library_songs()
-                        onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
-                        onSignInRequested: authModal.open()
-                        onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                        onPlayShuffledRequested: (payload) => root.playPayloadGuarded(payload, true)
-                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
-                        onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
-                        onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
-                        onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
-                        onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
+                        active: entryHost.isLibraryRoute
+                        visible: active && root.activeSeeAllShelf === null && !pageModel.loading && pageModel.error_message.length === 0
+                        sourceComponent: Component {
+                            LibraryPage {
+                                id: libraryPage
+                                isAuthenticated: authBridge.is_authenticated
+                                currentPath: entryHost.routePath
+                                title: pageModel.title
+                                subtitle: pageModel.subtitle
+                                shelves: entryHost.isLibraryRoute ? entryHost.parsedShelves : []
+                                tracks: entryHost.isLibraryRoute ? entryHost.parsedTracks : []
+                                gutter: Theme.bodyGutterFor(root.width)
+                                scrollY: pageFlickable.contentY
+                                viewportHeight: pageFlickable.height
+                                activeTrackId: playerBridge.track_id
+                                highlightedTrackId: root.highlightedTrackId
+                                isPlaying: playerBridge.is_playing
+                                selectedArtistJson: pageModel.selected_artist_json
+                                selectedArtistLoading: pageModel.selected_artist_loading
+                                moreSongsAvailable: pageModel.library_more_available
+                                moreSongsLoading: pageModel.loading_more
+                                onSelectLibraryArtistRequested: (aid) => pageModel.load_library_artist_detail(aid)
+                                onLoadMoreSongsRequested: pageModel.load_more_library_songs()
+                                onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
+                                onSignInRequested: authModal.open()
+                                onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
+                                onPlayShuffledRequested: (payload) => root.playPayloadGuarded(payload, true)
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
+                                onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
+                                onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
+                                onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
+                            }
+                        }
                     }
 
-                    SeeAllShelfView {
-                        id: seeAllCol
+                    Loader {
+                        id: seeAllLoader
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.bodyGutterFor(root.width)
                         Layout.rightMargin: Theme.bodyGutterFor(root.width)
-                        activeSeeAllShelf: root.activeSeeAllShelf
-                        effectiveBgHex: entryHost.effectiveBgHex
-                        effectiveDarkAmbient: entryHost.effectiveDarkAmbient
-                        activeTrackId: playerBridge.track_id
-                        isPlaying: playerBridge.is_playing
-                        onCloseRequested: root.closeSeeAllShelf()
-                        onItemActivated: (path) => {
-                            root.activeSeeAllShelf = null
-                            Router.navigate(path, root._savedSeeAllScrollY)
+                        active: entryHost.isActive && root.activeSeeAllShelf !== null
+                        visible: active
+                        sourceComponent: Component {
+                            SeeAllShelfView {
+                                id: seeAllCol
+                                activeSeeAllShelf: root.activeSeeAllShelf
+                                effectiveBgHex: entryHost.effectiveBgHex
+                                effectiveDarkAmbient: entryHost.effectiveDarkAmbient
+                                activeTrackId: playerBridge.track_id
+                                isPlaying: playerBridge.is_playing
+                                onCloseRequested: root.closeSeeAllShelf()
+                                onItemActivated: (path) => {
+                                    root.activeSeeAllShelf = null
+                                    Router.navigate(path, root._savedSeeAllScrollY)
+                                }
+                                onPlayPayloadRequested: (payload) => root.playPayloadGuarded(payload, false)
+                                onPlayTrackListRequested: (tracks, index) => root.playTracksGuarded(tracks, index, false, pageModel.resource_id)
+                                onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
+                                onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
+                                onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
+                                onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
+                            }
                         }
-                        onPlayPayloadRequested: (payload) => root.playPayloadGuarded(payload, false)
-                        onPlayTrackListRequested: (tracks, index) => root.playTracksGuarded(tracks, index, false, pageModel.resource_id)
-                        onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
-                        onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
-                        onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
-                        onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
                     }
                 }
 

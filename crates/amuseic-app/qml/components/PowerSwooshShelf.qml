@@ -313,12 +313,13 @@ ColumnLayout {
                             ShaderEffectSource {
                                 id: chinReflectionSource
                                 anchors.fill: parent
-                                sourceItem: chinSquareArt
+                                sourceItem: (!cardRoot.isTall && cardRoot.visible && !Theme.increasedContrast) ? chinSquareArt : null
                                 smooth: true
                                 mipmap: false
                                 live: !cardRoot.isTall && cardRoot.visible && !Theme.increasedContrast && (chinArt.shouldPlay || (!chinArt.imageReady && chinArt.nearViewport))
-                                onWidthChanged: if (!live && !cardRoot.isTall) scheduleUpdate()
-                                onHeightChanged: if (!live && !cardRoot.isTall) scheduleUpdate()
+                                onSourceItemChanged: if (sourceItem && !live) scheduleUpdate()
+                                onWidthChanged: if (sourceItem && !live) scheduleUpdate()
+                                onHeightChanged: if (sourceItem && !live) scheduleUpdate()
                                 visible: false
                                 textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
                                 sourceRect: Qt.rect(
@@ -331,7 +332,7 @@ ColumnLayout {
 
                             Item {
                                 anchors.fill: parent
-                                visible: !cardRoot.isTall && !Theme.increasedContrast
+                                visible: !cardRoot.isTall && cardRoot.visible && !Theme.increasedContrast
                                 transform: Scale {
                                     origin.y: chinBar.height / 2
                                     yScale: -1

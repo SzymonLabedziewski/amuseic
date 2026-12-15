@@ -35,6 +35,7 @@ Item {
         ? Math.min(0.28, scrollP * 0.35) * artworkOpacity
         : 0.0
     readonly property bool heroLiveUpdating: !fullscreenCoversMain
+        && entryVisible
         && visible
         && hasVisual
         && artworkOpacity > 0.01
@@ -59,12 +60,13 @@ Item {
     }
 
     function _bumpHeroStaticSnapshot() {
-        if (!visible || !hasVisual) return
+        if (!entryVisible || !visible || !hasVisual) return
         heroStaticSettleTimer.restart()
     }
 
     Component.onCompleted: _bumpHeroStaticSnapshot()
     onVisibleChanged: if (visible) _bumpHeroStaticSnapshot()
+    onEntryVisibleChanged: if (entryVisible) _bumpHeroStaticSnapshot()
     onHasVisualChanged: if (hasVisual) _bumpHeroStaticSnapshot()
     onWidthChanged: _bumpHeroStaticSnapshot()
     onHeroHChanged: _bumpHeroStaticSnapshot()
@@ -112,7 +114,7 @@ Item {
                     sourceUrl: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual) ? artistViewportBackdrop.heroArtworkUrl : ""
                     videoUrl: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual) ? artistViewportBackdrop.videoUrl : ""
                     videoUrlMobile: (artistViewportBackdrop.artistHeroFlush && artistViewportBackdrop.hasVisual) ? artistViewportBackdrop.videoUrlMobile : ""
-                    layer.enabled: !artistViewportBackdrop.fullscreenCoversMain && artistViewportBackdrop.visible && artistViewportBackdrop.hasVisual && artistViewportBackdrop.artworkOpacity > 0.01 && width > 0 && height > 0
+                    layer.enabled: !artistViewportBackdrop.fullscreenCoversMain && artistViewportBackdrop.entryVisible && artistViewportBackdrop.visible && artistViewportBackdrop.hasVisual && artistViewportBackdrop.artworkOpacity > 0.01 && width > 0 && height > 0
                     layer.smooth: true
                     onImageReadyChanged: if (imageReady) artistViewportBackdrop._bumpHeroStaticSnapshot()
                     onSourceUrlChanged: artistViewportBackdrop._bumpHeroStaticSnapshot()
@@ -129,7 +131,7 @@ Item {
                     ShaderEffectSource {
                         id: leftMirrorSource
                         anchors.fill: parent
-                        sourceItem: sharedArtistHero
+                        sourceItem: artistViewportBackdrop.entryVisible ? sharedArtistHero : null
                         smooth: true
                         textureSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
                         live: artistViewportBackdrop.heroLiveUpdating
@@ -152,7 +154,7 @@ Item {
                     ShaderEffectSource {
                         id: rightMirrorSource
                         anchors.fill: parent
-                        sourceItem: sharedArtistHero
+                        sourceItem: (artistViewportBackdrop.entryVisible && artistViewportBackdrop.dockedRightInset > 0.5) ? sharedArtistHero : null
                         smooth: true
                         textureSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
                         live: artistViewportBackdrop.heroLiveUpdating && artistViewportBackdrop.dockedRightInset > 0.5
@@ -176,7 +178,7 @@ Item {
                 ShaderEffectSource {
                     id: bottomReflectSource
                     anchors.fill: parent
-                    sourceItem: topRowWrap
+                    sourceItem: artistViewportBackdrop.entryVisible ? topRowWrap : null
                     smooth: true
                     textureSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
                     live: artistViewportBackdrop.heroLiveUpdating
@@ -208,7 +210,7 @@ Item {
             hideSource: artistViewportBackdrop.scrollBlur >= 0.15
             smooth: true
             mipmap: false
-            sourceItem: heroReflections
+            sourceItem: (artistViewportBackdrop.entryVisible && artistViewportBackdrop.visible && artistViewportBackdrop.hasVisual) ? heroReflections : null
             textureSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
             live: artistViewportBackdrop.heroLiveUpdating && (artistViewportBackdrop.blurFrameOpacity > 0.01 || artistViewportBackdrop.scrollBlur > 0.005)
         }
@@ -238,7 +240,7 @@ Item {
             readonly property int sbW: artistViewportBackdrop.sidebarWidth
             readonly property real rInset: artistViewportBackdrop.dockedRightInset
             readonly property int heroHRef: artistViewportBackdrop.heroH
-            readonly property bool backdropVisible: artistViewportBackdrop.visible && artistViewportBackdrop.hasVisual
+            readonly property bool backdropVisible: artistViewportBackdrop.entryVisible && artistViewportBackdrop.visible && artistViewportBackdrop.hasVisual
             onWidthChanged: if (backdropVisible) requestPaint()
             onHeightChanged: if (backdropVisible) requestPaint()
             onSbWChanged: if (backdropVisible) requestPaint()
@@ -286,7 +288,7 @@ Item {
             id: progressiveBlurMaskSource
             anchors.fill: parent
             visible: false
-            sourceItem: progressiveBlurMask
+            sourceItem: artistViewportBackdrop.entryVisible ? progressiveBlurMask : null
             hideSource: true
             live: false
         }
@@ -381,7 +383,7 @@ Item {
         sourceSize: Qt.size(256, 256)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        layer.enabled: visible
+        layer.enabled: visible && artistViewportBackdrop.entryVisible
         layer.smooth: true
     }
 
