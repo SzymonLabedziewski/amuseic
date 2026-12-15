@@ -12,9 +12,10 @@ mod social;
 mod tests;
 
 pub use audio_analysis::{
-    AudioAnalysisPayload, AudioBeats, AudioBpm, AudioKey, AudioLoudness, AutomaticCrossfadePlan,
-    CrossfadeCurveHint, LoudnessSection, MusicalKey, SectionMetric, VocalActivitySpan,
-    VocalStrength, fetch_song_audio_analysis, parse_audio_analysis_response,
+    AudioAnalysisPayload, AudioBeats, AudioBpm, AudioFades, AudioKey, AudioLoudness,
+    AutomaticCrossfadePlan, CrossfadeCurveHint, FadeWindowMs, LoudnessSection, MusicalKey,
+    SectionMetric, VocalActivitySpan, VocalStrength, fetch_song_audio_analysis,
+    parse_audio_analysis_response,
 };
 pub use browse::{
     fetch_artist_see_all_page, fetch_charts_page, fetch_curator, fetch_grouping_by_id,

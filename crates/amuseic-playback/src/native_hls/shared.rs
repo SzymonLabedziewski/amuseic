@@ -112,6 +112,18 @@ pub(super) struct SharedAudio {
     pub(super) active_cf_in_fade_ratio: AtomicU32,
     pub(super) active_cf_bass_swap: AtomicU32,
     pub(super) active_cf_rel_gain: AtomicU32,
+    pub(super) next_cf_lead_start_ms: AtomicU64,
+    pub(super) next_cf_lead_end_ms: AtomicU64,
+    pub(super) next_cf_lead_applied: AtomicBool,
+    pub(super) next_cf_follow_start_ms: AtomicU64,
+    pub(super) next_cf_follow_end_ms: AtomicU64,
+    pub(super) next_cf_follow_applied: AtomicBool,
+    pub(super) active_cf_lead_start_ms: AtomicU64,
+    pub(super) active_cf_lead_end_ms: AtomicU64,
+    pub(super) active_cf_lead_applied: AtomicBool,
+    pub(super) active_cf_follow_start_ms: AtomicU64,
+    pub(super) active_cf_follow_end_ms: AtomicU64,
+    pub(super) active_cf_follow_applied: AtomicBool,
     pub(super) next_allow_tail_overlap: AtomicBool,
     pub(super) next_duration_ms: AtomicU64,
     pub(super) next_src_sample_rate: AtomicU32,
@@ -200,6 +212,18 @@ impl SharedAudio {
             .store(0.75f32.to_bits(), Ordering::SeqCst);
         self.active_cf_rel_gain
             .store(1.0f32.to_bits(), Ordering::SeqCst);
+        self.next_cf_lead_start_ms.store(0, Ordering::SeqCst);
+        self.next_cf_lead_end_ms.store(0, Ordering::SeqCst);
+        self.next_cf_lead_applied.store(false, Ordering::SeqCst);
+        self.next_cf_follow_start_ms.store(0, Ordering::SeqCst);
+        self.next_cf_follow_end_ms.store(0, Ordering::SeqCst);
+        self.next_cf_follow_applied.store(false, Ordering::SeqCst);
+        self.active_cf_lead_start_ms.store(0, Ordering::SeqCst);
+        self.active_cf_lead_end_ms.store(0, Ordering::SeqCst);
+        self.active_cf_lead_applied.store(false, Ordering::SeqCst);
+        self.active_cf_follow_start_ms.store(0, Ordering::SeqCst);
+        self.active_cf_follow_end_ms.store(0, Ordering::SeqCst);
+        self.active_cf_follow_applied.store(false, Ordering::SeqCst);
         self.next_allow_tail_overlap.store(false, Ordering::SeqCst);
         self.next_elapsed_frames.store(0, Ordering::SeqCst);
         self.next_trimmed_frames.store(0, Ordering::SeqCst);

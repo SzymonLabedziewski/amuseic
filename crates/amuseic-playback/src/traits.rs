@@ -204,6 +204,7 @@ pub enum CrossfadeCurve {
     SoftIntro,
     NaturalOutro,
     NaturalOverlap,
+    AppleMusicAuto,
 }
 
 impl CrossfadeCurve {
@@ -214,6 +215,7 @@ impl CrossfadeCurve {
             Self::SoftIntro => 2,
             Self::NaturalOutro => 3,
             Self::NaturalOverlap => 4,
+            Self::AppleMusicAuto => 5,
         }
     }
 
@@ -223,6 +225,7 @@ impl CrossfadeCurve {
             2 => Self::SoftIntro,
             3 => Self::NaturalOutro,
             4 => Self::NaturalOverlap,
+            5 => Self::AppleMusicAuto,
             _ => Self::EqualPower,
         }
     }
@@ -240,6 +243,13 @@ pub struct CrossfadePlan {
     pub bass_swap: f32,
     pub next_rel_gain: f32,
     pub allow_tail_overlap: bool,
+    pub lead_fade_start_ms: Option<u64>,
+    pub lead_fade_end_ms: Option<u64>,
+    pub lead_fade_applied: bool,
+    pub follow_fade_start_ms: Option<u64>,
+    pub follow_fade_end_ms: Option<u64>,
+    pub follow_fade_applied: bool,
+    pub crossing_time_ms: Option<u64>,
 }
 
 impl Default for CrossfadePlan {
@@ -261,6 +271,13 @@ impl CrossfadePlan {
             bass_swap: 0.0,
             next_rel_gain: 1.0,
             allow_tail_overlap: false,
+            lead_fade_start_ms: None,
+            lead_fade_end_ms: None,
+            lead_fade_applied: false,
+            follow_fade_start_ms: None,
+            follow_fade_end_ms: None,
+            follow_fade_applied: false,
+            crossing_time_ms: None,
         }
     }
 
@@ -276,6 +293,13 @@ impl CrossfadePlan {
             bass_swap: 0.0,
             next_rel_gain: 1.0,
             allow_tail_overlap: false,
+            lead_fade_start_ms: None,
+            lead_fade_end_ms: None,
+            lead_fade_applied: false,
+            follow_fade_start_ms: None,
+            follow_fade_end_ms: None,
+            follow_fade_applied: false,
+            crossing_time_ms: None,
         }
     }
 }

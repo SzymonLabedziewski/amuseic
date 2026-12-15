@@ -1119,6 +1119,7 @@ impl MusicKitController {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn build_crossfade_plan(
         &self,
         cf_cfg: CrossfadeConfig,
@@ -1126,6 +1127,7 @@ impl MusicKitController {
         cur_item: Option<&MediaItem>,
         next_item: &MediaItem,
         is_shuffled: bool,
+        repeat_mode: PlayerRepeatMode,
         sf: &str,
         lang: &str,
     ) -> (CrossfadePlan, Option<f64>) {
@@ -1134,7 +1136,7 @@ impl MusicKitController {
         let is_album_sequential = cur_item
             .is_some_and(|cur| Self::is_consecutive_album_transition(cur, next_item, is_shuffled));
 
-        let plan = if is_album_sequential {
+        let plan = if is_album_sequential || repeat_mode == PlayerRepeatMode::One {
             CrossfadePlan::none()
         } else {
             match cf_cfg.mode {
@@ -1145,58 +1147,74 @@ impl MusicKitController {
                 CrossfadeMode::Automatic => {
                     let cur_id = cur_item.map(|m| m.id.as_str()).unwrap_or("");
                     let cur_catalog_id = cur_item.and_then(|m| m.play_params.catalog_id.as_deref());
-                    let fallback_auto = || CrossfadePlan {
-                        allow_tail_overlap: true,
-                        ..CrossfadePlan::none()
+                    let eff_cur_dur_ms = if current_dur_ms > 0 {
+                        current_dur_ms
+                    } else {
+                        cur_item.map(|m| m.duration_ms).unwrap_or(0)
                     };
-                    if !cur_id.is_empty() || cur_catalog_id.is_some() {
-                        let (cur_opt, next_opt) = tokio::join!(
+                    let eff_next_dur_ms = next_item.duration_ms;
+
+                    let (cur_opt, next_opt) = if !cur_id.is_empty() || cur_catalog_id.is_some() {
+                        tokio::join!(
                             self.fetch_audio_analysis_cached(sf, lang, cur_id, cur_catalog_id),
                             self.fetch_audio_analysis_cached(sf, lang, &next_item.id, next_cid),
-                        );
-                        if let Some(ref na) = next_opt {
-                            next_loudness_db = na.loudness_db;
-                        }
-                        match cur_opt {
-                            Some(cur_analysis) => {
-                                let auto = cur_analysis.compute_automatic_crossfade_plan(
-                                    current_dur_ms,
-                                    next_opt.as_ref(),
-                                );
-                                let curve = match auto.curve {
-                                    endpoints::CrossfadeCurveHint::EqualPower => {
-                                        CrossfadeCurve::EqualPower
-                                    }
-                                    endpoints::CrossfadeCurveHint::SmoothDip => {
-                                        CrossfadeCurve::SmoothDip
-                                    }
-                                    endpoints::CrossfadeCurveHint::SoftIntro => {
-                                        CrossfadeCurve::SoftIntro
-                                    }
-                                    endpoints::CrossfadeCurveHint::NaturalOutro => {
-                                        CrossfadeCurve::NaturalOutro
-                                    }
-                                    endpoints::CrossfadeCurveHint::NaturalOverlap => {
-                                        CrossfadeCurve::NaturalOverlap
-                                    }
-                                };
-                                CrossfadePlan {
-                                    duration_ms: auto.duration_ms,
-                                    start_at_ms: auto.start_at_ms,
-                                    next_entry_offset_ms: auto.next_entry_offset_ms,
-                                    curve,
-                                    out_curve_exp: auto.out_curve_exp,
-                                    in_curve_exp: auto.in_curve_exp,
-                                    in_fade_ratio: auto.in_fade_ratio,
-                                    bass_swap: auto.bass_swap,
-                                    next_rel_gain: auto.next_rel_gain,
-                                    allow_tail_overlap: true,
-                                }
-                            }
-                            None => fallback_auto(),
-                        }
+                        )
                     } else {
-                        fallback_auto()
+                        (None, None)
+                    };
+                    if let Some(ref na) = next_opt {
+                        next_loudness_db = na.loudness_db;
+                    }
+
+                    let lead_feat = cur_opt.as_ref().map(|a| {
+                        amuseic_api::level_composer::TrackFeatures::from_analysis(a, eff_cur_dur_ms)
+                    });
+                    let follow_feat = next_opt.as_ref().map(|a| {
+                        amuseic_api::level_composer::TrackFeatures::from_analysis(
+                            a,
+                            eff_next_dur_ms,
+                        )
+                    });
+                    let composer = amuseic_api::level_composer::LevelComposer::new(
+                        amuseic_api::level_composer::LevelComposerParams::default(),
+                    );
+                    match composer.compose(
+                        lead_feat.as_ref(),
+                        follow_feat.as_ref(),
+                        eff_cur_dur_ms,
+                        eff_next_dur_ms,
+                    ) {
+                        Some(composed) => {
+                            let duration_ms = composed
+                                .transition_end_ms
+                                .max(composed.lead_fade.end_ms)
+                                .max(composed.follow_fade.end_ms)
+                                .saturating_sub(composed.second_track_offset_ms);
+                            CrossfadePlan {
+                                duration_ms,
+                                start_at_ms: Some(composed.second_track_offset_ms),
+                                next_entry_offset_ms: 0,
+                                curve: CrossfadeCurve::AppleMusicAuto,
+                                out_curve_exp: 1.0,
+                                in_curve_exp: 1.0,
+                                in_fade_ratio: if composed.follow_fade.is_fading() {
+                                    1.0
+                                } else {
+                                    0.0
+                                },
+                                bass_swap: 0.0,
+                                next_rel_gain: 1.0,
+                                allow_tail_overlap: false,
+                                lead_fade_start_ms: Some(composed.lead_fade.start_ms),
+                                lead_fade_end_ms: Some(composed.lead_fade.end_ms),
+                                lead_fade_applied: composed.lead_fade.is_fading(),
+                                follow_fade_start_ms: Some(composed.follow_fade.start_ms),
+                                follow_fade_end_ms: Some(composed.follow_fade.end_ms),
+                                follow_fade_applied: composed.follow_fade.is_fading(),
+                                crossing_time_ms: Some(composed.crossing_time_ms),
+                            }
+                        }
+                        None => CrossfadePlan::none(),
                     }
                 }
             }
@@ -1221,6 +1239,7 @@ impl MusicKitController {
             next_item_opt,
             cur_item_opt,
             is_shuffled,
+            repeat_mode,
             sf,
             lang,
             audio_quality,
@@ -1235,6 +1254,7 @@ impl MusicKitController {
             let next_item = g.queue.peek_next_item().cloned();
             let cur_item = g.queue.current_item().cloned();
             let is_shuffled = g.queue.shuffle_mode == PlayerShuffleMode::On;
+            let repeat_mode = g.queue.repeat_mode;
             let cf_cfg = g.crossfade_config;
             let full_prepare = cf_cfg.gapless || cf_cfg.mode != CrossfadeMode::Off;
             if early {
@@ -1257,6 +1277,7 @@ impl MusicKitController {
                 next_item,
                 cur_item,
                 is_shuffled,
+                repeat_mode,
                 g.locale_sf.clone(),
                 g.locale_lang.clone(),
                 g.audio_quality,
@@ -1296,6 +1317,7 @@ impl MusicKitController {
                             cur_item_opt.as_ref(),
                             &next_item,
                             is_shuffled,
+                            repeat_mode,
                             &sf,
                             &lang,
                         )
@@ -1412,6 +1434,7 @@ impl MusicKitController {
                     cur_item_opt.as_ref(),
                     &next_item,
                     is_shuffled,
+                    repeat_mode,
                     &sf,
                     &lang,
                 )

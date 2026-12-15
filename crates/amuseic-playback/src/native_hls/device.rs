@@ -9,6 +9,18 @@ use std::time::{Duration, Instant};
 
 const RT_LOCAL_BUF_FRAMES: usize = 8192;
 
+#[inline]
+fn apple_music_fade_out_gain(u: f32) -> f32 {
+    let u = u.clamp(0.0, 1.0);
+    (10.0_f32.powf(1.0 - u) - 1.0) / 9.0
+}
+
+#[inline]
+fn apple_music_fade_in_gain(u: f32) -> f32 {
+    let u = u.clamp(0.0, 1.0);
+    (1.0 + u).log2()
+}
+
 #[inline(always)]
 fn write_out_frame(out: &mut [f32], base: usize, channels: usize, l: f32, r: f32) {
     if channels == 1 {
@@ -220,6 +232,7 @@ fn build_output_stream_with_config(
     let mut cf_env_b = 0.0f32;
     let mut post_cf_gain = 1.0f32;
     let mut last_cf_in_gain = 1.0f32;
+    let mut active_cf_origin_ms = 0u64;
     let mut tail_rms_pow = 0.0f32;
     let mut tail_quiet_frames = 0u64;
     let tail_quiet_threshold = (u64::from(target_rate) * 280) / 1000;
@@ -393,6 +406,31 @@ fn build_output_stream_with_config(
                             cb_shared
                                 .active_cf_rel_gain
                                 .store(r_gain, Ordering::Relaxed);
+                            cb_shared.active_cf_lead_start_ms.store(
+                                cb_shared.next_cf_lead_start_ms.load(Ordering::Relaxed),
+                                Ordering::Relaxed,
+                            );
+                            cb_shared.active_cf_lead_end_ms.store(
+                                cb_shared.next_cf_lead_end_ms.load(Ordering::Relaxed),
+                                Ordering::Relaxed,
+                            );
+                            cb_shared.active_cf_lead_applied.store(
+                                cb_shared.next_cf_lead_applied.load(Ordering::Relaxed),
+                                Ordering::Relaxed,
+                            );
+                            cb_shared.active_cf_follow_start_ms.store(
+                                cb_shared.next_cf_follow_start_ms.load(Ordering::Relaxed),
+                                Ordering::Relaxed,
+                            );
+                            cb_shared.active_cf_follow_end_ms.store(
+                                cb_shared.next_cf_follow_end_ms.load(Ordering::Relaxed),
+                                Ordering::Relaxed,
+                            );
+                            cb_shared.active_cf_follow_applied.store(
+                                cb_shared.next_cf_follow_applied.load(Ordering::Relaxed),
+                                Ordering::Relaxed,
+                            );
+                            active_cf_origin_ms = cur_pos_ms;
                             lp_a_l = 0.0;
                             lp_a_r = 0.0;
                             lp_b_l = 0.0;
@@ -494,10 +532,56 @@ fn build_output_stream_with_config(
                         && eof
                         && next_still_avail
                         && (gapless_on || cf_was_active);
+                    let apple_auto_done = if cf_was_active
+                        && cf_curve == CrossfadeCurve::AppleMusicAuto
+                    {
+                        let lead_applied = cb_shared.active_cf_lead_applied.load(Ordering::Relaxed);
+                        if lead_applied {
+                            let t_end_ms = active_cf_origin_ms as f32
+                                + ((cf_start_frame.saturating_add(popped as u64) as f32) * 1000.0)
+                                    / (target_rate.max(1) as f32);
+                            let lead_s =
+                                cb_shared.active_cf_lead_start_ms.load(Ordering::Relaxed) as f32;
+                            let lead_e =
+                                cb_shared.active_cf_lead_end_ms.load(Ordering::Relaxed) as f32;
+                            let follow_applied =
+                                cb_shared.active_cf_follow_applied.load(Ordering::Relaxed);
+                            let follow_s =
+                                cb_shared.active_cf_follow_start_ms.load(Ordering::Relaxed) as f32;
+                            let follow_e =
+                                cb_shared.active_cf_follow_end_ms.load(Ordering::Relaxed) as f32;
+                            let g_o = if lead_e > lead_s {
+                                apple_music_fade_out_gain((t_end_ms - lead_s) / (lead_e - lead_s))
+                            } else if t_end_ms >= lead_e {
+                                0.0
+                            } else {
+                                1.0
+                            };
+                            let g_i = if !follow_applied {
+                                1.0
+                            } else if follow_e > follow_s {
+                                apple_music_fade_in_gain(
+                                    (t_end_ms - follow_s) / (follow_e - follow_s),
+                                )
+                            } else if t_end_ms >= follow_e {
+                                1.0
+                            } else {
+                                0.0
+                            };
+                            cf_finished || (g_o < 0.05 && g_i > 0.95)
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    };
                     let promote_on_cf_done = cf_was_active
-                        && cf_finished
-                        && cf_curve != CrossfadeCurve::NaturalOverlap
-                        && next_still_avail;
+                        && next_still_avail
+                        && match cf_curve {
+                            CrossfadeCurve::NaturalOverlap => false,
+                            CrossfadeCurve::AppleMusicAuto => apple_auto_done,
+                            _ => cf_finished,
+                        };
                     if promote_on_eof || promote_on_cf_done {
                         cb_shared.active_ring_idx.store(nxt_idx, Ordering::Release);
                         cb_shared.sing_epoch.fetch_add(1, Ordering::SeqCst);
@@ -703,6 +787,63 @@ fn build_output_stream_with_config(
                                         let t =
                                             (cf_f as f32 / cf_total_frames as f32).clamp(0.0, 1.0);
                                         let (mut g_out_mid, mut g_in_mid) = match cf_curve {
+                                            CrossfadeCurve::AppleMusicAuto => {
+                                                let t_ms = active_cf_origin_ms as f32
+                                                    + (cf_f as f32 * 1000.0)
+                                                        / (target_rate.max(1) as f32);
+                                                let lead_applied = cb_shared
+                                                    .active_cf_lead_applied
+                                                    .load(Ordering::Relaxed);
+                                                let g_o = if !lead_applied {
+                                                    1.0
+                                                } else {
+                                                    let lead_s = cb_shared
+                                                        .active_cf_lead_start_ms
+                                                        .load(Ordering::Relaxed)
+                                                        as f32;
+                                                    let lead_e = cb_shared
+                                                        .active_cf_lead_end_ms
+                                                        .load(Ordering::Relaxed)
+                                                        as f32;
+                                                    if lead_e > lead_s {
+                                                        apple_music_fade_out_gain(
+                                                            (t_ms - lead_s) / (lead_e - lead_s),
+                                                        )
+                                                    } else if t_ms >= lead_e {
+                                                        0.0
+                                                    } else {
+                                                        1.0
+                                                    }
+                                                };
+                                                let follow_applied = cb_shared
+                                                    .active_cf_follow_applied
+                                                    .load(Ordering::Relaxed);
+                                                let g_i = if !follow_applied {
+                                                    let ac =
+                                                        (cf_f as f32 / anti_click).clamp(0.0, 1.0);
+                                                    0.5 * (1.0 - (std::f32::consts::PI * ac).cos())
+                                                } else {
+                                                    let follow_s = cb_shared
+                                                        .active_cf_follow_start_ms
+                                                        .load(Ordering::Relaxed)
+                                                        as f32;
+                                                    let follow_e = cb_shared
+                                                        .active_cf_follow_end_ms
+                                                        .load(Ordering::Relaxed)
+                                                        as f32;
+                                                    if follow_e > follow_s {
+                                                        apple_music_fade_in_gain(
+                                                            (t_ms - follow_s)
+                                                                / (follow_e - follow_s),
+                                                        )
+                                                    } else if t_ms >= follow_e {
+                                                        1.0
+                                                    } else {
+                                                        0.0
+                                                    }
+                                                };
+                                                (g_o, g_i)
+                                            }
                                             CrossfadeCurve::NaturalOverlap => {
                                                 let ac = (cf_f as f32 / anti_click).clamp(0.0, 1.0);
                                                 let g_i =
@@ -759,7 +900,11 @@ fn build_output_stream_with_config(
                                             let nb_l = nfr.inst_l * next_sc_rel;
                                             let nb_r = nfr.inst_r * next_sc_rel;
 
-                                            if cf_curve == CrossfadeCurve::NaturalOverlap {
+                                            if matches!(
+                                                cf_curve,
+                                                CrossfadeCurve::NaturalOverlap
+                                                    | CrossfadeCurve::AppleMusicAuto
+                                            ) {
                                                 last_cf_in_gain = g_in_mid * next_sc_rel;
                                                 l = l * g_out_mid + nb_l * g_in_mid;
                                                 r = r * g_out_mid + nb_r * g_in_mid;
@@ -1348,5 +1493,23 @@ impl AudioDeviceThread {
             self.sample_rate = actual;
         }
         self.sample_rate
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apple_music_fade_curves_match_reference_endpoints_and_shape() {
+        assert!((apple_music_fade_out_gain(0.0) - 1.0).abs() < 1e-6);
+        assert!((apple_music_fade_out_gain(1.0) - 0.0).abs() < 1e-6);
+        let mid_out = apple_music_fade_out_gain(0.5);
+        assert!(mid_out > 0.23 && mid_out < 0.25);
+
+        assert!((apple_music_fade_in_gain(0.0) - 0.0).abs() < 1e-6);
+        assert!((apple_music_fade_in_gain(1.0) - 1.0).abs() < 1e-6);
+        let mid_in = apple_music_fade_in_gain(0.5);
+        assert!(mid_in > 0.58 && mid_in < 0.59);
     }
 }

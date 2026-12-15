@@ -101,6 +101,18 @@ pub struct AudioBeats {
     pub beats_ms: Vec<u64>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FadeWindowMs {
+    pub start_ms: u64,
+    pub end_ms: u64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AudioFades {
+    pub fade_in: Option<FadeWindowMs>,
+    pub fade_out: Option<FadeWindowMs>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum VocalStrength {
     #[default]
@@ -181,6 +193,8 @@ pub struct AudioAnalysisPayload {
     pub key: AudioKey,
     pub loudness: AudioLoudness,
     pub beats: AudioBeats,
+    pub loudness_curve: Vec<f32>,
+    pub fades: AudioFades,
     pub vocal_activity: Vec<VocalActivitySpan>,
     pub loudness_db: Option<f64>,
     pub tempo_bpm: Option<f64>,
@@ -495,6 +509,22 @@ fn parse_u64_ms_array(v: Option<&Value>) -> Vec<u64> {
         .collect()
 }
 
+fn parse_f32_array(v: Option<&Value>) -> Vec<f32> {
+    let Some(arr) = v.and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    arr.iter()
+        .filter_map(|item| item.as_f64().filter(|x| x.is_finite()).map(|x| x as f32))
+        .collect()
+}
+
+fn parse_fade_window(v: Option<&Value>) -> Option<FadeWindowMs> {
+    let obj = v?.as_object()?;
+    let start_ms = obj.get("startInMilliseconds").and_then(Value::as_u64)?;
+    let end_ms = obj.get("endInMilliseconds").and_then(Value::as_u64)?;
+    Some(FadeWindowMs { start_ms, end_ms })
+}
+
 pub fn parse_audio_analysis_response(body: &Value, song_id: &str) -> AudioAnalysisPayload {
     let attrs = body
         .pointer("/data/0/attributes")
@@ -595,6 +625,17 @@ pub fn parse_audio_analysis_response(body: &Value, song_id: &str) -> AudioAnalys
         beats_ms: parse_u64_ms_array(beats_obj.and_then(|o| o.get("beatsInMilliseconds"))),
     };
 
+    let loudness_curve = parse_f32_array(
+        attrs
+            .get("loudnessCurve")
+            .and_then(|o| o.get("value").or(Some(o))),
+    );
+    let fades_obj = attrs.get("fades");
+    let fades = AudioFades {
+        fade_in: parse_fade_window(fades_obj.and_then(|o| o.get("fadeIn"))),
+        fade_out: parse_fade_window(fades_obj.and_then(|o| o.get("fadeOut"))),
+    };
+
     let vocal_activity = attrs
         .get("vocalActivity")
         .and_then(Value::as_array)
@@ -636,6 +677,8 @@ pub fn parse_audio_analysis_response(body: &Value, song_id: &str) -> AudioAnalys
         key,
         loudness,
         beats,
+        loudness_curve,
+        fades,
         vocal_activity,
         loudness_db,
         tempo_bpm,
@@ -673,6 +716,7 @@ pub async fn fetch_song_audio_analysis(
     }
 
     let q = AmpQuery::new(lang)
+        .param("extend", "loudnessCurve,fades")
         .without_format_map()
         .without_art_url()
         .without_platform()
@@ -1009,5 +1053,40 @@ mod audio_analysis_tests {
         assert!(into_track.duration_ms >= 6000 && into_track.duration_ms <= 7500);
         assert_eq!(into_track.curve, CrossfadeCurveHint::NaturalOverlap);
         assert_eq!(into_track.in_fade_ratio, 0.0);
+    }
+
+    #[test]
+    fn parses_loudness_curve_and_fades_extensions() {
+        let body = json!({
+            "data": [{
+                "id": "999",
+                "type": "audio-analysis",
+                "attributes": {
+                    "loudnessCurve": {
+                        "value": [-24.0, -18.5, -12.0, -8.0]
+                    },
+                    "fades": {
+                        "fadeIn": { "startInMilliseconds": 0, "endInMilliseconds": 3500 },
+                        "fadeOut": { "startInMilliseconds": 195000, "endInMilliseconds": 200000 }
+                    }
+                }
+            }]
+        });
+        let parsed = parse_audio_analysis_response(&body, "999");
+        assert_eq!(parsed.loudness_curve, vec![-24.0, -18.5, -12.0, -8.0]);
+        assert_eq!(
+            parsed.fades.fade_in,
+            Some(FadeWindowMs {
+                start_ms: 0,
+                end_ms: 3500
+            })
+        );
+        assert_eq!(
+            parsed.fades.fade_out,
+            Some(FadeWindowMs {
+                start_ms: 195_000,
+                end_ms: 200_000
+            })
+        );
     }
 }

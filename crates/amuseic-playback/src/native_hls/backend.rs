@@ -144,6 +144,18 @@ impl NativeHlsBackend {
             active_cf_in_fade_ratio: AtomicU32::new(1.0f32.to_bits()),
             active_cf_bass_swap: AtomicU32::new(0.0f32.to_bits()),
             active_cf_rel_gain: AtomicU32::new(1.0f32.to_bits()),
+            next_cf_lead_start_ms: AtomicU64::new(0),
+            next_cf_lead_end_ms: AtomicU64::new(0),
+            next_cf_lead_applied: AtomicBool::new(false),
+            next_cf_follow_start_ms: AtomicU64::new(0),
+            next_cf_follow_end_ms: AtomicU64::new(0),
+            next_cf_follow_applied: AtomicBool::new(false),
+            active_cf_lead_start_ms: AtomicU64::new(0),
+            active_cf_lead_end_ms: AtomicU64::new(0),
+            active_cf_lead_applied: AtomicBool::new(false),
+            active_cf_follow_start_ms: AtomicU64::new(0),
+            active_cf_follow_end_ms: AtomicU64::new(0),
+            active_cf_follow_applied: AtomicBool::new(false),
             next_allow_tail_overlap: AtomicBool::new(false),
             next_duration_ms: AtomicU64::new(0),
             next_src_sample_rate: AtomicU32::new(0),
@@ -1323,6 +1335,24 @@ impl PlaybackBackend for NativeHlsBackend {
                 Ordering::SeqCst,
             );
             self.shared
+                .next_cf_lead_start_ms
+                .store(plan.lead_fade_start_ms.unwrap_or(0), Ordering::SeqCst);
+            self.shared
+                .next_cf_lead_end_ms
+                .store(plan.lead_fade_end_ms.unwrap_or(0), Ordering::SeqCst);
+            self.shared
+                .next_cf_lead_applied
+                .store(plan.lead_fade_applied, Ordering::SeqCst);
+            self.shared
+                .next_cf_follow_start_ms
+                .store(plan.follow_fade_start_ms.unwrap_or(0), Ordering::SeqCst);
+            self.shared
+                .next_cf_follow_end_ms
+                .store(plan.follow_fade_end_ms.unwrap_or(0), Ordering::SeqCst);
+            self.shared
+                .next_cf_follow_applied
+                .store(plan.follow_fade_applied, Ordering::SeqCst);
+            self.shared
                 .next_allow_tail_overlap
                 .store(plan.allow_tail_overlap, Ordering::SeqCst);
             let next_db = source
@@ -1361,8 +1391,10 @@ impl PlaybackBackend for NativeHlsBackend {
                     .load(Ordering::Relaxed)
                     .max(44_100) as usize;
                 let mut adjusted_cf = plan.duration_ms;
+                let is_apple_auto = plan.curve == crate::traits::CrossfadeCurve::AppleMusicAuto;
                 let has_analysis_plan = plan.start_at_ms.is_some();
-                let should_trim_silence = plan.duration_ms > 0 || plan.allow_tail_overlap;
+                let should_trim_silence =
+                    !is_apple_auto && (plan.duration_ms > 0 || plan.allow_tail_overlap);
                 {
                     let nr = self.shared.inactive_ring();
                     if should_trim_silence {
@@ -1385,6 +1417,7 @@ impl PlaybackBackend for NativeHlsBackend {
                         .next_intro_quiet
                         .store(intro_rms < 0.045, Ordering::Relaxed);
                     if !has_analysis_plan
+                        && !is_apple_auto
                         && self.shared.crossfade_mode.load(Ordering::Relaxed) == 1
                         && adjusted_cf > 0
                         && intro_rms > 0.16
