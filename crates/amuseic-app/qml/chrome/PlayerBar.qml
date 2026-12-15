@@ -423,7 +423,7 @@ Item {
         }
 
         // @style ContextMenu
-        Rectangle {
+        Item {
             id: sleepTimerPanel
             parent: root
             x: bar.x + bar.width - width
@@ -431,17 +431,56 @@ Item {
             z: 20
             width: 208
             height: root.sleepTimerActive ? 264 : 208
-            visible: root.sleepTimerMenuOpen
-            radius: Theme.radiusMd
-            color: root.barIsDark ? "#f2222228" : "#fcffffff"
-            border.width: 1
-            border.color: root.barIsDark ? "#33ffffff" : "#1f000000"
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#44000000"
-                shadowBlur: 0.5
-                shadowVerticalOffset: 4
+            visible: opacity > 0.01
+            opacity: root.sleepTimerMenuOpen ? 1.0 : 0.0
+            scale: root.sleepTimerMenuOpen ? 1.0 : 0.96
+            enabled: root.sleepTimerMenuOpen
+            transformOrigin: root.dockMode === "top-docked" ? Item.TopRight : Item.BottomRight
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.reducedMotion ? 0 : Theme.animBottomSheetMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierStandardDecelerate
+                }
+            }
+            Behavior on scale {
+                enabled: !Theme.reducedMotion
+                SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+            }
+
+            RectShadow {
+                radius: Theme.radiusMd
+                offsetY: 8
+                blur: 24
+                color: "#44000000"
+                hollow: true
+            }
+
+            GlassBackdrop {
+                anchors.fill: parent
+                visible: sleepTimerPanel.visible && !Theme.increasedContrast && root.backdropSource !== null
+                sourceItem: root.backdropSource
+                live: sleepTimerPanel.visible && !Theme.increasedContrast && root.backdropSource !== null
+                blurStrength: Theme.glassBlurStrength
+                saturation: Theme.glassSaturation
+                cornerRadius: Theme.radiusMd
+                sourceRect: {
+                    const _deps = sleepTimerPanel.x + sleepTimerPanel.y + sleepTimerPanel.width + sleepTimerPanel.height + root.x + root.y
+                    if (!root.backdropSource || root.backdropSource.width <= 0 || root.backdropSource.height <= 0) return Qt.rect(0, 0, 1, 1)
+                    const pt = sleepTimerPanel.mapToItem(root.backdropSource, 0, 0)
+                    return Qt.rect(pt.x, pt.y, Math.max(1, sleepTimerPanel.width), Math.max(1, sleepTimerPanel.height))
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.radiusMd
+                color: Theme.increasedContrast
+                    ? Theme.glassMaterialBackground
+                    : (root.barIsDark ? "#c4222228" : "#d8ffffff")
+                border.width: 1
+                border.color: root.barIsDark ? "#33ffffff" : "#1f000000"
             }
 
             ColumnLayout {

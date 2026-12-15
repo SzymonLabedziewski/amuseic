@@ -9,7 +9,13 @@ Item {
     id: root
     anchors.fill: parent
     z: Theme.zModal
-    visible: isOpen
+    visible: opacity > 0.01
+    opacity: isOpen ? 1.0 : 0.0
+    enabled: isOpen
+
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.reducedMotion ? 0 : 150; easing.type: Easing.OutQuad }
+    }
 
     property bool isOpen: false
     property var playerBridge: null
@@ -68,6 +74,12 @@ Item {
         anchors.centerIn: parent
         width: Math.min(350, parent.width - 32)
         height: Math.min(contentCol.implicitHeight + 36, parent.height - 80)
+        scale: root.isOpen ? 1.0 : 0.96
+
+        Behavior on scale {
+            enabled: !Theme.reducedMotion
+            SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+        }
 
         // @style SettingsModal kind=shadow
         RectShadow {

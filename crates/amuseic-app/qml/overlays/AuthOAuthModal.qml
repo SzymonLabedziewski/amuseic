@@ -9,9 +9,16 @@ Item {
     id: root
     anchors.fill: parent
     z: Theme.zModal
-    visible: isOpen
+    visible: opacity > 0.01
+    opacity: isOpen ? 1.0 : 0.0
+    enabled: isOpen
+
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.reducedMotion ? 0 : 150; easing.type: Easing.OutQuad }
+    }
 
     property bool isOpen: false
+    property Item backdropSource: null
     property bool busy: false
     property bool needs2fa: false
     property string errorText: ""
@@ -67,15 +74,51 @@ Item {
         anchors.fill: parent
         Keys.onEscapePressed: if (!root.busy) root.close()
 
-        Rectangle {
+        Item {
             id: dialogBox
             anchors.centerIn: parent
             width: Math.min(460, parent.width - 40)
             height: contentCol.implicitHeight + 48
-            radius: 14
-            color: Theme.pageBg
-            border.width: 1
-            border.color: Theme.glassMaterialInnerStroke
+            scale: root.isOpen ? 1.0 : 0.96
+
+            Behavior on scale {
+                enabled: !Theme.reducedMotion
+                SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+            }
+
+            RectShadow {
+                radius: 14
+                offsetY: 16
+                blur: 44
+                color: "#66000000"
+                hollow: true
+            }
+
+            GlassBackdrop {
+                anchors.fill: parent
+                visible: root.visible && !Theme.increasedContrast && root.backdropSource !== null
+                sourceItem: root.backdropSource
+                live: root.visible && !Theme.increasedContrast && root.backdropSource !== null
+                blurStrength: Theme.glassBlurStrength
+                saturation: Theme.glassSaturation
+                cornerRadius: 14
+                sourceRect: {
+                    const _deps = dialogBox.x + dialogBox.y + dialogBox.width + dialogBox.height + root.width + root.height
+                    if (!root.backdropSource || root.backdropSource.width <= 0 || root.backdropSource.height <= 0) return Qt.rect(0, 0, 1, 1)
+                    const pt = dialogBox.mapToItem(root.backdropSource, 0, 0)
+                    return Qt.rect(pt.x, pt.y, Math.max(1, dialogBox.width), Math.max(1, dialogBox.height))
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 14
+                color: Theme.increasedContrast
+                    ? Theme.pageBg
+                    : (Theme.isDark ? "#c41e1e23" : "#d8f8f8fa")
+                border.width: 1
+                border.color: Theme.glassMaterialInnerStroke
+            }
 
             MouseArea {
                 anchors.fill: parent

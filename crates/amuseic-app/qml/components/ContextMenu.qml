@@ -8,7 +8,8 @@ Item {
     id: root
     anchors.fill: parent
     z: Theme.zContextualMenus
-    visible: isOpen
+    visible: menuCard.opacity > 0.01
+    enabled: isOpen
 
     property bool isOpen: false
     property Item backdropSource: null
@@ -446,8 +447,8 @@ Item {
                 border.width: 1
                 border.color: Theme.glassMaterialInnerStroke
             }
-            opacity: root.visible ? 1.0 : 0.0
-            scale: root.visible ? 1.0 : 0.96
+            opacity: root.isOpen ? 1.0 : 0.0
+            scale: root.isOpen ? 1.0 : 0.96
             transformOrigin: Item.TopLeft
             Behavior on opacity {
                 NumberAnimation {
@@ -575,7 +576,11 @@ Item {
 
         Rectangle {
             id: subMenuCard
-            visible: root.subMenuOpen
+            visible: opacity > 0.01
+            enabled: root.isOpen && root.subMenuOpen
+            opacity: (root.isOpen && root.subMenuOpen) ? 1.0 : 0.0
+            scale: (root.isOpen && root.subMenuOpen) ? 1.0 : 0.96
+            transformOrigin: Item.TopLeft
             width: 210
             height: Math.min(280, subCol.implicitHeight + 12)
             x: (menuCard.x + menuCard.width + width + 10 <= root.width)
@@ -585,6 +590,22 @@ Item {
             // @style-prop ContextMenu borderRadius
             radius: 10
             color: "transparent"
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.reducedMotion ? 0 : Theme.animBottomSheetMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierStandardDecelerate
+                }
+            }
+            Behavior on scale {
+                enabled: !Theme.reducedMotion
+                NumberAnimation {
+                    duration: Theme.animBottomSheetMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierEmphasizedDecelerate
+                }
+            }
 
             // @style ContextMenu kind=shadow keep-radius
             RectShadow {

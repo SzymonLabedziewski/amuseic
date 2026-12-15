@@ -99,6 +99,47 @@ RowLayout {
             bottomPadding: 6
             leftPadding: 6
             rightPadding: 6
+            transformOrigin: Item.Top
+
+            enter: Transition {
+                ParallelAnimation {
+                    NumberAnimation {
+                        property: "opacity"
+                        from: Theme.reducedMotion ? 1.0 : 0.0
+                        to: 1.0
+                        duration: Theme.reducedMotion ? 0 : Theme.animBottomSheetMs
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.bezierStandardDecelerate
+                    }
+                    NumberAnimation {
+                        property: "scale"
+                        from: Theme.reducedMotion ? 1.0 : 0.96
+                        to: 1.0
+                        duration: Theme.reducedMotion ? 0 : Theme.animBottomSheetMs
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.bezierEmphasizedDecelerate
+                    }
+                }
+            }
+
+            exit: Transition {
+                ParallelAnimation {
+                    NumberAnimation {
+                        property: "opacity"
+                        from: 1.0
+                        to: 0.0
+                        duration: Theme.reducedMotion ? 0 : 120
+                        easing.type: Easing.OutQuad
+                    }
+                    NumberAnimation {
+                        property: "scale"
+                        from: 1.0
+                        to: Theme.reducedMotion ? 1.0 : 0.96
+                        duration: Theme.reducedMotion ? 0 : 120
+                        easing.type: Easing.OutQuad
+                    }
+                }
+            }
 
             background: Rectangle {
                 id: popMenuBg

@@ -103,25 +103,33 @@ Item {
             color: "transparent"
 
             RectShadow {
-                visible: root.isScrolled
+                visible: opacity > 0.01
+                opacity: root.isScrolled ? 1.0 : 0.0
                 radius: searchPill.radius
                 offsetY: 6
                 blur: 22
                 color: Theme.isDark ? "#59000000" : "#22000000"
                 hollow: true
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
+                }
             }
 
             GlassBackdrop {
                 anchors.fill: parent
-                visible: root.isScrolled && !Theme.increasedContrast && root.backdropSource !== null
+                visible: opacity > 0.01 && !Theme.increasedContrast && root.backdropSource !== null
+                opacity: root.isScrolled ? 1.0 : 0.0
                 sourceItem: root.backdropSource
-                live: root.visible && root.isScrolled && !Theme.increasedContrast && root.backdropSource !== null
+                live: root.visible && visible && !Theme.increasedContrast && root.backdropSource !== null
                 blurStrength: Theme.glassBlurStrength
                 saturation: Theme.glassSaturation
                 cornerRadius: searchPill.radius
                 sourceRect: {
                     const _deps = root.x + root.y + root.width + innerContainer.x + searchPill.x + searchPill.y + searchPill.width + searchPill.height
                     return root._backdropRectFor(searchPill)
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
                 }
             }
 
@@ -136,6 +144,12 @@ Item {
                 border.color: pageSearchInput.activeFocus
                     ? Theme.systemBlue
                     : (root.isScrolled ? (Theme.isDark ? "#33ffffff" : "#24000000") : Theme.navigationBorderColor)
+                Behavior on color {
+                    ColorAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
+                }
+                Behavior on border.color {
+                    ColorAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
+                }
             }
 
             MouseArea {
@@ -245,25 +259,33 @@ Item {
             color: "transparent"
 
             RectShadow {
-                visible: root.isScrolled
+                visible: opacity > 0.01
+                opacity: root.isScrolled ? 1.0 : 0.0
                 radius: scopeToggle.radius
                 offsetY: 6
                 blur: 20
                 color: Theme.isDark ? "#59000000" : "#1e000000"
                 hollow: true
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
+                }
             }
 
             GlassBackdrop {
                 anchors.fill: parent
-                visible: root.isScrolled && !Theme.increasedContrast && root.backdropSource !== null
+                visible: opacity > 0.01 && !Theme.increasedContrast && root.backdropSource !== null
+                opacity: root.isScrolled ? 1.0 : 0.0
                 sourceItem: root.backdropSource
-                live: root.visible && root.isScrolled && !Theme.increasedContrast && root.backdropSource !== null
+                live: root.visible && visible && !Theme.increasedContrast && root.backdropSource !== null
                 blurStrength: Theme.glassBlurStrength
                 saturation: Theme.glassSaturation
                 cornerRadius: scopeToggle.radius
                 sourceRect: {
                     const _deps = root.x + root.y + root.width + innerContainer.x + scopeToggle.x + scopeToggle.y + scopeToggle.width + scopeToggle.height
                     return root._backdropRectFor(scopeToggle)
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
                 }
             }
 
@@ -275,6 +297,9 @@ Item {
                     : (Theme.isDark ? "#1affffff" : "#0d000000")
                 border.width: root.isScrolled ? 1 : 0
                 border.color: Theme.isDark ? "#28ffffff" : "#22000000"
+                Behavior on color {
+                    ColorAnimation { duration: Theme.reducedMotion ? 0 : 180; easing.type: Easing.OutCubic }
+                }
             }
 
             Row {
@@ -347,7 +372,12 @@ Item {
 
         Rectangle {
             id: suggestionsPopup
-            visible: !root.loading && root.suggestions.length > 0 && (pageSearchInput.activeFocus || root.sugHovered)
+            readonly property bool popupOpen: !root.loading && root.suggestions.length > 0 && (pageSearchInput.activeFocus || root.sugHovered)
+            visible: opacity > 0.01
+            opacity: popupOpen ? 1.0 : 0.0
+            scale: popupOpen ? 1.0 : 0.97
+            enabled: popupOpen
+            transformOrigin: Item.Top
             anchors.top: searchPill.bottom
             anchors.topMargin: 6
             anchors.horizontalCenter: searchPill.horizontalCenter
@@ -356,6 +386,22 @@ Item {
             radius: 12
             z: 200
             color: "transparent"
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.reducedMotion ? 0 : Theme.animBottomSheetMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierStandardDecelerate
+                }
+            }
+            Behavior on scale {
+                enabled: !Theme.reducedMotion
+                NumberAnimation {
+                    duration: Theme.animBottomSheetMs
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.bezierEmphasizedDecelerate
+                }
+            }
 
             RectShadow {
                 radius: 12

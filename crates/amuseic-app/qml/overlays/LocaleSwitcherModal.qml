@@ -10,9 +10,16 @@ Item {
     id: root
     anchors.fill: parent
     z: Theme.zModal
-    visible: isOpen
+    visible: opacity > 0.01
+    opacity: isOpen ? 1.0 : 0.0
+    enabled: isOpen
+
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.reducedMotion ? 0 : 150; easing.type: Easing.OutQuad }
+    }
 
     property bool isOpen: false
+    property Item backdropSource: null
     property string currentStorefront: "us"
     property string currentLanguage: "en-GB"
 
@@ -154,14 +161,51 @@ Item {
         anchors.fill: parent
         Keys.onEscapePressed: root.close()
 
-        Rectangle {
+        Item {
+            id: dialogCard
             anchors.centerIn: parent
             width: Math.min(990, parent.width - 50)
             height: Math.max(230, parent.height - 160)
-            radius: 10
-            color: Theme.pageBg
-            border.width: 1
-            border.color: Theme.glassMaterialInnerStroke
+            scale: root.isOpen ? 1.0 : 0.97
+
+            Behavior on scale {
+                enabled: !Theme.reducedMotion
+                SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+            }
+
+            RectShadow {
+                radius: 10
+                offsetY: 16
+                blur: 44
+                color: "#66000000"
+                hollow: true
+            }
+
+            GlassBackdrop {
+                anchors.fill: parent
+                visible: root.visible && !Theme.increasedContrast && root.backdropSource !== null
+                sourceItem: root.backdropSource
+                live: root.visible && !Theme.increasedContrast && root.backdropSource !== null
+                blurStrength: Theme.glassBlurStrength
+                saturation: Theme.glassSaturation
+                cornerRadius: 10
+                sourceRect: {
+                    const _deps = dialogCard.x + dialogCard.y + dialogCard.width + dialogCard.height + root.width + root.height
+                    if (!root.backdropSource || root.backdropSource.width <= 0 || root.backdropSource.height <= 0) return Qt.rect(0, 0, 1, 1)
+                    const pt = dialogCard.mapToItem(root.backdropSource, 0, 0)
+                    return Qt.rect(pt.x, pt.y, Math.max(1, dialogCard.width), Math.max(1, dialogCard.height))
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 10
+                color: Theme.increasedContrast
+                    ? Theme.pageBg
+                    : (Theme.isDark ? "#d41e1e23" : "#e6f8f8fa")
+                border.width: 1
+                border.color: Theme.glassMaterialInnerStroke
+            }
 
             MouseArea {
                 anchors.fill: parent

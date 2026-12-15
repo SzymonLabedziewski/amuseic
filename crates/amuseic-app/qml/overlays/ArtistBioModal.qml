@@ -7,17 +7,24 @@ import "../components"
 Rectangle {
     id: modal
     property bool isOpen: false
+    property Item backdropSource: null
     property string bioTitle: ""
     property string bioNotes: ""
     property string bioArtwork: ""
 
     signal closed()
 
-    visible: isOpen
+    visible: opacity > 0.01
+    opacity: isOpen ? 1.0 : 0.0
+    enabled: isOpen
     anchors.fill: parent
     // @style-prop ArtistBioModal::backdrop background
     color: Theme.modalScrimColor
     z: Theme.zModal
+
+    Behavior on opacity {
+        NumberAnimation { duration: Theme.reducedMotion ? 0 : 150; easing.type: Easing.OutQuad }
+    }
 
     MouseArea {
         anchors.fill: parent
@@ -30,14 +37,51 @@ Rectangle {
         onWheel: (wheel) => { wheel.accepted = true }
     }
 
-    Rectangle {
+    Item {
+        id: dialogCard
         anchors.centerIn: parent
         width: Math.min(540, parent.width - 48)
         height: Math.min(parent.height - 96, bioModalCol.implicitHeight + 48)
-        radius: 16
-        color: Theme.isDark ? "#f21e1e20" : "#f7ffffff"
-        border.width: 1
-        border.color: Theme.glassMaterialInnerStroke
+        scale: modal.isOpen ? 1.0 : 0.96
+
+        Behavior on scale {
+            enabled: !Theme.reducedMotion
+            SpringAnimation { spring: Theme.springFast; damping: Theme.dampingFast }
+        }
+
+        RectShadow {
+            radius: 16
+            offsetY: 16
+            blur: 44
+            color: "#66000000"
+            hollow: true
+        }
+
+        GlassBackdrop {
+            anchors.fill: parent
+            visible: modal.visible && !Theme.increasedContrast && modal.backdropSource !== null
+            sourceItem: modal.backdropSource
+            live: modal.visible && !Theme.increasedContrast && modal.backdropSource !== null
+            blurStrength: Theme.glassBlurStrength
+            saturation: Theme.glassSaturation
+            cornerRadius: 16
+            sourceRect: {
+                const _deps = dialogCard.x + dialogCard.y + dialogCard.width + dialogCard.height + modal.width + modal.height
+                if (!modal.backdropSource || modal.backdropSource.width <= 0 || modal.backdropSource.height <= 0) return Qt.rect(0, 0, 1, 1)
+                const pt = dialogCard.mapToItem(modal.backdropSource, 0, 0)
+                return Qt.rect(pt.x, pt.y, Math.max(1, dialogCard.width), Math.max(1, dialogCard.height))
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 16
+            color: Theme.increasedContrast
+                ? Theme.glassMaterialBackground
+                : (Theme.isDark ? "#c41e1e23" : "#d8f8f8fa")
+            border.width: 1
+            border.color: Theme.glassMaterialInnerStroke
+        }
 
         MouseArea {
             anchors.fill: parent

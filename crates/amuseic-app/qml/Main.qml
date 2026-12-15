@@ -2841,7 +2841,7 @@ ApplicationWindow {
         FullscreenPlayer {
             id: fullscreenPlayer
             hasLeftTrafficLights: root.showMacTrafficLights
-            backdropCaptureActive: root.fullscreenCoversMain && (contextMenu.visible || castPickerModal.visible || settingsModal.visible)
+            backdropCaptureActive: root.fullscreenCoversMain && (contextMenu.visible || castPickerModal.visible || settingsModal.visible || authModal.visible || localeModal.visible || socialEditorModal.visible || findFriendsModal.visible || artistBioModal.visible || maxPinsModal.visible || explicitContentModal.visible || newPlaylistModal.visible || editPlaylistModal.visible || newFolderModal.visible || playerBar.sleepTimerMenuOpen)
             playerBridge: playerBridge
             lyricsBridge: lyricsBridge
             onRightPaneModeChanged: {
@@ -2902,6 +2902,7 @@ ApplicationWindow {
 
         AuthOAuthModal {
             id: authModal
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             busy: authBridge.auth_busy
             needs2fa: authBridge.apple_store_needs_2fa
             errorText: authBridge.auth_error
@@ -3013,6 +3014,7 @@ ApplicationWindow {
 
         LocaleSwitcherModal {
             id: localeModal
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             currentStorefront: authBridge.storefront
             currentLanguage: authBridge.language
             onLocaleSelected: (sf, lang) => {
@@ -3027,7 +3029,9 @@ ApplicationWindow {
         }
 
         SocialProfileEditorModal {
+            id: socialEditorModal
             isOpen: root.socialEditorOpen
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             authBridge: authBridge
             editName: root.socialEditName
             editHandle: root.socialEditHandle
@@ -3051,14 +3055,18 @@ ApplicationWindow {
         }
 
         FindFriendsModal {
+            id: findFriendsModal
             isOpen: root.findFriendsOpen
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             authBridge: authBridge
             onClosed: root.findFriendsOpen = false
             onProfileActivated: (routePath) => Router.navigate(routePath, pageFlickable.contentY)
         }
 
         ArtistBioModal {
+            id: artistBioModal
             isOpen: root.artistBioOpen
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             bioTitle: root.artistBioTitle
             bioNotes: root.artistBioNotes
             bioArtwork: root.artistBioArtwork
@@ -3066,12 +3074,16 @@ ApplicationWindow {
         }
 
         MaxPinsModal {
+            id: maxPinsModal
             isOpen: authBridge.max_pins_reached
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             onClosed: authBridge.clear_max_pins_warning()
         }
 
         ExplicitContentModal {
+            id: explicitContentModal
             isOpen: root.explicitDialogOpen
+            backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             mode: root.explicitDialogMode
             onDismissed: {
                 root.explicitDialogOpen = false
@@ -3552,7 +3564,9 @@ ApplicationWindow {
     }
 
     NewPlaylistModal {
+        id: newPlaylistModal
         isOpen: root.newPlaylistModalOpen
+        backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
         itemData: root.newPlaylistItem
         onClosed: root.newPlaylistModalOpen = false
         onCreateRequested: (name, description, itemId, itemKind) => {
@@ -3566,6 +3580,7 @@ ApplicationWindow {
 
     EditPlaylistModal {
         id: editPlaylistModal
+        backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
         property var _pendingHeaderUpdate: null
         appleStoreSignedIn: playerBridge.apple_store_signed_in
         saving: authBridge.playlist_edit_busy
@@ -3585,7 +3600,9 @@ ApplicationWindow {
     }
 
     NewFolderModal {
+        id: newFolderModal
         isOpen: root.newFolderModalOpen
+        backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
         onClosed: root.newFolderModalOpen = false
         onCreateRequested: (name) => {
             authBridge.create_playlist_folder(name)
