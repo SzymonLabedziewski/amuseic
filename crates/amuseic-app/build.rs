@@ -326,6 +326,7 @@ fn main() {
         "qml/overlays/CastTvView.qml",
         "qml/overlays/CastLocalWindow.qml",
         "qml/overlays/SocialProfileEditorModal.qml",
+        "qml/overlays/FindFriendsModal.qml",
         "qml/overlays/ArtistBioModal.qml",
         "qml/overlays/MaxPinsModal.qml",
         "qml/overlays/ExplicitContentModal.qml",

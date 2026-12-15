@@ -177,8 +177,8 @@ pub async fn fetch_social_profile_page(
         }
 
         for (rel, label, shelf_kind) in [
-            ("shared-playlists", "Playlists", "lockup"),
             ("listening-to", "Listening To", "lockup"),
+            ("shared-playlists", "Playlists", "lockup"),
             ("followers", "Followers", "circle_lockup"),
             ("followees", "Following", "circle_lockup"),
         ] {
@@ -241,7 +241,27 @@ pub async fn fetch_social_profile_editor_data(
     client: &AmpClient,
     lang: &str,
 ) -> Result<Value, ApiError> {
-    let body = crate::extended_endpoints::fetch_me_social_profile(client, lang, true).await?;
+    let (body_res, sug_res) = tokio::join!(
+        crate::extended_endpoints::fetch_me_social_profile(client, lang, true),
+        crate::extended_endpoints::fetch_suggested_handles(client, lang),
+    );
+    let body = body_res?;
+    let suggested_handles: Vec<String> = sug_res
+        .ok()
+        .and_then(|v| {
+            v.pointer("/results/suggestedHandles")
+                .or_else(|| v.pointer("/meta/suggestedHandles"))
+                .and_then(Value::as_array)
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(Value::as_str)
+                        .map(|s| s.trim().trim_start_matches('@').to_owned())
+                        .filter(|s| !s.is_empty())
+                        .take(5)
+                        .collect()
+                })
+        })
+        .unwrap_or_default();
     let pmap = ResourceMapper::from_response(&body);
     let prof = extract_data_identifiers(&body)
         .first()
@@ -312,6 +332,7 @@ pub async fn fetch_social_profile_editor_data(
         "artwork_url": artwork_url,
         "is_private": is_private,
         "hide_listening_to": hide_listening_to,
+        "suggested_handles": suggested_handles,
         "shareable_playlists": shareable_playlists,
     }))
 }

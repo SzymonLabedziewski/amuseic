@@ -2327,6 +2327,18 @@
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Restaurar padrões"
   },
+  "Amuseic.Social.ApproveAll": {
+    "description": "Button label to approve all pending follow requests at once.",
+    "value": "Aprovar tudo"
+  },
+  "Amuseic.Social.CancelRequest": {
+    "description": "Action label to cancel a pending outgoing follow request.",
+    "value": "Cancelar pedido"
+  },
+  "Amuseic.Social.ChangePhoto": {
+    "description": "Button label to pick and upload a new profile avatar photo.",
+    "value": "Alterar fotografia"
+  },
   "Amuseic.Social.DisplayName": {
     "description": "",
     "value": "Nome de apresentação"
@@ -2335,9 +2347,53 @@
     "description": "",
     "value": "O seu nome"
   },
+  "Amuseic.Social.FindFriends": {
+    "description": "Button and modal title for finding friends on Apple Music.",
+    "value": "Encontrar amigos"
+  },
+  "Amuseic.Social.FindFriendsEmpty": {
+    "description": "Empty state shown when no social profiles match the search query.",
+    "value": "Nenhum perfil encontrado. Experimente outro nome ou @username."
+  },
+  "Amuseic.Social.FindFriendsPlaceholder": {
+    "description": "Search input placeholder inside the Find Friends modal.",
+    "value": "Pesquisar por nome ou @username"
+  },
+  "Amuseic.Social.FollowMoreFriends": {
+    "description": "Footer card heading encouraging users to follow more friends.",
+    "value": "Seguir mais amigos"
+  },
+  "Amuseic.Social.FollowMoreFriendsDesc": {
+    "description": "Footer card subtitle explaining how to discover friends on Apple Music.",
+    "value": "Pesquise amigos por nome ou @username para ver o que estão a ouvir."
+  },
   "Amuseic.Social.PeopleYouApprove": {
     "description": "Privacy option label allowing only approved followers.",
     "value": "Quem aprovar"
+  },
+  "Amuseic.Social.RemovePhoto": {
+    "description": "Button label to remove the current profile avatar photo.",
+    "value": "Remover fotografia"
+  },
+  "Amuseic.Social.Save": {
+    "description": "Primary save button label in the social profile editor.",
+    "value": "Guardar"
+  },
+  "Amuseic.Social.Saving": {
+    "description": "Busy save button label while saving social profile changes.",
+    "value": "A guardar..."
+  },
+  "Amuseic.Social.ShowListeningTo": {
+    "description": "Toggle label controlling whether Listening To activity appears on the user's profile.",
+    "value": "Mostrar «A ouvir» no perfil"
+  },
+  "Amuseic.Social.SuggestedUsernames": {
+    "description": "Section label above suggested username chips in the profile editor.",
+    "value": "Sugestões"
+  },
+  "Amuseic.Social.UnblockProfile": {
+    "description": "Action label to unblock a blocked social profile.",
+    "value": "Desbloquear"
   },
   "Amuseic.Social.Username": {
     "description": "Field label for the user's @username handle in the profile editor.",
@@ -2346,6 +2402,10 @@
   "Amuseic.Social.UsernamePlaceholder": {
     "description": "",
     "value": "utilizador"
+  },
+  "Amuseic.Social.Zoom": {
+    "description": "Slider label for zooming in the profile photo cropper.",
+    "value": "Ampliação"
   },
   "Amuseic.UpNext.ContinuePlaying": {
     "description": "Section header in Up Next queue for items queued to continue playing after the current context.",

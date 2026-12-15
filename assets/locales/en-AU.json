@@ -2327,6 +2327,18 @@
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Reset to Defaults"
   },
+  "Amuseic.Social.ApproveAll": {
+    "description": "Button label to approve all pending follow requests at once.",
+    "value": "Approve All"
+  },
+  "Amuseic.Social.CancelRequest": {
+    "description": "Action label to cancel a pending outgoing follow request.",
+    "value": "Cancel Request"
+  },
+  "Amuseic.Social.ChangePhoto": {
+    "description": "Button label to pick and upload a new profile avatar photo.",
+    "value": "Change Photo"
+  },
   "Amuseic.Social.DisplayName": {
     "description": "",
     "value": "Display Name"
@@ -2335,9 +2347,53 @@
     "description": "",
     "value": "Your name"
   },
+  "Amuseic.Social.FindFriends": {
+    "description": "Button and modal title for finding friends on Apple Music.",
+    "value": "Find Friends"
+  },
+  "Amuseic.Social.FindFriendsEmpty": {
+    "description": "Empty state shown when no social profiles match the search query.",
+    "value": "No profiles found. Try another name or @username."
+  },
+  "Amuseic.Social.FindFriendsPlaceholder": {
+    "description": "Search input placeholder inside the Find Friends modal.",
+    "value": "Search by name or @username"
+  },
+  "Amuseic.Social.FollowMoreFriends": {
+    "description": "Footer card heading encouraging users to follow more friends.",
+    "value": "Follow More Friends"
+  },
+  "Amuseic.Social.FollowMoreFriendsDesc": {
+    "description": "Footer card subtitle explaining how to discover friends on Apple Music.",
+    "value": "Search for friends by name or @username to see what they're listening to."
+  },
   "Amuseic.Social.PeopleYouApprove": {
     "description": "Privacy option label allowing only approved followers.",
     "value": "People You Approve"
+  },
+  "Amuseic.Social.RemovePhoto": {
+    "description": "Button label to remove the current profile avatar photo.",
+    "value": "Remove Photo"
+  },
+  "Amuseic.Social.Save": {
+    "description": "Primary save button label in the social profile editor.",
+    "value": "Save"
+  },
+  "Amuseic.Social.Saving": {
+    "description": "Busy save button label while saving social profile changes.",
+    "value": "Saving..."
+  },
+  "Amuseic.Social.ShowListeningTo": {
+    "description": "Toggle label controlling whether Listening To activity appears on the user's profile.",
+    "value": "Show Listening To on Profile"
+  },
+  "Amuseic.Social.SuggestedUsernames": {
+    "description": "Section label above suggested username chips in the profile editor.",
+    "value": "Suggestions"
+  },
+  "Amuseic.Social.UnblockProfile": {
+    "description": "Action label to unblock a blocked social profile.",
+    "value": "Unblock"
   },
   "Amuseic.Social.Username": {
     "description": "Field label for the user's @username handle in the profile editor.",
@@ -2346,6 +2402,10 @@
   "Amuseic.Social.UsernamePlaceholder": {
     "description": "",
     "value": "username"
+  },
+  "Amuseic.Social.Zoom": {
+    "description": "Slider label for zooming in the profile photo cropper.",
+    "value": "Zoom"
   },
   "Amuseic.UpNext.ContinuePlaying": {
     "description": "Section header in Up Next queue for items queued to continue playing after the current context.",

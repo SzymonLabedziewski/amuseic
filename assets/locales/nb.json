@@ -2327,6 +2327,18 @@
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Tilbakestill til standard"
   },
+  "Amuseic.Social.ApproveAll": {
+    "description": "Button label to approve all pending follow requests at once.",
+    "value": "Godkjenn alle"
+  },
+  "Amuseic.Social.CancelRequest": {
+    "description": "Action label to cancel a pending outgoing follow request.",
+    "value": "Avbryt forespørsel"
+  },
+  "Amuseic.Social.ChangePhoto": {
+    "description": "Button label to pick and upload a new profile avatar photo.",
+    "value": "Endre bilde"
+  },
   "Amuseic.Social.DisplayName": {
     "description": "",
     "value": "Visningsnavn"
@@ -2335,9 +2347,53 @@
     "description": "",
     "value": "Navnet ditt"
   },
+  "Amuseic.Social.FindFriends": {
+    "description": "Button and modal title for finding friends on Apple Music.",
+    "value": "Finn venner"
+  },
+  "Amuseic.Social.FindFriendsEmpty": {
+    "description": "Empty state shown when no social profiles match the search query.",
+    "value": "Ingen profiler funnet. Prøv et annet navn eller @username."
+  },
+  "Amuseic.Social.FindFriendsPlaceholder": {
+    "description": "Search input placeholder inside the Find Friends modal.",
+    "value": "Søk etter navn eller @username"
+  },
+  "Amuseic.Social.FollowMoreFriends": {
+    "description": "Footer card heading encouraging users to follow more friends.",
+    "value": "Følg flere venner"
+  },
+  "Amuseic.Social.FollowMoreFriendsDesc": {
+    "description": "Footer card subtitle explaining how to discover friends on Apple Music.",
+    "value": "Søk etter venner med navn eller @username for å se hva de hører på."
+  },
   "Amuseic.Social.PeopleYouApprove": {
     "description": "Privacy option label allowing only approved followers.",
     "value": "Personer du godkjenner"
+  },
+  "Amuseic.Social.RemovePhoto": {
+    "description": "Button label to remove the current profile avatar photo.",
+    "value": "Fjern bilde"
+  },
+  "Amuseic.Social.Save": {
+    "description": "Primary save button label in the social profile editor.",
+    "value": "Arkiver"
+  },
+  "Amuseic.Social.Saving": {
+    "description": "Busy save button label while saving social profile changes.",
+    "value": "Arkiverer..."
+  },
+  "Amuseic.Social.ShowListeningTo": {
+    "description": "Toggle label controlling whether Listening To activity appears on the user's profile.",
+    "value": "Vis hva du hører på i profilen"
+  },
+  "Amuseic.Social.SuggestedUsernames": {
+    "description": "Section label above suggested username chips in the profile editor.",
+    "value": "Forslag"
+  },
+  "Amuseic.Social.UnblockProfile": {
+    "description": "Action label to unblock a blocked social profile.",
+    "value": "Opphev blokkering"
   },
   "Amuseic.Social.Username": {
     "description": "Field label for the user's @username handle in the profile editor.",
@@ -2346,6 +2402,10 @@
   "Amuseic.Social.UsernamePlaceholder": {
     "description": "",
     "value": "brukernavn"
+  },
+  "Amuseic.Social.Zoom": {
+    "description": "Slider label for zooming in the profile photo cropper.",
+    "value": "Forstørring"
   },
   "Amuseic.UpNext.ContinuePlaying": {
     "description": "Section header in Up Next queue for items queued to continue playing after the current context.",

@@ -22,6 +22,10 @@ fn main() {
     );
     println!(
         "cargo:rerun-if-changed={}",
+        cpp_dir.join("sap_bridge.cpp").display()
+    );
+    println!(
+        "cargo:rerun-if-changed={}",
         sdk_dir.join("include/apple_auth/client_c_api.h").display()
     );
     println!(

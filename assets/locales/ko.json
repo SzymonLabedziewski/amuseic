@@ -2327,6 +2327,18 @@
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "기본값으로 재설정"
   },
+  "Amuseic.Social.ApproveAll": {
+    "description": "Button label to approve all pending follow requests at once.",
+    "value": "모두 승인"
+  },
+  "Amuseic.Social.CancelRequest": {
+    "description": "Action label to cancel a pending outgoing follow request.",
+    "value": "요청 취소"
+  },
+  "Amuseic.Social.ChangePhoto": {
+    "description": "Button label to pick and upload a new profile avatar photo.",
+    "value": "사진 변경"
+  },
   "Amuseic.Social.DisplayName": {
     "description": "",
     "value": "표시 이름"
@@ -2335,9 +2347,53 @@
     "description": "",
     "value": "이름"
   },
+  "Amuseic.Social.FindFriends": {
+    "description": "Button and modal title for finding friends on Apple Music.",
+    "value": "친구 찾기"
+  },
+  "Amuseic.Social.FindFriendsEmpty": {
+    "description": "Empty state shown when no social profiles match the search query.",
+    "value": "프로필을 찾을 수 없습니다. 다른 이름이나 @username으로 검색해 보세요."
+  },
+  "Amuseic.Social.FindFriendsPlaceholder": {
+    "description": "Search input placeholder inside the Find Friends modal.",
+    "value": "이름 또는 @username으로 검색"
+  },
+  "Amuseic.Social.FollowMoreFriends": {
+    "description": "Footer card heading encouraging users to follow more friends.",
+    "value": "더 많은 친구 팔로우하기"
+  },
+  "Amuseic.Social.FollowMoreFriendsDesc": {
+    "description": "Footer card subtitle explaining how to discover friends on Apple Music.",
+    "value": "이름이나 @username으로 친구를 검색해 어떤 음악을 듣는지 확인하세요."
+  },
   "Amuseic.Social.PeopleYouApprove": {
     "description": "Privacy option label allowing only approved followers.",
     "value": "내가 승인한 사람"
+  },
+  "Amuseic.Social.RemovePhoto": {
+    "description": "Button label to remove the current profile avatar photo.",
+    "value": "사진 제거"
+  },
+  "Amuseic.Social.Save": {
+    "description": "Primary save button label in the social profile editor.",
+    "value": "저장"
+  },
+  "Amuseic.Social.Saving": {
+    "description": "Busy save button label while saving social profile changes.",
+    "value": "저장 중..."
+  },
+  "Amuseic.Social.ShowListeningTo": {
+    "description": "Toggle label controlling whether Listening To activity appears on the user's profile.",
+    "value": "프로필에 '듣고 있는 음악' 표시"
+  },
+  "Amuseic.Social.SuggestedUsernames": {
+    "description": "Section label above suggested username chips in the profile editor.",
+    "value": "추천"
+  },
+  "Amuseic.Social.UnblockProfile": {
+    "description": "Action label to unblock a blocked social profile.",
+    "value": "차단 해제"
   },
   "Amuseic.Social.Username": {
     "description": "Field label for the user's @username handle in the profile editor.",
@@ -2346,6 +2402,10 @@
   "Amuseic.Social.UsernamePlaceholder": {
     "description": "",
     "value": "사용자 이름"
+  },
+  "Amuseic.Social.Zoom": {
+    "description": "Slider label for zooming in the profile photo cropper.",
+    "value": "확대"
   },
   "Amuseic.UpNext.ContinuePlaying": {
     "description": "Section header in Up Next queue for items queued to continue playing after the current context.",

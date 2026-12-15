@@ -1,10 +1,10 @@
-use crate::client::{AppleStoreError, store_request_raw};
+use crate::client::{AppleStoreError, collect_store_headers, store_request_raw};
 use crate::ffi::{aauth_client, aauth_store_session};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::Duration;
 
-const STORE_BAG_URL: &str = "https://init.itunes.apple.com/bag.xml?ix=5";
+pub(crate) const STORE_BAG_URL: &str = "https://init.itunes.apple.com/bag.xml?ix=5";
 const DAAP_SUPPORTED_FEATURES: &str = "1643";
 const MAX_ARTWORK_BYTES: usize = 25 * 1024 * 1024;
 const MAX_WORK_ORDER_ATTEMPTS: usize = 5;
@@ -108,6 +108,43 @@ pub(crate) fn set_playlist_cover_recipe_inner(
 
     // Prebuilt recipes only send ajAR; calling cloud-assets-update would mark the playlist as custom artwork.
     send_cover_artwork_recipe_edit(client, session, &bag.daap_base_url, ctx, &recipe_json)
+}
+
+pub(crate) fn upload_profile_artwork_inner(
+    client: *mut aauth_client,
+    session: *mut aauth_store_session,
+    image_path: &Path,
+) -> Result<String, AppleStoreError> {
+    let image_bytes = read_and_validate_artwork(image_path)?;
+    let bag_val = fetch_store_bag_plist(client, session)?;
+    let upload_url = extract_profile_image_uploader_url(&bag_val)?;
+
+    let is_jpeg = image_bytes.starts_with(&[0xFF, 0xD8, 0xFF]);
+    let content_type = if is_jpeg { "image/jpeg" } else { "image/png" };
+    let filename = if is_jpeg {
+        "photo_upload.jpg"
+    } else {
+        "photo_upload.png"
+    };
+    // Bypass aauth_client_store_request because vendor/apple-auth caps request bodies at 1 MiB.
+    let headers = collect_store_headers(
+        client,
+        session,
+        &upload_url,
+        &[
+            ("Content-Type", content_type),
+            ("X-Original-Filename", filename),
+            ("Accept", "application/json"),
+        ],
+    )?;
+    let (status, body) = post_profile_artwork_bytes(&upload_url, &headers, &image_bytes)?;
+    if !(200..300).contains(&status) {
+        return Err(AppleStoreError::Store(format!(
+            "Profile photo upload returned HTTP {status}{}",
+            format_body_snippet(&body)
+        )));
+    }
+    parse_profile_image_upload_token(&body)
 }
 
 fn read_and_validate_artwork(image_path: &Path) -> Result<Vec<u8>, AppleStoreError> {
@@ -319,10 +356,10 @@ fn send_cover_artwork_recipe_edit(
     Ok(())
 }
 
-fn resolve_cloud_bag_urls(
+fn fetch_store_bag_plist(
     client: *mut aauth_client,
     session: *mut aauth_store_session,
-) -> Result<CloudBagUrls, AppleStoreError> {
+) -> Result<plist::Value, AppleStoreError> {
     let (status, body) = store_request_raw(
         client,
         session,
@@ -336,34 +373,72 @@ fn resolve_cloud_bag_urls(
             "Store bag returned HTTP {status}"
         )));
     }
-    let val: plist::Value = plist::from_bytes(&body)
-        .map_err(|e| AppleStoreError::Store(format!("Invalid Store bag plist: {e}")))?;
-    parse_cloud_bag_plist(&val)
+    plist::from_bytes(&body)
+        .map_err(|e| AppleStoreError::Store(format!("Invalid Store bag plist: {e}")))
 }
 
-fn parse_cloud_bag_plist(val: &plist::Value) -> Result<CloudBagUrls, AppleStoreError> {
+fn unwrap_store_bag_dict(val: &plist::Value) -> Result<plist::Dictionary, AppleStoreError> {
     let root = val
         .as_dictionary()
         .ok_or_else(|| AppleStoreError::Store("Store bag plist root is not a dictionary".into()))?;
 
     // Apple's bag.xml?ix=5 wraps the actual plist as raw XML/binary bytes inside the `bag` <data> key.
-    let decoded_inner: Option<plist::Value> = match root.get("bag").or_else(|| root.get("urlBag")) {
-        Some(plist::Value::Data(bytes)) => Some(plist::from_bytes(bytes).map_err(|e| {
-            AppleStoreError::Store(format!("Invalid inner Store bag plist data: {e}"))
-        })?),
-        _ => None,
-    };
+    match root.get("bag").or_else(|| root.get("urlBag")) {
+        Some(plist::Value::Data(bytes)) => {
+            let inner: plist::Value = plist::from_bytes(bytes).map_err(|e| {
+                AppleStoreError::Store(format!("Invalid inner Store bag plist data: {e}"))
+            })?;
+            inner.into_dictionary().ok_or_else(|| {
+                AppleStoreError::Store("Inner Store bag plist is not a dictionary".into())
+            })
+        }
+        Some(plist::Value::Dictionary(dict)) => Ok(dict.clone()),
+        _ => Ok(root.clone()),
+    }
+}
 
-    let bag = if let Some(ref inner) = decoded_inner {
-        inner.as_dictionary().ok_or_else(|| {
-            AppleStoreError::Store("Inner Store bag plist is not a dictionary".into())
-        })?
-    } else {
-        root.get("bag")
-            .or_else(|| root.get("urlBag"))
-            .and_then(|v| v.as_dictionary())
-            .unwrap_or(root)
-    };
+fn extract_profile_image_uploader_url(val: &plist::Value) -> Result<String, AppleStoreError> {
+    let bag = unwrap_store_bag_dict(val)?;
+    bag.get("directUploaderRichPostImage")
+        .and_then(|v| v.as_string())
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.trim().to_owned())
+        .ok_or_else(|| {
+            AppleStoreError::Store("Store bag missing directUploaderRichPostImage".into())
+        })
+}
+
+fn parse_profile_image_upload_token(body: &[u8]) -> Result<String, AppleStoreError> {
+    let val: serde_json::Value = serde_json::from_slice(body).map_err(|e| {
+        AppleStoreError::Store(format!(
+            "Invalid profile image upload response JSON: {e}{}",
+            format_body_snippet(body)
+        ))
+    })?;
+    if let Some(token) = val
+        .get("token")
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        return Ok(token.to_owned());
+    }
+    let status_val = val.get("status").and_then(serde_json::Value::as_i64);
+    Err(AppleStoreError::Store(format!(
+        "Profile image upload response missing token (status={status_val:?})"
+    )))
+}
+
+fn resolve_cloud_bag_urls(
+    client: *mut aauth_client,
+    session: *mut aauth_store_session,
+) -> Result<CloudBagUrls, AppleStoreError> {
+    let val = fetch_store_bag_plist(client, session)?;
+    parse_cloud_bag_plist(&val)
+}
+
+fn parse_cloud_bag_plist(val: &plist::Value) -> Result<CloudBagUrls, AppleStoreError> {
+    let bag = unwrap_store_bag_dict(val)?;
 
     let cloud_add_computer = bag
         .get("cloud-add-computer")
@@ -760,6 +835,34 @@ fn put_artwork_bytes(
         )));
     }
     Ok(status)
+}
+
+fn post_profile_artwork_bytes(
+    upload_url: &str,
+    headers: &[(String, String)],
+    image_bytes: &[u8],
+) -> Result<(u16, Vec<u8>), AppleStoreError> {
+    let http = reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| AppleStoreError::Transport(e.to_string()))?;
+
+    let mut req = http.post(upload_url).body(image_bytes.to_vec());
+    for (k, v) in headers {
+        req = req.header(k.as_str(), v.as_str());
+    }
+
+    let resp = req
+        .send()
+        .map_err(|e| AppleStoreError::Transport(format!("Profile photo upload failed: {e}")))?;
+    let status = resp.status().as_u16();
+    let body = resp
+        .bytes()
+        .map_err(|e| {
+            AppleStoreError::Transport(format!("Failed to read profile photo upload response: {e}"))
+        })?
+        .to_vec();
+    Ok((status, body))
 }
 
 fn build_initiate_plist(
@@ -1553,5 +1656,30 @@ mod tests {
         assert_eq!(urls.cloud_add_computer, "add-computer-test");
         assert_eq!(urls.daap_base_url, "daap-base-test");
         assert_eq!(urls.cloud_assets_update, "assets-update-test");
+    }
+
+    #[test]
+    fn profile_image_bag_and_response_parsers_work() {
+        let mut inner = plist::Dictionary::new();
+        inner.insert(
+            "directUploaderRichPostImage".into(),
+            plist::Value::String("https://upload.example/profile".into()),
+        );
+        let mut inner_xml = Vec::new();
+        plist::Value::Dictionary(inner)
+            .to_writer_xml(&mut inner_xml)
+            .unwrap();
+        let mut outer = plist::Dictionary::new();
+        outer.insert("bag".into(), plist::Value::Data(inner_xml));
+
+        let url = extract_profile_image_uploader_url(&plist::Value::Dictionary(outer)).unwrap();
+        assert_eq!(url, "https://upload.example/profile");
+
+        let token = parse_profile_image_upload_token(
+            br#"{"token":"tok-abc-123","tokenType":"image","status":0}"#,
+        )
+        .unwrap();
+        assert_eq!(token, "tok-abc-123");
+        assert!(parse_profile_image_upload_token(br#"{"status":-1}"#).is_err());
     }
 }

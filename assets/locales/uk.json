@@ -2327,6 +2327,18 @@
     "description": "Footer link at the bottom of the Settings sidebar to reset preferences to defaults.",
     "value": "Скинути до стандартних"
   },
+  "Amuseic.Social.ApproveAll": {
+    "description": "Button label to approve all pending follow requests at once.",
+    "value": "Схвалити всі"
+  },
+  "Amuseic.Social.CancelRequest": {
+    "description": "Action label to cancel a pending outgoing follow request.",
+    "value": "Скасувати запит"
+  },
+  "Amuseic.Social.ChangePhoto": {
+    "description": "Button label to pick and upload a new profile avatar photo.",
+    "value": "Змінити фото"
+  },
   "Amuseic.Social.DisplayName": {
     "description": "",
     "value": "Відображуване ім’я"
@@ -2335,9 +2347,53 @@
     "description": "",
     "value": "Ваше ім’я"
   },
+  "Amuseic.Social.FindFriends": {
+    "description": "Button and modal title for finding friends on Apple Music.",
+    "value": "Знайти друзів"
+  },
+  "Amuseic.Social.FindFriendsEmpty": {
+    "description": "Empty state shown when no social profiles match the search query.",
+    "value": "Профілів не знайдено. Спробуйте інше ім'я або @username."
+  },
+  "Amuseic.Social.FindFriendsPlaceholder": {
+    "description": "Search input placeholder inside the Find Friends modal.",
+    "value": "Пошук за іменем або @username"
+  },
+  "Amuseic.Social.FollowMoreFriends": {
+    "description": "Footer card heading encouraging users to follow more friends.",
+    "value": "Стежити за іншими друзями"
+  },
+  "Amuseic.Social.FollowMoreFriendsDesc": {
+    "description": "Footer card subtitle explaining how to discover friends on Apple Music.",
+    "value": "Шукайте друзів за іменем або @username, щоб бачити, що вони слухають."
+  },
   "Amuseic.Social.PeopleYouApprove": {
     "description": "Privacy option label allowing only approved followers.",
     "value": "Люди, яких ви підтвердили"
+  },
+  "Amuseic.Social.RemovePhoto": {
+    "description": "Button label to remove the current profile avatar photo.",
+    "value": "Вилучити фото"
+  },
+  "Amuseic.Social.Save": {
+    "description": "Primary save button label in the social profile editor.",
+    "value": "Зберегти"
+  },
+  "Amuseic.Social.Saving": {
+    "description": "Busy save button label while saving social profile changes.",
+    "value": "Збереження..."
+  },
+  "Amuseic.Social.ShowListeningTo": {
+    "description": "Toggle label controlling whether Listening To activity appears on the user's profile.",
+    "value": "Показувати «Слухає» в профілі"
+  },
+  "Amuseic.Social.SuggestedUsernames": {
+    "description": "Section label above suggested username chips in the profile editor.",
+    "value": "Пропозиції"
+  },
+  "Amuseic.Social.UnblockProfile": {
+    "description": "Action label to unblock a blocked social profile.",
+    "value": "Розблокувати"
   },
   "Amuseic.Social.Username": {
     "description": "Field label for the user's @username handle in the profile editor.",
@@ -2346,6 +2402,10 @@
   "Amuseic.Social.UsernamePlaceholder": {
     "description": "",
     "value": "імʼя_користувача"
+  },
+  "Amuseic.Social.Zoom": {
+    "description": "Slider label for zooming in the profile photo cropper.",
+    "value": "Масштаб"
   },
   "Amuseic.UpNext.ContinuePlaying": {
     "description": "Section header in Up Next queue for items queued to continue playing after the current context.",

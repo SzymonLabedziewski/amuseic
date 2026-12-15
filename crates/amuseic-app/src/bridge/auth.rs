@@ -61,6 +61,8 @@ pub struct AuthBridgeRust {
     pub(super) social_busy: bool,
     pub(super) social_status_message: QString,
     pub(super) social_revision: i32,
+    pub(super) social_search_results_json: QString,
+    pub(super) social_search_busy: bool,
     pub(super) playlist_search_results_json: QString,
     pub(super) playlist_search_busy: bool,
     pub(super) playlist_edit_busy: bool,
@@ -99,6 +101,8 @@ impl Default for AuthBridgeRust {
             social_busy: false,
             social_status_message: QString::default(),
             social_revision: 0,
+            social_search_results_json: QString::from("[]"),
+            social_search_busy: false,
             playlist_search_results_json: QString::from("[]"),
             playlist_search_busy: false,
             playlist_edit_busy: false,
@@ -471,6 +475,9 @@ impl qobject::AuthBridge {
                 qobj.as_mut()
                     .set_social_profile_editor_json(QString::from("{}"));
                 qobj.as_mut().set_social_status_message(QString::default());
+                qobj.as_mut()
+                    .set_social_search_results_json(QString::from("[]"));
+                qobj.as_mut().set_social_search_busy(false);
                 log_info("auth", "Signed out");
             });
         });
@@ -1679,6 +1686,38 @@ impl qobject::AuthBridge {
         });
     }
 
+    pub fn accept_all_follow_requests(mut self: Pin<&mut Self>, profile_ids_json: &QString) {
+        let ids: Vec<String> = serde_json::from_str::<Vec<String>>(&profile_ids_json.to_string())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|s| !s.trim().is_empty())
+            .collect();
+        if ids.is_empty() {
+            return;
+        }
+        self.as_mut().set_social_busy(true);
+        self.as_mut().set_social_status_message(QString::default());
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let (_, lang) = current_locale();
+            let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+            match amuseic_api::extended_endpoints::accept_follow_requests_batch(
+                &client, &lang, &refs,
+            )
+            .await
+            {
+                Ok(()) => {
+                    client.invalidate_cache_containing("/social").await;
+                    queue_social_mutated(qt_thread, "Accepted all follow requests".into());
+                }
+                Err(e) => {
+                    queue_social_error(qt_thread, format!("Accept all follow requests failed: {e}"))
+                }
+            }
+        });
+    }
+
     pub fn reject_follow_request(mut self: Pin<&mut Self>, profile_id: &QString) {
         let pid = profile_id.to_string();
         if pid.is_empty() {
@@ -1798,6 +1837,44 @@ impl qobject::AuthBridge {
         });
     }
 
+    pub fn search_social_profiles(mut self: Pin<&mut Self>, term: &QString) {
+        let query = term.to_string().trim().to_owned();
+        if query.is_empty() {
+            self.as_mut().set_social_search_busy(false);
+            self.as_mut()
+                .set_social_search_results_json(QString::from("[]"));
+            return;
+        }
+        self.as_mut().set_social_search_busy(true);
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let (sf, lang) = current_locale();
+            let json_str = match amuseic_api::extended_endpoints::search_social_profiles(
+                &client, &sf, &lang, &query,
+            )
+            .await
+            {
+                Ok(val) => serde_json::to_string(&val).unwrap_or_else(|_| "[]".into()),
+                Err(e) => {
+                    log_error("social", &format!("Social profile search failed: {e}"));
+                    "[]".to_owned()
+                }
+            };
+            let _ = qt_thread.queue(move |mut qobj| {
+                qobj.as_mut()
+                    .set_social_search_results_json(QString::from(&json_str));
+                qobj.as_mut().set_social_search_busy(false);
+            });
+        });
+    }
+
+    pub fn clear_social_search(mut self: Pin<&mut Self>) {
+        self.as_mut().set_social_search_busy(false);
+        self.as_mut()
+            .set_social_search_results_json(QString::from("[]"));
+    }
+
     pub fn load_social_profile_editor(mut self: Pin<&mut Self>) {
         self.as_mut().set_social_busy(true);
         self.as_mut().set_social_status_message(QString::default());
@@ -1821,6 +1898,7 @@ impl qobject::AuthBridge {
         });
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn save_social_profile(
         mut self: Pin<&mut Self>,
         name: &QString,
@@ -1828,11 +1906,15 @@ impl qobject::AuthBridge {
         is_private: bool,
         hide_listening_to: bool,
         shared_playlist_ids_json: &QString,
+        avatar_mode: &QString,
+        avatar_image_path: &QString,
     ) {
         let clean_name = name.to_string().trim().to_owned();
         let clean_handle = handle.to_string().trim().trim_start_matches('@').to_owned();
         let shared_ids: Vec<String> =
             serde_json::from_str(&shared_playlist_ids_json.to_string()).unwrap_or_default();
+        let mode = avatar_mode.to_string().trim().to_owned();
+        let raw_avatar_path = avatar_image_path.to_string().trim().to_owned();
 
         self.as_mut().set_social_busy(true);
         self.as_mut().set_social_status_message(QString::default());
@@ -1851,10 +1933,43 @@ impl qobject::AuthBridge {
                 );
             }
             attrs.insert("isPrivate".into(), serde_json::Value::Bool(is_private));
-            attrs.insert(
-                "hideListeningTo".into(),
-                serde_json::Value::Bool(hide_listening_to),
-            );
+
+            if mode == "upload" && !raw_avatar_path.is_empty() {
+                let local_path = resolve_local_file_path(&raw_avatar_path);
+                let store = Arc::clone(shared_hls_backend().apple_store());
+                if !store.is_signed_in() {
+                    cleanup_temp_cropped_artwork(&local_path);
+                    queue_social_error(
+                        qt_thread,
+                        "Profile photo upload requires an active Apple Account Store session"
+                            .into(),
+                    );
+                    return;
+                }
+                let path_for_upload = local_path.clone();
+                let upload_res = tokio::task::spawn_blocking(move || {
+                    store.upload_profile_artwork(&path_for_upload)
+                })
+                .await
+                .unwrap_or_else(|e| {
+                    Err(amuseic_apple_auth::AppleStoreError::Store(format!(
+                        "Profile photo upload task panicked: {e}"
+                    )))
+                });
+                cleanup_temp_cropped_artwork(&local_path);
+                match upload_res {
+                    Ok(token) => {
+                        attrs.insert("artworkToken".into(), serde_json::Value::String(token));
+                    }
+                    Err(e) => {
+                        queue_social_error(qt_thread, format!("Profile photo upload failed: {e}"));
+                        return;
+                    }
+                }
+            } else if mode == "remove" {
+                // Apple Music clears the profile avatar when artworkToken is a single space.
+                attrs.insert("artworkToken".into(), serde_json::Value::String(" ".into()));
+            }
 
             if let Err(e) = amuseic_api::extended_endpoints::update_me_social_profile(
                 &client,
@@ -1864,9 +1979,12 @@ impl qobject::AuthBridge {
             )
             .await
             {
-                let mut err_msg = format!("Could not update profile: {e}");
-                if let Ok(sug) =
-                    amuseic_api::extended_endpoints::fetch_suggested_handles(&client, &lang).await
+                let raw_err = e.to_string();
+                let mut err_msg = format!("Could not update profile: {raw_err}");
+                if raw_err.to_ascii_lowercase().contains("handle")
+                    && let Ok(sug) =
+                        amuseic_api::extended_endpoints::fetch_suggested_handles(&client, &lang)
+                            .await
                     && let Some(alt) = sug
                         .pointer("/results/suggestedHandles/0")
                         .and_then(serde_json::Value::as_str)
@@ -1874,6 +1992,22 @@ impl qobject::AuthBridge {
                     err_msg = format!("Handle unavailable. Try @{alt}");
                 }
                 queue_social_error(qt_thread, err_msg);
+                return;
+            }
+
+            // Apple Music rejects `hideListeningTo` when bundled with other profile attributes (40007).
+            if let Err(e) = amuseic_api::extended_endpoints::update_me_social_profile(
+                &client,
+                &lang,
+                serde_json::json!({ "hideListeningTo": hide_listening_to }),
+                false,
+            )
+            .await
+            {
+                queue_social_error(
+                    qt_thread,
+                    format!("Updated profile, but Listening To setting failed: {e}"),
+                );
                 return;
             }
 
@@ -1890,6 +2024,21 @@ impl qobject::AuthBridge {
             }
 
             client.invalidate_cache_containing("/social").await;
+            let updated_avatar = if mode == "remove" {
+                Some(String::new())
+            } else if mode == "upload" {
+                endpoints::fetch_social_profile_editor_data(&client, &lang)
+                    .await
+                    .ok()
+                    .and_then(|v| {
+                        v.get("artwork_url")
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned)
+                    })
+            } else {
+                None
+            };
+
             let _ = qt_thread.queue(move |mut qobj| {
                 if !clean_name.is_empty() {
                     qobj.as_mut()
@@ -1897,6 +2046,10 @@ impl qobject::AuthBridge {
                 }
                 if !clean_handle.is_empty() {
                     qobj.as_mut().set_user_handle(QString::from(&clean_handle));
+                }
+                if let Some(avatar_url) = updated_avatar {
+                    qobj.as_mut()
+                        .set_user_avatar_url(QString::from(&avatar_url));
                 }
                 qobj.as_mut().set_social_busy(false);
                 qobj.as_mut()

@@ -238,6 +238,8 @@ ColumnLayout {
     signal rejectFollowRequestRequested(string profileId)
     signal removeFollowerRequested(string profileId)
     signal editProfileRequested()
+    signal findFriendsRequested()
+    signal acceptAllFollowRequestsRequested(var profileIds)
     signal editPlaylistRequested()
     signal addSuggestedTrackRequested(string playlistId, var trackData)
     signal refreshSuggestionsRequested(string playlistId)
@@ -332,7 +334,9 @@ ColumnLayout {
             is_favorited: root.isFavorited,
             can_edit: root.canEdit,
             is_public: root.isPublic,
-            description: root.editorialNotes
+            description: root.editorialNotes,
+            follow_state: root.followState,
+            is_own_profile: root.isOwnProfile
         }
     }
 
@@ -1479,6 +1483,32 @@ ColumnLayout {
                 }
 
                 Rectangle {
+                    visible: root.isProfile && root.isOwnProfile
+                    width: Math.max(120, detailFindFriendsTxt.implicitWidth + 32)
+                    height: 36
+                    radius: 18
+                    color: detailFindFriendsMouse.containsMouse ? root.subtleHoverBg : root.subtleBg
+
+                    Text {
+                        id: detailFindFriendsTxt
+                        anchors.centerIn: parent
+                        text: Strings.t("Amuseic.Social.FindFriends")
+                        font.family: Typography.fontFamily
+                        font.pixelSize: Typography.title3Size
+                        font.weight: Font.DemiBold
+                        color: root.fgPrimary
+                    }
+
+                    MouseArea {
+                        id: detailFindFriendsMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.findFriendsRequested()
+                    }
+                }
+
+                Rectangle {
                     visible: root.isProfile && !root.isOwnProfile && root.followState !== "blockedBy"
                     width: 136
                     height: 36
@@ -1591,7 +1621,7 @@ ColumnLayout {
 
                 // @style Button.icon hover=detailAddMouse.containsMouse pressed=detailAddMouse.pressed morph
                 Rectangle {
-                    visible: !root.resourceKind.startsWith("library-") && !root.isStation
+                    visible: !root.resourceKind.startsWith("library-") && !root.isStation && !root.isProfile
                     width: 36
                     height: 36
                     radius: 18
@@ -1626,6 +1656,7 @@ ColumnLayout {
 
                 // @style Button.icon hover=detailFavMouse.containsMouse pressed=detailFavMouse.pressed morph
                 Rectangle {
+                    visible: !root.isProfile
                     width: 36
                     height: 36
                     radius: 18
@@ -3065,14 +3096,53 @@ ColumnLayout {
                     width: detailShelfLoader.width
                     spacing: 12
 
-                    Text {
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.leftMargin: root.gutter
                         Layout.rightMargin: root.gutter
-                        text: (modelData.title || Strings.t("Amuseic.Detail.FollowRequests")) + " (" + ((modelData.items || []).length) + ")"
-                        font.family: Typography.fontFamily
-                        font.pixelSize: Typography.title2Size
-                        font.weight: Font.Bold
-                        color: root.fgPrimary
+                        spacing: 12
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: (modelData.title || Strings.t("Amuseic.Detail.FollowRequests")) + " (" + ((modelData.items || []).length) + ")"
+                            font.family: Typography.fontFamily
+                            font.pixelSize: Typography.title2Size
+                            font.weight: Font.Bold
+                            color: root.fgPrimary
+                        }
+
+                        Rectangle {
+                            visible: (modelData.items || []).length > 1
+                            width: approveAllTxt.implicitWidth + 24
+                            height: 30
+                            radius: 15
+                            color: approveAllMouse.containsMouse ? Theme.systemRed : Theme.accentColor
+
+                            Text {
+                                id: approveAllTxt
+                                anchors.centerIn: parent
+                                text: Strings.t("Amuseic.Social.ApproveAll")
+                                font.family: Typography.fontFamily
+                                font.pixelSize: Typography.subheadSize
+                                font.weight: Font.DemiBold
+                                color: "#ffffff"
+                            }
+
+                            MouseArea {
+                                id: approveAllMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const items = modelData.items || []
+                                    const ids = []
+                                    for (let i = 0; i < items.length; ++i) {
+                                        if (items[i] && items[i].id) ids.push(items[i].id)
+                                    }
+                                    if (ids.length > 0) root.acceptAllFollowRequestsRequested(ids)
+                                }
+                            }
+                        }
                     }
 
                     Repeater {
@@ -3084,7 +3154,18 @@ ColumnLayout {
                             Layout.rightMargin: root.gutter
                             implicitHeight: 60
                             radius: 12
-                            color: root.subtleBg
+                            color: pendingRowMouse.containsMouse ? root.subtleHoverBg : root.subtleBg
+
+                            MouseArea {
+                                id: pendingRowMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const rp = modelData.route_path || (modelData.id ? ("/profile/" + modelData.id) : "")
+                                    if (rp.length > 0) root.itemActivated(rp)
+                                }
+                            }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -3292,6 +3373,72 @@ ColumnLayout {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.itemActivated("/artist/" + root.catalogId)
+        }
+    }
+
+    Rectangle {
+        visible: root.isProfile && root.isOwnProfile
+        Layout.fillWidth: true
+        Layout.leftMargin: root.gutter
+        Layout.rightMargin: root.gutter
+        Layout.topMargin: 8
+        implicitHeight: followMoreRow.implicitHeight + 32
+        radius: 14
+        color: root.subtleBg
+
+        RowLayout {
+            id: followMoreRow
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 16
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    Layout.fillWidth: true
+                    text: Strings.t("Amuseic.Social.FollowMoreFriends")
+                    font.family: Typography.fontFamily
+                    font.pixelSize: Typography.title3Size
+                    font.weight: Font.Bold
+                    color: root.fgPrimary
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: Strings.t("Amuseic.Social.FollowMoreFriendsDesc")
+                    wrapMode: Text.WordWrap
+                    font.family: Typography.fontFamily
+                    font.pixelSize: Typography.subheadSize
+                    color: root.fgSecondary
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: Math.max(116, followMoreBtnTxt.implicitWidth + 28)
+                Layout.preferredHeight: 34
+                radius: 17
+                color: followMoreBtnMouse.containsMouse ? Theme.systemRed : Theme.accentColor
+
+                Text {
+                    id: followMoreBtnTxt
+                    anchors.centerIn: parent
+                    text: Strings.t("Amuseic.Social.FindFriends")
+                    font.family: Typography.fontFamily
+                    font.pixelSize: Typography.bodySize
+                    font.weight: Font.DemiBold
+                    color: "#ffffff"
+                }
+
+                MouseArea {
+                    id: followMoreBtnMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.findFriendsRequested()
+                }
+            }
         }
     }
 }

@@ -775,12 +775,15 @@ pub async fn fetch_me_social_profile(
 ) -> Result<Value, ApiError> {
     if include_shareable {
         let q = AmpQuery::new(lang)
+            .without_platform()
             .param("include", "shareable-playlists")
             .add_to_set("extend", &["hideListeningTo"]);
         match client.get_json_no_cache("/v1/me/social/profile", &q).await {
             Ok(v) => return Ok(v),
             Err(ApiError::BadStatus { status: 400, .. }) => {
-                let fallback = AmpQuery::new(lang).param("include", "shareable-playlists");
+                let fallback = AmpQuery::new(lang)
+                    .without_platform()
+                    .param("include", "shareable-playlists");
                 return client
                     .get_json_no_cache("/v1/me/social/profile", &fallback)
                     .await;
@@ -789,22 +792,43 @@ pub async fn fetch_me_social_profile(
         }
     }
 
-    // Apple's AMP API rejects `followers`, `followees`, `listening-to`, and
-    // `pending-followers` on platform=web without a native request signature (40013).
+    let full = AmpQuery::new(lang)
+        .without_platform()
+        .param(
+            "include",
+            "followers,followees,pending-followers,shared-playlists,listening-to",
+        )
+        .param("relate[playlists]", "library")
+        .add_to_set(
+            "extend",
+            &["followState", "pendingFollowersCount", "hideListeningTo"],
+        );
+    match client
+        .get_json_no_cache("/v1/me/social/profile", &full)
+        .await
+    {
+        Ok(v) => return Ok(v),
+        Err(ApiError::BadStatus { status: 400, .. }) => {}
+        Err(e) => return Err(e),
+    }
+
     let q = AmpQuery::new(lang)
+        .without_platform()
         .param("include", "shared-playlists")
         .add_to_set("extend", &["followState", "hideListeningTo"]);
     match client.get_json_no_cache("/v1/me/social/profile", &q).await {
         Ok(v) => Ok(v),
         Err(ApiError::BadStatus { status: 400, .. }) => {
-            let fallback = AmpQuery::new(lang).add_to_set("extend", &["followState"]);
+            let fallback = AmpQuery::new(lang)
+                .without_platform()
+                .add_to_set("extend", &["followState"]);
             match client
                 .get_json_no_cache("/v1/me/social/profile", &fallback)
                 .await
             {
                 Ok(v) => Ok(v),
                 Err(ApiError::BadStatus { status: 400, .. }) => {
-                    let bare = AmpQuery::new(lang);
+                    let bare = AmpQuery::new(lang).without_platform();
                     client
                         .get_json_no_cache("/v1/me/social/profile", &bare)
                         .await
@@ -822,7 +846,7 @@ pub async fn update_me_social_profile(
     attributes: Value,
     allow_non_subscribers: bool,
 ) -> Result<Value, ApiError> {
-    let mut q = AmpQuery::new(lang).without_format_map();
+    let mut q = AmpQuery::new(lang).without_platform().without_format_map();
     if allow_non_subscribers {
         q = q.param("with", "nonSubscribers");
     }
@@ -842,7 +866,23 @@ pub async fn fetch_social_profiles(
     ids: &[&str],
 ) -> Result<Value, ApiError> {
     let path = format!("/v1/social/{sf}/social-profiles");
+    let full = AmpQuery::new(lang)
+        .without_platform()
+        .param("ids", ids.join(","))
+        .param(
+            "include",
+            "followers,followees,shared-playlists,listening-to",
+        )
+        .add_to_set("extend", &["followState"])
+        .set_art_url(&["c", "f"]);
+    match client.get_json(&path, &full).await {
+        Ok(v) => return Ok(v),
+        Err(ApiError::BadStatus { status: 400, .. }) => {}
+        Err(e) => return Err(e),
+    }
+
     let q = AmpQuery::new(lang)
+        .without_platform()
         .param("ids", ids.join(","))
         .param("include", "shared-playlists")
         .add_to_set("extend", &["followState"])
@@ -863,6 +903,7 @@ pub async fn fetch_social_profiles_light(
     ids: &[&str],
 ) -> Result<Value, ApiError> {
     let q = AmpQuery::new(lang)
+        .without_platform()
         .param("ids", ids.join(","))
         .add_to_set("extend", &["followState"])
         .set_art_url(&["c", "f"]);
@@ -877,13 +918,14 @@ pub async fn resolve_social_handle(
     handle: &str,
 ) -> Result<Value, ApiError> {
     let q = AmpQuery::new(lang)
+        .without_platform()
         .param("filter[handle]", handle)
         .add_to_set("extend", &["followState"]);
     client.get_json("/v1/social/us/social-profiles", &q).await
 }
 
 pub async fn fetch_suggested_handles(client: &AmpClient, lang: &str) -> Result<Value, ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client.get_json("/v1/me/social/suggested-handles", &q).await
 }
 
@@ -896,7 +938,7 @@ pub async fn follow_social_profiles(
         .iter()
         .map(|id| json!({ "id": id, "type": "social-profiles" }))
         .collect();
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .post_json(
             "/v1/me/social/profile/followees",
@@ -912,7 +954,7 @@ pub async fn unfollow_social_profile(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .delete_json_with_body(
             "/v1/me/social/profile/followees",
@@ -928,12 +970,29 @@ pub async fn accept_follow_request(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    accept_follow_requests_batch(client, lang, &[profile_id]).await
+}
+
+pub async fn accept_follow_requests_batch(
+    client: &AmpClient,
+    lang: &str,
+    profile_ids: &[&str],
+) -> Result<(), ApiError> {
+    let data: Vec<Value> = profile_ids
+        .iter()
+        .map(|id| id.trim())
+        .filter(|id| !id.is_empty())
+        .map(|id| json!({ "id": id, "type": "social-profiles" }))
+        .collect();
+    if data.is_empty() {
+        return Ok(());
+    }
+    let q = AmpQuery::new(lang).without_platform();
     client
         .post_json(
             "/v1/me/social/profile/followers",
             &q,
-            Some(json!({ "data": [{ "id": profile_id, "type": "social-profiles" }] })),
+            Some(json!({ "data": data })),
         )
         .await?;
     Ok(())
@@ -944,7 +1003,7 @@ pub async fn remove_follower(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .delete_json_with_body(
             "/v1/me/social/profile/followers",
@@ -960,7 +1019,7 @@ pub async fn cancel_follow_request(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .delete_json_with_body(
             "/v1/me/social/profile/pending-followees",
@@ -976,7 +1035,7 @@ pub async fn reject_follow_request(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .delete_json_with_body(
             "/v1/me/social/profile/pending-followers",
@@ -992,7 +1051,7 @@ pub async fn block_social_profile(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .post_json(
             "/v1/me/social/profile/blocked-profiles",
@@ -1008,7 +1067,7 @@ pub async fn unblock_social_profile(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .delete_json_with_body(
             "/v1/me/social/profile/blocked-profiles",
@@ -1028,7 +1087,7 @@ pub async fn update_shared_playlists(
         .iter()
         .map(|id| json!({ "id": id, "type": "library-playlists" }))
         .collect();
-    let q = AmpQuery::new(lang).without_format_map();
+    let q = AmpQuery::new(lang).without_platform().without_format_map();
     client
         .put_json(
             "/v1/me/social/profile/shared-playlists",
@@ -1044,6 +1103,7 @@ pub async fn fetch_social_badging_map(
     should_ignore_cache: bool,
 ) -> Result<AmpResponse, ApiError> {
     let q = AmpQuery::new("en-GB")
+        .without_platform()
         .without_language()
         .param("omit[resource]", "autos");
     if should_ignore_cache {
@@ -1062,7 +1122,7 @@ pub async fn remove_recommended_friend(
     lang: &str,
     profile_id: &str,
 ) -> Result<(), ApiError> {
-    let q = AmpQuery::new(lang);
+    let q = AmpQuery::new(lang).without_platform();
     client
         .delete_json_with_body(
             "/v1/social/recommended-friends",
@@ -1078,7 +1138,7 @@ pub async fn fetch_social_onboarding_upsell(
     sf: &str,
     lang: &str,
 ) -> Result<Value, ApiError> {
-    let q = AmpQuery::new(lang).without_format_map();
+    let q = AmpQuery::new(lang).without_platform().without_format_map();
     client
         .get_json(&format!("/v1/social/{sf}/onboarding-upsell"), &q)
         .await
@@ -1091,6 +1151,7 @@ pub async fn fetch_social_search(
     term: &str,
 ) -> Result<Value, ApiError> {
     let q = AmpQuery::new(lang)
+        .without_platform()
         .param("term", term)
         .param("limit", "21")
         .add_to_set("with", &["serverBubbles", "lyrics"])
@@ -1099,6 +1160,118 @@ pub async fn fetch_social_search(
     client
         .get_json(&format!("/v1/social/{sf}/search"), &q)
         .await
+}
+
+pub async fn search_social_profiles(
+    client: &AmpClient,
+    sf: &str,
+    lang: &str,
+    term: &str,
+) -> Result<Value, ApiError> {
+    let q = AmpQuery::new(lang)
+        .without_platform()
+        .param("term", term)
+        .param("limit", "25")
+        .param("art[social-profiles:url]", "c")
+        .add_to_set("extend", &["followState"])
+        .add_to_set("types", &["social-profiles"]);
+    let path = format!("/v1/social/{sf}/search");
+    let body = match client.get_json(&path, &q).await {
+        Ok(v) => v,
+        Err(ApiError::BadStatus { status: 400, .. }) => {
+            let fallback = AmpQuery::new(lang)
+                .without_platform()
+                .param("term", term)
+                .param("limit", "25")
+                .param("art[social-profiles:url]", "c")
+                .add_to_set("types", &["social-profiles"]);
+            client.get_json(&path, &fallback).await?
+        }
+        Err(e) => return Err(e),
+    };
+    let pmap = amuseic_core::resource_map::ResourceMapper::from_response(&body);
+    let mut profiles: Vec<&Value> = body
+        .pointer("/results/social-profiles/data")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .map(|entry| {
+                    if let Some(id) = entry.get("id").and_then(Value::as_str)
+                        && let Some(resolved) = pmap.resource(id, "social-profiles")
+                    {
+                        resolved
+                    } else {
+                        entry
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if profiles.is_empty() {
+        profiles = pmap.resources_for_type("social-profiles");
+    }
+
+    let items: Vec<Value> = profiles
+        .into_iter()
+        .filter_map(|prof| {
+            let id = prof.get("id").and_then(Value::as_str)?.trim().to_owned();
+            if id.is_empty() {
+                return None;
+            }
+            let name = prof
+                .pointer("/attributes/name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_owned();
+            let handle = prof
+                .pointer("/attributes/handle")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_owned();
+            if name.is_empty() && handle.is_empty() {
+                return None;
+            }
+            let artwork_url = prof
+                .pointer("/attributes/artwork/url")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .replace("{w}", "160")
+                .replace("{h}", "160")
+                .replace("{c}", "bb")
+                .replace("{f}", "jpg");
+            let is_verified = prof
+                .pointer("/attributes/isVerified")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let is_private = prof
+                .pointer("/attributes/isPrivate")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let follow_state = prof
+                .pointer("/attributes/followState")
+                .and_then(Value::as_str)
+                .unwrap_or("notFollowing")
+                .to_owned();
+            let route_path = if !handle.is_empty() {
+                format!("/profile/{handle}")
+            } else {
+                format!("/profile/{id}")
+            };
+            Some(json!({
+                "id": id,
+                "name": if !name.is_empty() { name } else { format!("@{handle}") },
+                "handle": handle,
+                "artwork_url": artwork_url,
+                "is_verified": is_verified,
+                "is_private": is_private,
+                "follow_state": follow_state,
+                "route_path": route_path,
+            }))
+        })
+        .collect();
+    Ok(Value::Array(items))
 }
 
 #[cfg(test)]

@@ -588,6 +588,11 @@ pub(super) fn lockup_from_value(v: &Value) -> LockupItem {
             .and_then(Value::as_bool)
             .unwrap_or(false),
         is_favorite_songs,
+        follow_state: attr_str(v, "followState"),
+        is_verified: v
+            .pointer("/attributes/isVerified")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         children: Vec::new(),
     }
 }

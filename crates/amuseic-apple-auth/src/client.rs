@@ -99,6 +99,7 @@ pub struct AppleMusicStore {
     state_path: PathBuf,
     inner: Mutex<Option<InnerState>>,
     device_limit_hit: AtomicBool,
+    sap_signer: crate::sap_signer::AmpSapSigner,
 }
 
 impl AppleMusicStore {
@@ -107,6 +108,7 @@ impl AppleMusicStore {
             state_path: state_path.into(),
             inner: Mutex::new(None),
             device_limit_hit: AtomicBool::new(false),
+            sap_signer: crate::sap_signer::AmpSapSigner::new(),
         }
     }
 
@@ -636,6 +638,40 @@ impl AppleMusicStore {
         checkpoint_state(state.client, state.session, &self.state_path)?;
         Ok(())
     }
+
+    pub fn upload_profile_artwork(&self, image_path: &Path) -> Result<String, AppleStoreError> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppleStoreError::Store("store mutex poisoned".into()))?;
+        let state = guard.as_mut().ok_or(AppleStoreError::NotSignedIn)?;
+        if state.session.is_null() {
+            return Err(AppleStoreError::NotSignedIn);
+        }
+        let token = crate::playlist_artwork::upload_profile_artwork_inner(
+            state.client,
+            state.session,
+            image_path,
+        )?;
+        checkpoint_state(state.client, state.session, &self.state_path)?;
+        Ok(token)
+    }
+
+    pub fn sign_amp_request(
+        &self,
+        method: &str,
+        url: &str,
+        headers: &[(String, String)],
+        body: &[u8],
+    ) -> Result<Vec<(String, String)>, AppleStoreError> {
+        let dsid = self
+            .inner
+            .lock()
+            .ok()
+            .and_then(|g| g.as_ref().and_then(|s| s.account_id.clone()));
+        self.sap_signer
+            .sign_amp_request(method, url, headers, body, dsid.as_deref())
+    }
 }
 
 fn create_client(initial_state: Option<&[u8]>) -> Result<InnerState, AppleStoreError> {
@@ -858,6 +894,73 @@ fn decode_store_body(raw_body: &[u8]) -> Result<Value, AppleStoreError> {
     }
 }
 
+pub(crate) fn collect_store_headers(
+    client: *mut aauth_client,
+    session: *mut aauth_store_session,
+    url: &str,
+    extra: &[(&str, &str)],
+) -> Result<Vec<(String, String)>, AppleStoreError> {
+    let mut base_buf = Default::default();
+    let st_base = unsafe { aauth_client_store_headers(client, &mut base_buf) };
+    let base_owned = OwnedBuffer(base_buf);
+    if st_base != AAUTH_OK {
+        return Err(map_sdk_error(st_base));
+    }
+    let base_headers: HashMap<String, String> = serde_json::from_slice(base_owned.as_slice())
+        .map_err(|e| AppleStoreError::Store(format!("invalid store headers: {e}")))?;
+
+    let session_headers = fetch_store_session_headers(session, url)?;
+    Ok(merge_request_headers(base_headers, session_headers, extra))
+}
+
+fn fetch_store_session_headers(
+    session: *mut aauth_store_session,
+    url: &str,
+) -> Result<HashMap<String, String>, AppleStoreError> {
+    let try_url = |target: &str| -> Result<HashMap<String, String>, AppleStoreError> {
+        let url_c =
+            CString::new(target).map_err(|_| AppleStoreError::Store("invalid URL".into()))?;
+        let mut hdr_buf = Default::default();
+        let st = unsafe { aauth_store_session_headers(session, url_c.as_ptr(), &mut hdr_buf) };
+        let hdr_owned = OwnedBuffer(hdr_buf);
+        if st != AAUTH_OK {
+            return Err(map_sdk_error(st));
+        }
+        serde_json::from_slice(hdr_owned.as_slice())
+            .map_err(|e| AppleStoreError::Store(format!("invalid session headers: {e}")))
+    };
+
+    try_url(url).or_else(|_| try_url(crate::playlist_artwork::STORE_BAG_URL))
+}
+
+fn merge_request_headers(
+    base: HashMap<String, String>,
+    session: HashMap<String, String>,
+    extra: &[(&str, &str)],
+) -> Vec<(String, String)> {
+    let mut merged: Vec<(String, String)> = Vec::new();
+    let mut upsert = |k: String, v: String| {
+        if let Some(existing) = merged
+            .iter_mut()
+            .find(|(ek, _)| ek.eq_ignore_ascii_case(&k))
+        {
+            *existing = (k, v);
+        } else {
+            merged.push((k, v));
+        }
+    };
+    for (k, v) in base {
+        upsert(k, v);
+    }
+    for (k, v) in session {
+        upsert(k, v);
+    }
+    for &(k, v) in extra {
+        upsert(k.to_owned(), v.to_owned());
+    }
+    merged
+}
+
 pub(crate) fn store_request_raw(
     client: *mut aauth_client,
     session: *mut aauth_store_session,
@@ -1038,8 +1141,9 @@ fn validate_fairplay_request(track_id: &str, key_uri: &str) -> Result<(), AppleS
 
 #[cfg(test)]
 mod tests {
-    use super::{AppleStoreError, decode_store_body};
+    use super::{AppleStoreError, decode_store_body, merge_request_headers};
     use serde_json::json;
+    use std::collections::HashMap;
 
     fn song_dict(song_id: plist::Value, playlist_url: &str, bytes: &[u8]) -> plist::Value {
         let mut dict = plist::Dictionary::new();
@@ -1137,5 +1241,33 @@ mod tests {
             matches!(err, AppleStoreError::Store(ref msg) if msg.starts_with("Store returned invalid plist:")),
             "{err:?}"
         );
+    }
+
+    #[test]
+    fn merge_request_headers_applies_case_insensitive_precedence() {
+        let base = HashMap::from([
+            ("User-Agent".into(), "base-ua".into()),
+            ("X-Apple-AMD".into(), "amd".into()),
+        ]);
+        let session = HashMap::from([
+            ("user-agent".into(), "session-ua".into()),
+            ("X-Dsid".into(), "12345".into()),
+        ]);
+        let merged = merge_request_headers(
+            base,
+            session,
+            &[("Accept", "application/json"), ("x-dsid", "99999")],
+        );
+        let find = |name: &str| {
+            merged
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case(name))
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(find("User-Agent"), Some("session-ua"));
+        assert_eq!(find("X-Apple-AMD"), Some("amd"));
+        assert_eq!(find("X-Dsid"), Some("99999"));
+        assert_eq!(find("Accept"), Some("application/json"));
+        assert_eq!(merged.len(), 4);
     }
 }

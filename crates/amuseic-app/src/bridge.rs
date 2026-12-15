@@ -212,6 +212,8 @@ pub mod qobject {
         #[qproperty(bool, social_busy)]
         #[qproperty(QString, social_status_message)]
         #[qproperty(i32, social_revision)]
+        #[qproperty(QString, social_search_results_json)]
+        #[qproperty(bool, social_search_busy)]
         #[qproperty(QString, playlist_search_results_json)]
         #[qproperty(bool, playlist_search_busy)]
         #[qproperty(bool, playlist_edit_busy)]
@@ -404,6 +406,9 @@ pub mod qobject {
         fn accept_follow_request(self: Pin<&mut AuthBridge>, profile_id: &QString);
 
         #[qinvokable]
+        fn accept_all_follow_requests(self: Pin<&mut AuthBridge>, profile_ids_json: &QString);
+
+        #[qinvokable]
         fn reject_follow_request(self: Pin<&mut AuthBridge>, profile_id: &QString);
 
         #[qinvokable]
@@ -419,6 +424,12 @@ pub mod qobject {
         fn refresh_social_badging(self: Pin<&mut AuthBridge>, force_refresh: bool);
 
         #[qinvokable]
+        fn search_social_profiles(self: Pin<&mut AuthBridge>, term: &QString);
+
+        #[qinvokable]
+        fn clear_social_search(self: Pin<&mut AuthBridge>);
+
+        #[qinvokable]
         fn load_social_profile_editor(self: Pin<&mut AuthBridge>);
 
         #[qinvokable]
@@ -429,6 +440,8 @@ pub mod qobject {
             is_private: bool,
             hide_listening_to: bool,
             shared_playlist_ids_json: &QString,
+            avatar_mode: &QString,
+            avatar_image_path: &QString,
         );
 
         #[qinvokable]

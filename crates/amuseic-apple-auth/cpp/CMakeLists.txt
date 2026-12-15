@@ -74,6 +74,7 @@ set(sources
     client/state_storage.cpp client/external_transport.cpp
     client/authentication.cpp client/store.cpp)
 list(TRANSFORM sources PREPEND "${sdk}/src/")
+list(APPEND sources "${CMAKE_CURRENT_LIST_DIR}/sap_bridge.cpp")
 add_library(apple_auth_sdk STATIC ${sources})
 target_compile_features(apple_auth_sdk PUBLIC cxx_std_20)
 target_include_directories(apple_auth_sdk PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/include"

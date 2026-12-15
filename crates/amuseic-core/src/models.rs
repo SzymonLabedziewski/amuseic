@@ -44,6 +44,10 @@ pub struct LockupItem {
     #[serde(default)]
     pub is_favorite_songs: bool,
     #[serde(default)]
+    pub follow_state: String,
+    #[serde(default)]
+    pub is_verified: bool,
+    #[serde(default)]
     pub children: Vec<LockupItem>,
 }
 

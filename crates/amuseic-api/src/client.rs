@@ -32,6 +32,9 @@ pub struct AmpResponse {
 pub type TokenRenewer =
     Arc<dyn Fn() -> Pin<Box<dyn Future<Output = Option<String>> + Send>> + Send + Sync>;
 
+pub type AmpRequestSigner =
+    Arc<dyn Fn(&str, &str, &[(String, String)], &[u8]) -> Vec<(String, String)> + Send + Sync>;
+
 #[derive(Debug, Error)]
 pub enum ApiError {
     #[error("HTTP request failed: {0}")]
@@ -129,6 +132,7 @@ pub struct AmpClient {
     rate_limit_until: Arc<RwLock<Option<Instant>>>,
     user_token_renewer: Arc<RwLock<Option<TokenRenewer>>>,
     dev_token_renewer: Arc<RwLock<Option<TokenRenewer>>>,
+    request_signer: Arc<RwLock<Option<AmpRequestSigner>>>,
     cache: Arc<RwLock<HashMap<String, CachedAmpResponse>>>,
     library_songs: Arc<RwLock<LibrarySongSnapshotState>>,
     library_songs_load_lock: Arc<tokio::sync::Mutex<()>>,
@@ -173,6 +177,7 @@ impl AmpClient {
             rate_limit_until: Arc::new(RwLock::new(None)),
             user_token_renewer: Arc::new(RwLock::new(None)),
             dev_token_renewer: Arc::new(RwLock::new(None)),
+            request_signer: Arc::new(RwLock::new(None)),
             cache: Arc::new(RwLock::new(HashMap::new())),
             library_songs: Arc::new(RwLock::new(LibrarySongSnapshotState::default())),
             library_songs_load_lock: Arc::new(tokio::sync::Mutex::new(())),
@@ -305,6 +310,10 @@ impl AmpClient {
 
     pub async fn set_user_token_renewer(&self, renewer: Option<TokenRenewer>) {
         *self.user_token_renewer.write().await = renewer;
+    }
+
+    pub async fn set_request_signer(&self, signer: Option<AmpRequestSigner>) {
+        *self.request_signer.write().await = signer;
     }
 
     #[cfg(test)]
@@ -482,34 +491,53 @@ impl AmpClient {
             }
 
             let dev_tok = self.developer_token(false).await?;
-            let mut req = self
-                .http
-                .request(method.clone(), &url)
-                .header("Authorization", format!("Bearer {dev_tok}"))
-                .header("Origin", "https://music.apple.com")
-                .header("Referer", "https://music.apple.com/")
-                .header("Accept", "application/json");
+            let auth_header = format!("Bearer {dev_tok}");
+            let mut req_headers: Vec<(String, String)> = vec![
+                ("Authorization".into(), auth_header),
+                ("Origin".into(), "https://music.apple.com".into()),
+                ("Referer".into(), "https://music.apple.com/".into()),
+                ("Accept".into(), "application/json".into()),
+            ];
             if let Some(lang) = query.language() {
-                req = req.header("Accept-Language", lang);
+                req_headers.push(("Accept-Language".into(), lang.to_owned()));
             }
 
             let has_ut = {
                 let ut_guard = self.user_token.read().await;
                 if let Some(ut) = ut_guard.as_ref() {
-                    req = req.header("Media-User-Token", ut.as_str());
+                    req_headers.push(("Media-User-Token".into(), ut.clone()));
                     true
                 } else {
                     false
                 }
             };
+            if body.is_some() || matches!(method, Method::POST | Method::PUT | Method::PATCH) {
+                req_headers.push(("Content-Type".into(), "application/json".into()));
+            }
+
+            let needs_signing = url.contains("/v1/me/social/") || url.contains("/v1/social/");
+            if needs_signing && let Some(signer) = self.request_signer.read().await.clone() {
+                let method_str = method.as_str().to_owned();
+                let url_clone = url.clone();
+                let hdrs_clone = req_headers.clone();
+                let body_bytes = body.as_deref().map(str::as_bytes).unwrap_or(&[]).to_vec();
+                if let Ok(extra) = tokio::task::spawn_blocking(move || {
+                    (signer)(&method_str, &url_clone, &hdrs_clone, &body_bytes)
+                })
+                .await
+                {
+                    req_headers.extend(extra);
+                }
+            }
+
+            let mut req = self.http.request(method.clone(), &url);
+            for (k, v) in &req_headers {
+                req = req.header(k.as_str(), v.as_str());
+            }
             if let Some(ref payload) = body {
-                req = req
-                    .header("Content-Type", "application/json")
-                    .body(payload.clone());
+                req = req.body(payload.clone());
             } else if matches!(method, Method::POST | Method::PUT | Method::PATCH) {
-                req = req
-                    .header("Content-Type", "application/json")
-                    .body(String::new());
+                req = req.body(String::new());
             }
 
             // Connection resets and mid-read body failures are transient; GETs

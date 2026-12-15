@@ -31,7 +31,23 @@ pub(super) fn shared_client() -> &'static Arc<AmpClient> {
             let sk = Arc::clone(&sk);
             Box::pin(async move { sk.renew_user_token().await.ok() })
         });
-        shared_runtime().block_on(client_clone.set_user_token_renewer(Some(renewer)));
+        let signer: amuseic_api::client::AmpRequestSigner =
+            Arc::new(move |method, url, headers, body| {
+                match shared_hls_backend()
+                    .apple_store()
+                    .sign_amp_request(method, url, headers, body)
+                {
+                    Ok(extra) => extra,
+                    Err(err) => {
+                        log_error("social", &format!("SAP request signing failed: {err}"));
+                        Vec::new()
+                    }
+                }
+            });
+        shared_runtime().block_on(async {
+            client_clone.set_user_token_renewer(Some(renewer)).await;
+            client_clone.set_request_signer(Some(signer)).await;
+        });
         client
     })
 }

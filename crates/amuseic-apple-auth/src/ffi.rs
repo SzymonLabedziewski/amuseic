@@ -20,6 +20,8 @@ pub type aauth_session_kind = c_int;
 pub const AAUTH_SESSION_ACCOUNT: aauth_session_kind = 0;
 pub const AAUTH_SESSION_STORE: aauth_session_kind = 1;
 
+pub const AAUTH_SAP_PLATFORM_ANDROID: u32 = 66;
+
 #[repr(C)]
 pub struct aauth_client {
     _private: [u8; 0],
@@ -27,6 +29,11 @@ pub struct aauth_client {
 
 #[repr(C)]
 pub struct aauth_store_session {
+    _private: [u8; 0],
+}
+
+#[repr(C)]
+pub struct aauth_sap_session {
     _private: [u8; 0],
 }
 
@@ -175,6 +182,40 @@ unsafe extern "C" {
     pub fn aauth_client_buffer_alloc(size: usize, output: *mut aauth_client_buffer)
     -> aauth_status;
     pub fn aauth_client_buffer_free(buffer: *mut aauth_client_buffer);
+
+    pub fn aauth_sap_last_error() -> *const c_char;
+    pub fn aauth_sap_session_create(
+        cert: *const u8,
+        cert_size: usize,
+        platform: u32,
+        output: *mut *mut aauth_sap_session,
+    ) -> aauth_status;
+    pub fn aauth_sap_session_free(session: *mut aauth_sap_session);
+    pub fn aauth_sap_session_request(
+        session: *const aauth_sap_session,
+        output: *mut aauth_client_buffer,
+    ) -> aauth_status;
+    pub fn aauth_sap_session_finish(
+        session: *mut aauth_sap_session,
+        reply: *const u8,
+        reply_size: usize,
+    ) -> aauth_status;
+    pub fn aauth_sap_session_sign(
+        session: *const aauth_sap_session,
+        body: *const u8,
+        body_size: usize,
+        output: *mut aauth_client_buffer,
+    ) -> aauth_status;
+}
+
+pub fn last_sap_error_message() -> String {
+    unsafe {
+        let ptr = aauth_sap_last_error();
+        if ptr.is_null() {
+            return String::new();
+        }
+        CStr::from_ptr(ptr).to_string_lossy().into_owned()
+    }
 }
 
 pub fn last_error_message() -> String {

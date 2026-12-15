@@ -1,6 +1,7 @@
 pub mod client;
 pub mod ffi;
 mod playlist_artwork;
+mod sap_signer;
 mod state_storage;
 pub mod store_playback;
 pub mod transport;

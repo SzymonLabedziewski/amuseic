@@ -99,11 +99,25 @@ Item {
         const list = []
 
         if (isSocialProfile) {
-            list.push({ id: "view_profile", label: Strings.t("Amuseic.Routes.Profile"), icon: "qrc:/icons/account.svg" })
-            list.push({ id: "follow_profile", label: Strings.t("ASE.Web.Music.Library.PlaylistCollaborators.Follow"), icon: "qrc:/icons/add-to-library.svg" })
-            list.push({ id: "unfollow_profile", label: "Unfollow", icon: "qrc:/icons/close.svg" })
-            list.push({ id: "remove_follower", label: "Remove Follower", icon: "qrc:/icons/trash.svg" })
-            list.push({ id: "block_profile", label: "Block Profile", icon: "qrc:/icons/suggest-less.svg" })
+            const fs = String(it.follow_state || "")
+            const isOwn = !!it.is_own_profile || fs === "self"
+            if (isOwn) {
+                list.push({ id: "edit_profile", label: Strings.t("ASE.Web.Platform.Shared.AccountMenu.ProfileSettings"), icon: "qrc:/icons/settings.svg" })
+            } else {
+                list.push({ id: "view_profile", label: Strings.t("Amuseic.Routes.Profile"), icon: "qrc:/icons/account.svg" })
+                if (fs === "following") {
+                    list.push({ id: "unfollow_profile", label: Strings.t("ASE.Web.Music.Following"), icon: "qrc:/icons/close.svg" })
+                } else if (fs === "requested") {
+                    list.push({ id: "cancel_follow_request", label: Strings.t("Amuseic.Social.CancelRequest"), icon: "qrc:/icons/close.svg" })
+                } else if (fs === "blocked") {
+                    list.push({ id: "unblock_profile", label: Strings.t("Amuseic.Social.UnblockProfile"), icon: "qrc:/icons/account.svg" })
+                } else if (fs !== "blockedBy") {
+                    list.push({ id: "follow_profile", label: Strings.t("ASE.Web.Music.Library.PlaylistCollaborators.Follow"), icon: "qrc:/icons/add-to-library.svg" })
+                }
+                if (fs !== "blocked" && fs !== "blockedBy") {
+                    list.push({ id: "block_profile", label: Strings.t("Amuseic.Detail.Block"), icon: "qrc:/icons/suggest-less.svg" })
+                }
+            }
             list.push({ id: "sep_social", separator: true })
             list.push({ id: "share", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.Share"), icon: "qrc:/icons/share.svg" })
             list.push({ id: "copy_link", label: Strings.t("ASE.Web.Music.Shared.ContextualSharing.CopyLink.Label"), icon: "qrc:/icons/link.svg" })

@@ -45,11 +45,14 @@ ApplicationWindow {
     property real _savedSeeAllScrollY: 0
     property bool artistBioOpen: false
     property bool socialEditorOpen: false
+    property bool findFriendsOpen: false
     property string socialEditName: ""
     property string socialEditHandle: ""
     property bool socialEditPrivate: false
     property bool socialEditHideListening: false
     property var socialEditPlaylists: []
+    property string socialEditAvatarUrl: ""
+    property var socialEditSuggestedHandles: []
     property bool newPlaylistModalOpen: false
     property var newPlaylistItem: ({})
     property bool newFolderModalOpen: false
@@ -691,6 +694,8 @@ ApplicationWindow {
                     root.socialEditPrivate = !!d.is_private
                     root.socialEditHideListening = !!d.hide_listening_to
                     root.socialEditPlaylists = Array.isArray(d.shareable_playlists) ? d.shareable_playlists : []
+                    root.socialEditAvatarUrl = d.artwork_url || ""
+                    root.socialEditSuggestedHandles = Array.isArray(d.suggested_handles) ? d.suggested_handles : []
                 }
             } catch (e) {}
         }
@@ -883,6 +888,7 @@ ApplicationWindow {
         && !fullscreenPlayer.visible
         && !root.artistBioOpen
         && !root.socialEditorOpen
+        && !root.findFriendsOpen
 
     Shortcut {
         sequence: "Space"
@@ -1207,6 +1213,7 @@ ApplicationWindow {
             else if (contextMenu.isOpen) contextMenu.close()
             else if (playerBar.sleepTimerMenuOpen) playerBar.closeSleepTimerMenu()
             else if (editPlaylistModal.isOpen) editPlaylistModal.requestClose()
+            else if (root.findFriendsOpen) { root.findFriendsOpen = false; authBridge.clear_social_search() }
             else if (root.socialEditorOpen && !authBridge.social_busy) root.socialEditorOpen = false
             else if (root.explicitDialogOpen) { root.explicitDialogOpen = false; root._pendingExplicitAction = null }
             else if (root.artistBioOpen) root.artistBioOpen = false
@@ -1415,7 +1422,7 @@ ApplicationWindow {
             }
 
             function canSwipeBack() {
-                if (root.fullscreenCoversMain || settingsModal.isOpen || authModal.isOpen || localeModal.isOpen || root.artistBioOpen || root.socialEditorOpen || root.newPlaylistModalOpen || editPlaylistModal.isOpen || root.newFolderModalOpen) {
+                if (root.fullscreenCoversMain || settingsModal.isOpen || authModal.isOpen || localeModal.isOpen || root.artistBioOpen || root.socialEditorOpen || root.findFriendsOpen || root.newPlaylistModalOpen || editPlaylistModal.isOpen || root.newFolderModalOpen) {
                     return false
                 }
                 return root.activeSeeAllShelf !== null || (Router.canGoBack && _backEntries.length >= 2)
@@ -2146,6 +2153,21 @@ ApplicationWindow {
                             root.socialEditorOpen = true
                             authBridge.load_social_profile_editor()
                         }
+                        onFindFriendsRequested: () => {
+                            if (!authBridge.is_authenticated) {
+                                authModal.open()
+                                return
+                            }
+                            authBridge.clear_social_search()
+                            root.findFriendsOpen = true
+                        }
+                        onAcceptAllFollowRequestsRequested: (ids) => {
+                            if (!authBridge.is_authenticated) {
+                                authModal.open()
+                                return
+                            }
+                            authBridge.accept_all_follow_requests(JSON.stringify(ids || []))
+                        }
                         onArtistBioRequested: (bioTitle, bioNotes, bioArt) => {
                             root.artistBioTitle = bioTitle
                             root.artistBioNotes = bioNotes
@@ -2864,7 +2886,7 @@ ApplicationWindow {
         Binding {
             target: Theme
             property: "fullScreenModalOpen"
-            value: fullscreenPlayer.isOpen || authModal.isOpen || localeModal.isOpen || settingsModal.isOpen || root.artistBioOpen || root.socialEditorOpen || editPlaylistModal.isOpen
+            value: fullscreenPlayer.isOpen || authModal.isOpen || localeModal.isOpen || settingsModal.isOpen || root.artistBioOpen || root.socialEditorOpen || root.findFriendsOpen || editPlaylistModal.isOpen
         }
 
         ContextMenu {
@@ -3012,6 +3034,10 @@ ApplicationWindow {
             editPrivate: root.socialEditPrivate
             editHideListening: root.socialEditHideListening
             editPlaylists: root.socialEditPlaylists
+            avatarUrl: root.socialEditAvatarUrl
+            suggestedHandles: root.socialEditSuggestedHandles
+            appleStoreSignedIn: playerBridge.apple_store_signed_in
+            prepareCropOutputPath: function() { return authBridge.prepare_cropped_artwork_path() }
             onClosed: root.socialEditorOpen = false
             onNameEdited: (value) => root.socialEditName = value
             onHandleEdited: (value) => root.socialEditHandle = value
@@ -3022,6 +3048,13 @@ ApplicationWindow {
                 copy[index] = Object.assign({}, copy[index], { is_public: !copy[index].is_public })
                 root.socialEditPlaylists = copy
             }
+        }
+
+        FindFriendsModal {
+            isOpen: root.findFriendsOpen
+            authBridge: authBridge
+            onClosed: root.findFriendsOpen = false
+            onProfileActivated: (routePath) => Router.navigate(routePath, pageFlickable.contentY)
         }
 
         ArtistBioModal {
@@ -3645,6 +3678,22 @@ ApplicationWindow {
         if (actionId === "unfollow_profile" && id) {
             if (!authBridge.is_authenticated) { authModal.open(); return }
             authBridge.follow_social_profile(id, false)
+            return
+        }
+        if (actionId === "cancel_follow_request" && id) {
+            if (!authBridge.is_authenticated) { authModal.open(); return }
+            authBridge.cancel_follow_request(id)
+            return
+        }
+        if (actionId === "unblock_profile" && id) {
+            if (!authBridge.is_authenticated) { authModal.open(); return }
+            authBridge.block_social_profile(id, false)
+            return
+        }
+        if (actionId === "edit_profile") {
+            if (!authBridge.is_authenticated) { authModal.open(); return }
+            root.socialEditorOpen = true
+            authBridge.load_social_profile_editor()
             return
         }
         if (actionId === "remove_follower" && id) {
