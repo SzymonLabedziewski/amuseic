@@ -1183,27 +1183,33 @@ Item {
                         }
                     }
 
-                    Rectangle {
-                        visible: modal.selectedSlide > 0
+                    Item {
+                        id: leftPaddle
                         anchors.left: parent.left
-                        anchors.leftMargin: 12
+                        anchors.leftMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: leftChevArea.containsMouse
-                            ? Theme.playerBackground
-                            : Theme.glassMaterialBackground
-                        border.width: 1
-                        border.color: Theme.navigationBorderColor
+                        width: 28
+                        height: 52
+                        opacity: modal.selectedSlide > 0 ? 1.0 : 0.0
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                        FrostedPillBackdrop {
+                            anchors.fill: parent
+                            sourceItem: coverList
+                            radius: 14
+                            variant: "thinMaterial"
+                            pressed: leftChevArea.pressed
+                            active: leftPaddle.visible && modal.visible && !modal.cropping
+                        }
 
                         SvgIcon {
                             anchors.centerIn: parent
                             width: 12
                             height: 12
-                            iconWidth: 12
-                            iconHeight: 12
-                            rotation: 180
+                            iconWidth: 14
+                            iconHeight: 8
+                            rotation: 90
                             source: "qrc:/icons/chevron.svg"
                             iconColor: Theme.systemPrimary
                         }
@@ -1212,32 +1218,39 @@ Item {
                             id: leftChevArea
                             anchors.fill: parent
                             hoverEnabled: true
-                            enabled: !modal.saving
+                            enabled: !modal.saving && modal.selectedSlide > 0
                             cursorShape: Qt.PointingHandCursor
                             onClicked: modal.selectSlide(modal.selectedSlide - 1)
                         }
                     }
 
-                    Rectangle {
-                        visible: modal.selectedSlide < modal.coverSlides.length - 1
+                    Item {
+                        id: rightPaddle
                         anchors.right: parent.right
-                        anchors.rightMargin: 12
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: rightChevArea.containsMouse
-                            ? Theme.playerBackground
-                            : Theme.glassMaterialBackground
-                        border.width: 1
-                        border.color: Theme.navigationBorderColor
+                        width: 28
+                        height: 52
+                        opacity: modal.selectedSlide < modal.coverSlides.length - 1 ? 1.0 : 0.0
+                        visible: opacity > 0.01
+                        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                        FrostedPillBackdrop {
+                            anchors.fill: parent
+                            sourceItem: coverList
+                            radius: 14
+                            variant: "thinMaterial"
+                            pressed: rightChevArea.pressed
+                            active: rightPaddle.visible && modal.visible && !modal.cropping
+                        }
 
                         SvgIcon {
                             anchors.centerIn: parent
                             width: 12
                             height: 12
-                            iconWidth: 12
-                            iconHeight: 12
+                            iconWidth: 14
+                            iconHeight: 8
+                            rotation: -90
                             source: "qrc:/icons/chevron.svg"
                             iconColor: Theme.systemPrimary
                         }
@@ -1246,7 +1259,7 @@ Item {
                             id: rightChevArea
                             anchors.fill: parent
                             hoverEnabled: true
-                            enabled: !modal.saving
+                            enabled: !modal.saving && modal.selectedSlide < modal.coverSlides.length - 1
                             cursorShape: Qt.PointingHandCursor
                             onClicked: modal.selectSlide(modal.selectedSlide + 1)
                         }
