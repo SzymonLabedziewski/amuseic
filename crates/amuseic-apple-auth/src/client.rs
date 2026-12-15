@@ -77,6 +77,7 @@ struct InnerState {
     account_id: Option<String>,
     storefront: Option<String>,
     device_guid: Option<String>,
+    cloud_client_info: Option<(String, String)>,
 }
 
 unsafe impl Send for InnerState {}
@@ -575,6 +576,66 @@ impl AppleMusicStore {
         }
         Ok(token.to_owned())
     }
+
+    pub fn upload_playlist_artwork(
+        &self,
+        playlist_global_id: &str,
+        playlist_name: &str,
+        image_path: &Path,
+    ) -> Result<String, AppleStoreError> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppleStoreError::Store("store mutex poisoned".into()))?;
+        let state = guard.as_mut().ok_or(AppleStoreError::NotSignedIn)?;
+        if state.session.is_null() {
+            return Err(AppleStoreError::NotSignedIn);
+        }
+        let guid = session_guid(state.session)?;
+        let account_id = state
+            .account_id
+            .as_deref()
+            .ok_or(AppleStoreError::NotSignedIn)?;
+        let token = crate::playlist_artwork::upload_playlist_artwork_inner(
+            state.client,
+            state.session,
+            &guid,
+            account_id,
+            &mut state.cloud_client_info,
+            playlist_global_id,
+            playlist_name,
+            image_path,
+        )?;
+        checkpoint_state(state.client, state.session, &self.state_path)?;
+        Ok(token)
+    }
+
+    pub fn set_playlist_cover_recipe(
+        &self,
+        playlist_global_id: &str,
+        playlist_name: &str,
+        recipe_id: i32,
+        palette_json: Option<&str>,
+    ) -> Result<(), AppleStoreError> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppleStoreError::Store("store mutex poisoned".into()))?;
+        let state = guard.as_mut().ok_or(AppleStoreError::NotSignedIn)?;
+        if state.session.is_null() {
+            return Err(AppleStoreError::NotSignedIn);
+        }
+        crate::playlist_artwork::set_playlist_cover_recipe_inner(
+            state.client,
+            state.session,
+            playlist_global_id,
+            playlist_name,
+            recipe_id,
+            palette_json,
+        )?;
+        checkpoint_state(state.client, state.session, &self.state_path)?;
+        Ok(())
+    }
 }
 
 fn create_client(initial_state: Option<&[u8]>) -> Result<InnerState, AppleStoreError> {
@@ -611,6 +672,7 @@ fn create_client(initial_state: Option<&[u8]>) -> Result<InnerState, AppleStoreE
         account_id: None,
         storefront: None,
         device_guid: None,
+        cloud_client_info: None,
     })
 }
 
@@ -796,14 +858,14 @@ fn decode_store_body(raw_body: &[u8]) -> Result<Value, AppleStoreError> {
     }
 }
 
-fn store_request_json(
+pub(crate) fn store_request_raw(
     client: *mut aauth_client,
     session: *mut aauth_store_session,
     url: &str,
     method: &str,
     headers: &[(&str, &str)],
     body: &[u8],
-) -> Result<Value, AppleStoreError> {
+) -> Result<(u16, Vec<u8>), AppleStoreError> {
     let url_c = CString::new(url).map_err(|_| AppleStoreError::Store("invalid URL".into()))?;
     let method_c =
         CString::new(method).map_err(|_| AppleStoreError::Store("invalid HTTP method".into()))?;
@@ -829,18 +891,31 @@ fn store_request_json(
     let wrapper: Value = serde_json::from_slice(owned.as_slice())
         .map_err(|e| AppleStoreError::Store(format!("invalid SDK response: {e}")))?;
     let http_status = wrapper.get("status").and_then(Value::as_i64).unwrap_or(0);
+    let status_u16 = u16::try_from(http_status).unwrap_or(0);
+    let body_b64 = wrapper.get("body").and_then(Value::as_str).unwrap_or("");
+    let raw_body = if body_b64.trim().is_empty() {
+        Vec::new()
+    } else {
+        B64.decode(body_b64.trim())
+            .map_err(|e| AppleStoreError::Store(format!("invalid SDK body base64: {e}")))?
+    };
+    Ok((status_u16, raw_body))
+}
+
+fn store_request_json(
+    client: *mut aauth_client,
+    session: *mut aauth_store_session,
+    url: &str,
+    method: &str,
+    headers: &[(&str, &str)],
+    body: &[u8],
+) -> Result<Value, AppleStoreError> {
+    let (http_status, raw_body) = store_request_raw(client, session, url, method, headers, body)?;
     if http_status != 200 {
         return Err(AppleStoreError::Store(format!(
             "Store returned HTTP {http_status}"
         )));
     }
-    let body_b64 = wrapper
-        .get("body")
-        .and_then(Value::as_str)
-        .ok_or_else(|| AppleStoreError::Store("SDK response missing body".into()))?;
-    let raw_body = B64
-        .decode(body_b64.trim())
-        .map_err(|e| AppleStoreError::Store(format!("invalid SDK body base64: {e}")))?;
     let reply = decode_store_body(&raw_body)?;
 
     if reply.get("customerMessage").and_then(Value::as_str)

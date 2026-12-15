@@ -823,6 +823,142 @@
     "description": "Title for the New Playlist Folder modal.",
     "value": "新增資料夾"
   },
+  "Amuseic.PlaylistEditor.Add": {
+    "description": "Button label to stage a song to be added to the playlist.",
+    "value": "加入"
+  },
+  "Amuseic.PlaylistEditor.Added": {
+    "description": "Button label indicating a song is staged to be added to the playlist.",
+    "value": "已加入"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveDesc": {
+    "description": "Description of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "已透過 Apple Account（Android 商店）登入。此工作階段已啟用商店播放清單功能，使用 Apple Music 網頁登入時會隱藏。"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveTitle": {
+    "description": "Title of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Apple Account 商店工作階段已啟用"
+  },
+  "Amuseic.PlaylistEditor.ClearSelection": {
+    "description": "Button label to clear selected tracks or staged additions.",
+    "value": "清除"
+  },
+  "Amuseic.PlaylistEditor.ConfirmDelete": {
+    "description": "Button label to confirm permanently deleting a playlist.",
+    "value": "確認刪除"
+  },
+  "Amuseic.PlaylistEditor.Create": {
+    "description": "Button label to confirm creating a new folder.",
+    "value": "建立"
+  },
+  "Amuseic.PlaylistEditor.DeleteButton": {
+    "description": "Button label to initiate deleting a playlist.",
+    "value": "刪除"
+  },
+  "Amuseic.PlaylistEditor.DeleteConfirmPrompt": {
+    "description": "Confirmation prompt before permanently deleting a playlist.",
+    "value": "要永久刪除此播放清單嗎？"
+  },
+  "Amuseic.PlaylistEditor.DeletePlaylist": {
+    "description": "Label for the delete playlist danger zone.",
+    "value": "從資料庫刪除此播放清單"
+  },
+  "Amuseic.PlaylistEditor.FolderSection": {
+    "description": "Section label for moving a playlist into a library folder.",
+    "value": "移至資料夾"
+  },
+  "Amuseic.PlaylistEditor.NewFolder": {
+    "description": "Inline button label to create a new playlist folder.",
+    "value": "新增資料夾"
+  },
+  "Amuseic.PlaylistEditor.NewFolderPlaceholder": {
+    "description": "Placeholder text for the new playlist folder name input.",
+    "value": "資料夾名稱"
+  },
+  "Amuseic.PlaylistEditor.NoFolders": {
+    "description": "Hint text shown when the user has no playlist folders yet.",
+    "value": "暫時未有播放清單資料夾。請於上方建立以整理播放清單。"
+  },
+  "Amuseic.PlaylistEditor.NoSearchResults": {
+    "description": "Empty state message when inline song search returns no matches.",
+    "value": "找不到相符的歌曲。"
+  },
+  "Amuseic.PlaylistEditor.NoTracksEmpty": {
+    "description": "Empty state message when a playlist has no tracks left.",
+    "value": "此播放清單沒有曲目。請切換至「加入歌曲」以加入音樂。"
+  },
+  "Amuseic.PlaylistEditor.OpenPlaylistForTracks": {
+    "description": "Hint shown when the playlist editor was opened without loaded tracks.",
+    "value": "請先開啟此播放清單頁面，再重新排列、排序、移除重複項目或移除曲目。"
+  },
+  "Amuseic.PlaylistEditor.QueuedToAdd": {
+    "description": "Status bar label showing how many songs are queued to be added on save.",
+    "value": "儲存時將加入"
+  },
+  "Amuseic.PlaylistEditor.RemoveDuplicates": {
+    "description": "Button label to remove duplicate tracks from the playlist.",
+    "value": "移除重複項目"
+  },
+  "Amuseic.PlaylistEditor.RemoveSelected": {
+    "description": "Button label to remove all currently selected tracks from the playlist.",
+    "value": "移除已選項目"
+  },
+  "Amuseic.PlaylistEditor.Reset": {
+    "description": "Footer button label to reset all unsaved playlist edits.",
+    "value": "重設"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsHint": {
+    "description": "Initial hint text in the Add Songs tab before searching.",
+    "value": "輸入歌曲名稱或藝人以搜尋 Apple Music 並暫存要加入的曲目。"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsPlaceholder": {
+    "description": "Placeholder text for the inline catalog search input in the Add Songs tab.",
+    "value": "搜尋要加入的 Apple Music 歌曲..."
+  },
+  "Amuseic.PlaylistEditor.SelectAll": {
+    "description": "Button label to select all tracks in the playlist editor.",
+    "value": "全選"
+  },
+  "Amuseic.PlaylistEditor.SortAlbum": {
+    "description": "Quick sort pill to sort playlist tracks by album.",
+    "value": "專輯"
+  },
+  "Amuseic.PlaylistEditor.SortArtist": {
+    "description": "Quick sort pill to sort playlist tracks by artist.",
+    "value": "藝人"
+  },
+  "Amuseic.PlaylistEditor.SortBy": {
+    "description": "Label preceding quick sort pills in the playlist track editor.",
+    "value": "排序："
+  },
+  "Amuseic.PlaylistEditor.SortDuration": {
+    "description": "Quick sort pill to sort playlist tracks by duration.",
+    "value": "時間長度"
+  },
+  "Amuseic.PlaylistEditor.SortReverse": {
+    "description": "Quick sort pill to reverse the current playlist track order.",
+    "value": "反轉"
+  },
+  "Amuseic.PlaylistEditor.SortTitle": {
+    "description": "Quick sort pill to sort playlist tracks by title.",
+    "value": "標題"
+  },
+  "Amuseic.PlaylistEditor.TabAddSongs": {
+    "description": "Tab title for searching and adding songs in Edit Playlist modal.",
+    "value": "加入歌曲"
+  },
+  "Amuseic.PlaylistEditor.TabDetails": {
+    "description": "Tab title for playlist metadata, folder, and settings in Edit Playlist modal.",
+    "value": "詳細資料"
+  },
+  "Amuseic.PlaylistEditor.TabTracks": {
+    "description": "Tab title for reordering, sorting, and removing tracks in Edit Playlist modal.",
+    "value": "曲目"
+  },
+  "Amuseic.PlaylistEditor.Undo": {
+    "description": "Footer button label to undo the last tracklist edit.",
+    "value": "還原"
+  },
   "Amuseic.Routes.Concerts": {
     "description": "Navigation title for the Concerts page.",
     "value": "演唱會"

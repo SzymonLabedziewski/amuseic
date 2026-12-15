@@ -823,6 +823,142 @@
     "description": "Title for the New Playlist Folder modal.",
     "value": "Ny mapp"
   },
+  "Amuseic.PlaylistEditor.Add": {
+    "description": "Button label to stage a song to be added to the playlist.",
+    "value": "Lägg till"
+  },
+  "Amuseic.PlaylistEditor.Added": {
+    "description": "Button label indicating a song is staged to be added to the playlist.",
+    "value": "Tillagd"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveDesc": {
+    "description": "Description of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Inloggad via Apple Account (Android Store). Store-baserade spellistfunktioner är aktiverade i denna session och döljs vid Apple Music Web-inloggning."
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveTitle": {
+    "description": "Title of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Apple Account Store-session aktiv"
+  },
+  "Amuseic.PlaylistEditor.ClearSelection": {
+    "description": "Button label to clear selected tracks or staged additions.",
+    "value": "Rensa"
+  },
+  "Amuseic.PlaylistEditor.ConfirmDelete": {
+    "description": "Button label to confirm permanently deleting a playlist.",
+    "value": "Bekräfta borttagning"
+  },
+  "Amuseic.PlaylistEditor.Create": {
+    "description": "Button label to confirm creating a new folder.",
+    "value": "Skapa"
+  },
+  "Amuseic.PlaylistEditor.DeleteButton": {
+    "description": "Button label to initiate deleting a playlist.",
+    "value": "Ta bort"
+  },
+  "Amuseic.PlaylistEditor.DeleteConfirmPrompt": {
+    "description": "Confirmation prompt before permanently deleting a playlist.",
+    "value": "Ta bort denna spellista permanent?"
+  },
+  "Amuseic.PlaylistEditor.DeletePlaylist": {
+    "description": "Label for the delete playlist danger zone.",
+    "value": "Ta bort denna spellista från ditt bibliotek"
+  },
+  "Amuseic.PlaylistEditor.FolderSection": {
+    "description": "Section label for moving a playlist into a library folder.",
+    "value": "Flytta till mapp"
+  },
+  "Amuseic.PlaylistEditor.NewFolder": {
+    "description": "Inline button label to create a new playlist folder.",
+    "value": "Ny mapp"
+  },
+  "Amuseic.PlaylistEditor.NewFolderPlaceholder": {
+    "description": "Placeholder text for the new playlist folder name input.",
+    "value": "Mappnamn"
+  },
+  "Amuseic.PlaylistEditor.NoFolders": {
+    "description": "Hint text shown when the user has no playlist folders yet.",
+    "value": "Inga spellistmappar ännu. Skapa en ovan för att organisera dina spellistor."
+  },
+  "Amuseic.PlaylistEditor.NoSearchResults": {
+    "description": "Empty state message when inline song search returns no matches.",
+    "value": "Inga matchande låtar hittades."
+  },
+  "Amuseic.PlaylistEditor.NoTracksEmpty": {
+    "description": "Empty state message when a playlist has no tracks left.",
+    "value": "Denna spellista har inga spår. Byt till Lägg till låtar för att lägga till musik."
+  },
+  "Amuseic.PlaylistEditor.OpenPlaylistForTracks": {
+    "description": "Hint shown when the playlist editor was opened without loaded tracks.",
+    "value": "Öppna den här spellistans sida först för att ändra ordning, sortera, ta bort dubbletter eller ta bort spår."
+  },
+  "Amuseic.PlaylistEditor.QueuedToAdd": {
+    "description": "Status bar label showing how many songs are queued to be added on save.",
+    "value": "Köade att läggas till vid spara"
+  },
+  "Amuseic.PlaylistEditor.RemoveDuplicates": {
+    "description": "Button label to remove duplicate tracks from the playlist.",
+    "value": "Ta bort dubbletter"
+  },
+  "Amuseic.PlaylistEditor.RemoveSelected": {
+    "description": "Button label to remove all currently selected tracks from the playlist.",
+    "value": "Ta bort markerade"
+  },
+  "Amuseic.PlaylistEditor.Reset": {
+    "description": "Footer button label to reset all unsaved playlist edits.",
+    "value": "Återställ"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsHint": {
+    "description": "Initial hint text in the Add Songs tab before searching.",
+    "value": "Skriv en låttitel eller artist för att söka i Apple Music och lägga till spår."
+  },
+  "Amuseic.PlaylistEditor.SearchSongsPlaceholder": {
+    "description": "Placeholder text for the inline catalog search input in the Add Songs tab.",
+    "value": "Sök efter Apple Music-låtar att lägga till..."
+  },
+  "Amuseic.PlaylistEditor.SelectAll": {
+    "description": "Button label to select all tracks in the playlist editor.",
+    "value": "Markera alla"
+  },
+  "Amuseic.PlaylistEditor.SortAlbum": {
+    "description": "Quick sort pill to sort playlist tracks by album.",
+    "value": "Album"
+  },
+  "Amuseic.PlaylistEditor.SortArtist": {
+    "description": "Quick sort pill to sort playlist tracks by artist.",
+    "value": "Artist"
+  },
+  "Amuseic.PlaylistEditor.SortBy": {
+    "description": "Label preceding quick sort pills in the playlist track editor.",
+    "value": "Sortera:"
+  },
+  "Amuseic.PlaylistEditor.SortDuration": {
+    "description": "Quick sort pill to sort playlist tracks by duration.",
+    "value": "Längd"
+  },
+  "Amuseic.PlaylistEditor.SortReverse": {
+    "description": "Quick sort pill to reverse the current playlist track order.",
+    "value": "Omvänd"
+  },
+  "Amuseic.PlaylistEditor.SortTitle": {
+    "description": "Quick sort pill to sort playlist tracks by title.",
+    "value": "Titel"
+  },
+  "Amuseic.PlaylistEditor.TabAddSongs": {
+    "description": "Tab title for searching and adding songs in Edit Playlist modal.",
+    "value": "Lägg till låtar"
+  },
+  "Amuseic.PlaylistEditor.TabDetails": {
+    "description": "Tab title for playlist metadata, folder, and settings in Edit Playlist modal.",
+    "value": "Detaljer"
+  },
+  "Amuseic.PlaylistEditor.TabTracks": {
+    "description": "Tab title for reordering, sorting, and removing tracks in Edit Playlist modal.",
+    "value": "Spår"
+  },
+  "Amuseic.PlaylistEditor.Undo": {
+    "description": "Footer button label to undo the last tracklist edit.",
+    "value": "Ångra"
+  },
   "Amuseic.Routes.Concerts": {
     "description": "Navigation title for the Concerts page.",
     "value": "Konserter"

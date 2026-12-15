@@ -823,6 +823,142 @@
     "description": "Title for the New Playlist Folder modal.",
     "value": "새로운 폴더"
   },
+  "Amuseic.PlaylistEditor.Add": {
+    "description": "Button label to stage a song to be added to the playlist.",
+    "value": "추가"
+  },
+  "Amuseic.PlaylistEditor.Added": {
+    "description": "Button label indicating a song is staged to be added to the playlist.",
+    "value": "추가됨"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveDesc": {
+    "description": "Description of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Apple Account(Android Store)로 로그인되었습니다. Store 기반 플레이리스트 기능이 이 세션에서 활성화되며 Apple Music 웹 로그인 시 숨겨집니다."
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveTitle": {
+    "description": "Title of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Apple Account Store 세션 활성"
+  },
+  "Amuseic.PlaylistEditor.ClearSelection": {
+    "description": "Button label to clear selected tracks or staged additions.",
+    "value": "지우기"
+  },
+  "Amuseic.PlaylistEditor.ConfirmDelete": {
+    "description": "Button label to confirm permanently deleting a playlist.",
+    "value": "삭제 확인"
+  },
+  "Amuseic.PlaylistEditor.Create": {
+    "description": "Button label to confirm creating a new folder.",
+    "value": "생성"
+  },
+  "Amuseic.PlaylistEditor.DeleteButton": {
+    "description": "Button label to initiate deleting a playlist.",
+    "value": "삭제"
+  },
+  "Amuseic.PlaylistEditor.DeleteConfirmPrompt": {
+    "description": "Confirmation prompt before permanently deleting a playlist.",
+    "value": "이 플레이리스트를 영구적으로 삭제하시겠습니까?"
+  },
+  "Amuseic.PlaylistEditor.DeletePlaylist": {
+    "description": "Label for the delete playlist danger zone.",
+    "value": "보관함에서 이 플레이리스트 삭제"
+  },
+  "Amuseic.PlaylistEditor.FolderSection": {
+    "description": "Section label for moving a playlist into a library folder.",
+    "value": "폴더로 이동"
+  },
+  "Amuseic.PlaylistEditor.NewFolder": {
+    "description": "Inline button label to create a new playlist folder.",
+    "value": "새 폴더"
+  },
+  "Amuseic.PlaylistEditor.NewFolderPlaceholder": {
+    "description": "Placeholder text for the new playlist folder name input.",
+    "value": "폴더 이름"
+  },
+  "Amuseic.PlaylistEditor.NoFolders": {
+    "description": "Hint text shown when the user has no playlist folders yet.",
+    "value": "아직 플레이리스트 폴더가 없습니다. 위에서 새 폴더를 만들어 플레이리스트를 정리하세요."
+  },
+  "Amuseic.PlaylistEditor.NoSearchResults": {
+    "description": "Empty state message when inline song search returns no matches.",
+    "value": "일치하는 노래를 찾을 수 없습니다."
+  },
+  "Amuseic.PlaylistEditor.NoTracksEmpty": {
+    "description": "Empty state message when a playlist has no tracks left.",
+    "value": "이 플레이리스트에 트랙이 없습니다. 노래 추가 탭에서 음악을 추가하세요."
+  },
+  "Amuseic.PlaylistEditor.OpenPlaylistForTracks": {
+    "description": "Hint shown when the playlist editor was opened without loaded tracks.",
+    "value": "트랙을 재정렬, 정렬, 중복 제거 또는 삭제하려면 먼저 이 플레이리스트 페이지를 여세요."
+  },
+  "Amuseic.PlaylistEditor.QueuedToAdd": {
+    "description": "Status bar label showing how many songs are queued to be added on save.",
+    "value": "저장 시 추가 예정"
+  },
+  "Amuseic.PlaylistEditor.RemoveDuplicates": {
+    "description": "Button label to remove duplicate tracks from the playlist.",
+    "value": "중복 제거"
+  },
+  "Amuseic.PlaylistEditor.RemoveSelected": {
+    "description": "Button label to remove all currently selected tracks from the playlist.",
+    "value": "선택 항목 제거"
+  },
+  "Amuseic.PlaylistEditor.Reset": {
+    "description": "Footer button label to reset all unsaved playlist edits.",
+    "value": "재설정"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsHint": {
+    "description": "Initial hint text in the Add Songs tab before searching.",
+    "value": "노래 제목이나 아티스트를 입력하여 Apple Music에서 검색하고 추가할 트랙을 선택하세요."
+  },
+  "Amuseic.PlaylistEditor.SearchSongsPlaceholder": {
+    "description": "Placeholder text for the inline catalog search input in the Add Songs tab.",
+    "value": "추가할 Apple Music 노래 검색..."
+  },
+  "Amuseic.PlaylistEditor.SelectAll": {
+    "description": "Button label to select all tracks in the playlist editor.",
+    "value": "모두 선택"
+  },
+  "Amuseic.PlaylistEditor.SortAlbum": {
+    "description": "Quick sort pill to sort playlist tracks by album.",
+    "value": "앨범"
+  },
+  "Amuseic.PlaylistEditor.SortArtist": {
+    "description": "Quick sort pill to sort playlist tracks by artist.",
+    "value": "아티스트"
+  },
+  "Amuseic.PlaylistEditor.SortBy": {
+    "description": "Label preceding quick sort pills in the playlist track editor.",
+    "value": "정렬:"
+  },
+  "Amuseic.PlaylistEditor.SortDuration": {
+    "description": "Quick sort pill to sort playlist tracks by duration.",
+    "value": "재생 시간"
+  },
+  "Amuseic.PlaylistEditor.SortReverse": {
+    "description": "Quick sort pill to reverse the current playlist track order.",
+    "value": "역순"
+  },
+  "Amuseic.PlaylistEditor.SortTitle": {
+    "description": "Quick sort pill to sort playlist tracks by title.",
+    "value": "제목"
+  },
+  "Amuseic.PlaylistEditor.TabAddSongs": {
+    "description": "Tab title for searching and adding songs in Edit Playlist modal.",
+    "value": "노래 추가"
+  },
+  "Amuseic.PlaylistEditor.TabDetails": {
+    "description": "Tab title for playlist metadata, folder, and settings in Edit Playlist modal.",
+    "value": "세부 정보"
+  },
+  "Amuseic.PlaylistEditor.TabTracks": {
+    "description": "Tab title for reordering, sorting, and removing tracks in Edit Playlist modal.",
+    "value": "트랙"
+  },
+  "Amuseic.PlaylistEditor.Undo": {
+    "description": "Footer button label to undo the last tracklist edit.",
+    "value": "실행 취소"
+  },
   "Amuseic.Routes.Concerts": {
     "description": "Navigation title for the Concerts page.",
     "value": "콘서트"

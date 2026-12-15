@@ -823,6 +823,142 @@
     "description": "Title for the New Playlist Folder modal.",
     "value": "Nowy folder"
   },
+  "Amuseic.PlaylistEditor.Add": {
+    "description": "Button label to stage a song to be added to the playlist.",
+    "value": "Dodaj"
+  },
+  "Amuseic.PlaylistEditor.Added": {
+    "description": "Button label indicating a song is staged to be added to the playlist.",
+    "value": "Dodano"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveDesc": {
+    "description": "Description of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Zalogowano przez Apple Account (Android Store). Funkcje playlist Store są włączone w tej sesji i ukryte przy logowaniu przez Apple Music Web."
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveTitle": {
+    "description": "Title of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Sesja Apple Account Store aktywna"
+  },
+  "Amuseic.PlaylistEditor.ClearSelection": {
+    "description": "Button label to clear selected tracks or staged additions.",
+    "value": "Wyczyść"
+  },
+  "Amuseic.PlaylistEditor.ConfirmDelete": {
+    "description": "Button label to confirm permanently deleting a playlist.",
+    "value": "Potwierdź usunięcie"
+  },
+  "Amuseic.PlaylistEditor.Create": {
+    "description": "Button label to confirm creating a new folder.",
+    "value": "Utwórz"
+  },
+  "Amuseic.PlaylistEditor.DeleteButton": {
+    "description": "Button label to initiate deleting a playlist.",
+    "value": "Usuń"
+  },
+  "Amuseic.PlaylistEditor.DeleteConfirmPrompt": {
+    "description": "Confirmation prompt before permanently deleting a playlist.",
+    "value": "Usunąć tę playlistę na stałe?"
+  },
+  "Amuseic.PlaylistEditor.DeletePlaylist": {
+    "description": "Label for the delete playlist danger zone.",
+    "value": "Usuń tę playlistę z biblioteki"
+  },
+  "Amuseic.PlaylistEditor.FolderSection": {
+    "description": "Section label for moving a playlist into a library folder.",
+    "value": "Przenieś do folderu"
+  },
+  "Amuseic.PlaylistEditor.NewFolder": {
+    "description": "Inline button label to create a new playlist folder.",
+    "value": "Nowy folder"
+  },
+  "Amuseic.PlaylistEditor.NewFolderPlaceholder": {
+    "description": "Placeholder text for the new playlist folder name input.",
+    "value": "Nazwa folderu"
+  },
+  "Amuseic.PlaylistEditor.NoFolders": {
+    "description": "Hint text shown when the user has no playlist folders yet.",
+    "value": "Brak folderów playlist. Utwórz folder powyżej, aby uporządkować playlisty."
+  },
+  "Amuseic.PlaylistEditor.NoSearchResults": {
+    "description": "Empty state message when inline song search returns no matches.",
+    "value": "Nie znaleziono pasujących utworów."
+  },
+  "Amuseic.PlaylistEditor.NoTracksEmpty": {
+    "description": "Empty state message when a playlist has no tracks left.",
+    "value": "Ta playlista nie zawiera utworów. Przejdź do zakładki Dodaj utwory, aby dodać muzykę."
+  },
+  "Amuseic.PlaylistEditor.OpenPlaylistForTracks": {
+    "description": "Hint shown when the playlist editor was opened without loaded tracks.",
+    "value": "Najpierw otwórz stronę tej playlisty, aby zmieniać kolejność, sortować, usuwać duplikaty lub utwory."
+  },
+  "Amuseic.PlaylistEditor.QueuedToAdd": {
+    "description": "Status bar label showing how many songs are queued to be added on save.",
+    "value": "W kolejce do dodania przy zapisie"
+  },
+  "Amuseic.PlaylistEditor.RemoveDuplicates": {
+    "description": "Button label to remove duplicate tracks from the playlist.",
+    "value": "Usuń duplikaty"
+  },
+  "Amuseic.PlaylistEditor.RemoveSelected": {
+    "description": "Button label to remove all currently selected tracks from the playlist.",
+    "value": "Usuń zaznaczone"
+  },
+  "Amuseic.PlaylistEditor.Reset": {
+    "description": "Footer button label to reset all unsaved playlist edits.",
+    "value": "Resetuj"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsHint": {
+    "description": "Initial hint text in the Add Songs tab before searching.",
+    "value": "Wpisz tytuł utworu lub wykonawcę, aby wyszukać w Apple Music."
+  },
+  "Amuseic.PlaylistEditor.SearchSongsPlaceholder": {
+    "description": "Placeholder text for the inline catalog search input in the Add Songs tab.",
+    "value": "Szukaj utworów Apple Music do dodania..."
+  },
+  "Amuseic.PlaylistEditor.SelectAll": {
+    "description": "Button label to select all tracks in the playlist editor.",
+    "value": "Zaznacz wszystko"
+  },
+  "Amuseic.PlaylistEditor.SortAlbum": {
+    "description": "Quick sort pill to sort playlist tracks by album.",
+    "value": "Album"
+  },
+  "Amuseic.PlaylistEditor.SortArtist": {
+    "description": "Quick sort pill to sort playlist tracks by artist.",
+    "value": "Wykonawca"
+  },
+  "Amuseic.PlaylistEditor.SortBy": {
+    "description": "Label preceding quick sort pills in the playlist track editor.",
+    "value": "Sortuj:"
+  },
+  "Amuseic.PlaylistEditor.SortDuration": {
+    "description": "Quick sort pill to sort playlist tracks by duration.",
+    "value": "Czas trwania"
+  },
+  "Amuseic.PlaylistEditor.SortReverse": {
+    "description": "Quick sort pill to reverse the current playlist track order.",
+    "value": "Odwróć"
+  },
+  "Amuseic.PlaylistEditor.SortTitle": {
+    "description": "Quick sort pill to sort playlist tracks by title.",
+    "value": "Tytuł"
+  },
+  "Amuseic.PlaylistEditor.TabAddSongs": {
+    "description": "Tab title for searching and adding songs in Edit Playlist modal.",
+    "value": "Dodaj utwory"
+  },
+  "Amuseic.PlaylistEditor.TabDetails": {
+    "description": "Tab title for playlist metadata, folder, and settings in Edit Playlist modal.",
+    "value": "Szczegóły"
+  },
+  "Amuseic.PlaylistEditor.TabTracks": {
+    "description": "Tab title for reordering, sorting, and removing tracks in Edit Playlist modal.",
+    "value": "Utwory"
+  },
+  "Amuseic.PlaylistEditor.Undo": {
+    "description": "Footer button label to undo the last tracklist edit.",
+    "value": "Cofnij"
+  },
   "Amuseic.Routes.Concerts": {
     "description": "Navigation title for the Concerts page.",
     "value": "Koncerty"

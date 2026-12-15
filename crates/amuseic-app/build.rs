@@ -160,6 +160,7 @@ fn main() {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let workspace_dir = manifest_dir.parent().unwrap().parent().unwrap();
     let icons_dir = workspace_dir.join("assets").join("icons");
+    let plartwork_dir = workspace_dir.join("assets").join("plartwork");
     let qmldir_path = manifest_dir.join("qml").join("singletons").join("qmldir");
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
@@ -168,6 +169,7 @@ fn main() {
     let qrc_path = out_dir.join("amuseic_resources.qrc");
     println!("cargo::rerun-if-changed=build_qml_preprocess.rs");
     println!("cargo::rerun-if-changed={}", icons_dir.display());
+    println!("cargo::rerun-if-changed={}", plartwork_dir.display());
     println!("cargo::rerun-if-changed={}", qmldir_path.display());
 
     let compiled_shaders = compile_shaders(&manifest_dir, &out_dir);
@@ -240,6 +242,24 @@ fn main() {
             "        <file alias=\"app-icon.ico\">{}</file>\n",
             app_icon_ico.display()
         ));
+    }
+    qrc.push_str("    </qresource>\n    <qresource prefix=\"/plartwork\">\n");
+    if plartwork_dir.exists() {
+        let mut entries: Vec<_> = std::fs::read_dir(&plartwork_dir)
+            .expect("assets/plartwork directory must be readable")
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_file())
+            .collect();
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let p = entry.path();
+            println!("cargo::rerun-if-changed={}", p.display());
+            let name = p.file_name().unwrap().to_string_lossy();
+            qrc.push_str(&format!(
+                "        <file alias=\"{name}\">{}</file>\n",
+                p.display()
+            ));
+        }
     }
     qrc.push_str("    </qresource>\n    <qresource prefix=\"/qt/qml/com/amuseic/app\">\n");
 

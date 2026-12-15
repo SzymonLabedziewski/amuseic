@@ -823,6 +823,142 @@
     "description": "Title for the New Playlist Folder modal.",
     "value": "नया फ़ोल्डर"
   },
+  "Amuseic.PlaylistEditor.Add": {
+    "description": "Button label to stage a song to be added to the playlist.",
+    "value": "जोड़ें"
+  },
+  "Amuseic.PlaylistEditor.Added": {
+    "description": "Button label indicating a song is staged to be added to the playlist.",
+    "value": "जोड़ा गया"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveDesc": {
+    "description": "Description of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Apple Account (Android Store) से साइन इन किया गया है। इस सत्र के लिए Store प्लेलिस्ट सुविधाएँ सक्षम हैं और Apple Music Web लॉगिन पर छिपी रहती हैं।"
+  },
+  "Amuseic.PlaylistEditor.AndroidStoreActiveTitle": {
+    "description": "Title of the Apple Account Store session card shown only when signed in via Android Store login.",
+    "value": "Apple Account Store सत्र सक्रिय है"
+  },
+  "Amuseic.PlaylistEditor.ClearSelection": {
+    "description": "Button label to clear selected tracks or staged additions.",
+    "value": "साफ़ करें"
+  },
+  "Amuseic.PlaylistEditor.ConfirmDelete": {
+    "description": "Button label to confirm permanently deleting a playlist.",
+    "value": "हटाने की पुष्टि करें"
+  },
+  "Amuseic.PlaylistEditor.Create": {
+    "description": "Button label to confirm creating a new folder.",
+    "value": "बनाएँ"
+  },
+  "Amuseic.PlaylistEditor.DeleteButton": {
+    "description": "Button label to initiate deleting a playlist.",
+    "value": "हटाएँ"
+  },
+  "Amuseic.PlaylistEditor.DeleteConfirmPrompt": {
+    "description": "Confirmation prompt before permanently deleting a playlist.",
+    "value": "क्या इस प्लेलिस्ट को स्थायी रूप से हटाएँ?"
+  },
+  "Amuseic.PlaylistEditor.DeletePlaylist": {
+    "description": "Label for the delete playlist danger zone.",
+    "value": "अपनी लाइब्रेरी से इस प्लेलिस्ट को हटाएँ"
+  },
+  "Amuseic.PlaylistEditor.FolderSection": {
+    "description": "Section label for moving a playlist into a library folder.",
+    "value": "फ़ोल्डर में ले जाएँ"
+  },
+  "Amuseic.PlaylistEditor.NewFolder": {
+    "description": "Inline button label to create a new playlist folder.",
+    "value": "नया फ़ोल्डर"
+  },
+  "Amuseic.PlaylistEditor.NewFolderPlaceholder": {
+    "description": "Placeholder text for the new playlist folder name input.",
+    "value": "फ़ोल्डर का नाम"
+  },
+  "Amuseic.PlaylistEditor.NoFolders": {
+    "description": "Hint text shown when the user has no playlist folders yet.",
+    "value": "अभी कोई प्लेलिस्ट फ़ोल्डर नहीं है। अपनी प्लेलिस्ट व्यवस्थित करने के लिए ऊपर बनाएँ।"
+  },
+  "Amuseic.PlaylistEditor.NoSearchResults": {
+    "description": "Empty state message when inline song search returns no matches.",
+    "value": "कोई मिलते-जुलते गाने नहीं मिले।"
+  },
+  "Amuseic.PlaylistEditor.NoTracksEmpty": {
+    "description": "Empty state message when a playlist has no tracks left.",
+    "value": "इस प्लेलिस्ट में कोई ट्रैक नहीं है। संगीत जोड़ने के लिए गाने जोड़ें टैब पर जाएँ।"
+  },
+  "Amuseic.PlaylistEditor.OpenPlaylistForTracks": {
+    "description": "Hint shown when the playlist editor was opened without loaded tracks.",
+    "value": "ट्रैक का क्रम बदलने, सॉर्ट करने, डुप्लिकेट हटाने या हटाने के लिए पहले इस प्लेलिस्ट का पृष्ठ खोलें।"
+  },
+  "Amuseic.PlaylistEditor.QueuedToAdd": {
+    "description": "Status bar label showing how many songs are queued to be added on save.",
+    "value": "सहेजने पर जुड़ने के लिए कतारबद्ध"
+  },
+  "Amuseic.PlaylistEditor.RemoveDuplicates": {
+    "description": "Button label to remove duplicate tracks from the playlist.",
+    "value": "डुप्लिकेट हटाएँ"
+  },
+  "Amuseic.PlaylistEditor.RemoveSelected": {
+    "description": "Button label to remove all currently selected tracks from the playlist.",
+    "value": "चयनित हटाएँ"
+  },
+  "Amuseic.PlaylistEditor.Reset": {
+    "description": "Footer button label to reset all unsaved playlist edits.",
+    "value": "रीसेट"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsHint": {
+    "description": "Initial hint text in the Add Songs tab before searching.",
+    "value": "Apple Music खोजने और ट्रैक जोड़ने के लिए गाने का नाम या कलाकार टाइप करें।"
+  },
+  "Amuseic.PlaylistEditor.SearchSongsPlaceholder": {
+    "description": "Placeholder text for the inline catalog search input in the Add Songs tab.",
+    "value": "जोड़ने के लिए Apple Music गाने खोजें..."
+  },
+  "Amuseic.PlaylistEditor.SelectAll": {
+    "description": "Button label to select all tracks in the playlist editor.",
+    "value": "सभी चुनें"
+  },
+  "Amuseic.PlaylistEditor.SortAlbum": {
+    "description": "Quick sort pill to sort playlist tracks by album.",
+    "value": "एल्बम"
+  },
+  "Amuseic.PlaylistEditor.SortArtist": {
+    "description": "Quick sort pill to sort playlist tracks by artist.",
+    "value": "कलाकार"
+  },
+  "Amuseic.PlaylistEditor.SortBy": {
+    "description": "Label preceding quick sort pills in the playlist track editor.",
+    "value": "क्रम:"
+  },
+  "Amuseic.PlaylistEditor.SortDuration": {
+    "description": "Quick sort pill to sort playlist tracks by duration.",
+    "value": "अवधि"
+  },
+  "Amuseic.PlaylistEditor.SortReverse": {
+    "description": "Quick sort pill to reverse the current playlist track order.",
+    "value": "उलटा क्रम"
+  },
+  "Amuseic.PlaylistEditor.SortTitle": {
+    "description": "Quick sort pill to sort playlist tracks by title.",
+    "value": "शीर्षक"
+  },
+  "Amuseic.PlaylistEditor.TabAddSongs": {
+    "description": "Tab title for searching and adding songs in Edit Playlist modal.",
+    "value": "गाने जोड़ें"
+  },
+  "Amuseic.PlaylistEditor.TabDetails": {
+    "description": "Tab title for playlist metadata, folder, and settings in Edit Playlist modal.",
+    "value": "विवरण"
+  },
+  "Amuseic.PlaylistEditor.TabTracks": {
+    "description": "Tab title for reordering, sorting, and removing tracks in Edit Playlist modal.",
+    "value": "ट्रैक"
+  },
+  "Amuseic.PlaylistEditor.Undo": {
+    "description": "Footer button label to undo the last tracklist edit.",
+    "value": "पूर्ववत करें"
+  },
   "Amuseic.Routes.Concerts": {
     "description": "Navigation title for the Concerts page.",
     "value": "कॉन्सर्ट"

@@ -497,15 +497,17 @@ pub async fn fetch_library_playlist_track_ids(
     playlist_id: &str,
 ) -> Result<Vec<(String, String)>, ApiError> {
     // Match Apple Music web JS (requestAllPlaylistTrackIds / Hwe):
-    // paginate GET /v1/me/library/playlists/{id}/tracks?omit[resource]=autos
+    // paginate GET /v1/me/library/playlists/{id}/tracks?omit[resource]=autos and validate meta.total
+    // so we never risk overwriting a large playlist with a truncated prefix on PUT.
     let q = AmpQuery::new(lang)
         .without_format_map()
         .param("omit[resource]", "autos");
     let mut out: Vec<(String, String)> = Vec::new();
+    let mut expected_total: Option<usize> = None;
     let mut next_path: Option<String> =
         Some(format!("/v1/me/library/playlists/{playlist_id}/tracks"));
     let mut first = true;
-    for _ in 0..50 {
+    for _ in 0..100 {
         let Some(path) = next_path.take() else {
             break;
         };
@@ -516,6 +518,12 @@ pub async fn fetch_library_playlist_track_ids(
             let empty_q = AmpQuery::new(lang).without_format_map();
             client.get_json_no_cache(&path, &empty_q).await?
         };
+        if expected_total.is_none() {
+            expected_total = body
+                .pointer("/meta/total")
+                .and_then(Value::as_u64)
+                .map(|n| n as usize);
+        }
         if let Some(arr) = body.get("data").and_then(Value::as_array) {
             for item in arr {
                 let id = item.get("id").and_then(Value::as_str).unwrap_or("").trim();
@@ -535,6 +543,15 @@ pub async fn fetch_library_playlist_track_ids(
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
+    }
+    if next_path.is_some()
+        || expected_total.is_some_and(|total| total > out.len() && out.len() >= 1000)
+    {
+        return Err(ApiError::Http(format!(
+            "Playlist track pagination incomplete ({} fetched, total {:?}); aborting to prevent truncation",
+            out.len(),
+            expected_total
+        )));
     }
     Ok(out)
 }
@@ -583,6 +600,102 @@ pub async fn remove_library_playlist_tracks(
         .invalidate_cache_containing("/v1/me/library/playlists")
         .await;
     Ok(())
+}
+
+pub async fn delete_library_playlist(
+    client: &AmpClient,
+    lang: &str,
+    playlist_id: &str,
+) -> Result<(), ApiError> {
+    let q = AmpQuery::new(lang).without_format_map();
+    client
+        .delete_json(&format!("/v1/me/library/playlists/{playlist_id}"), &q)
+        .await?;
+    client
+        .invalidate_cache_containing("/v1/me/library/playlists")
+        .await;
+    client
+        .invalidate_cache_containing("/v1/me/library/playlist-folders")
+        .await;
+    Ok(())
+}
+
+pub async fn search_songs_for_playlist(
+    client: &AmpClient,
+    sf: &str,
+    lang: &str,
+    term: &str,
+) -> Result<Value, ApiError> {
+    let q = AmpQuery::new(lang)
+        .param("term", term)
+        .param("types", "songs")
+        .param("limit", "15")
+        .param("omit[resource]", "autos");
+    let body = client
+        .get_json(&format!("/v1/catalog/{sf}/search"), &q)
+        .await?;
+    let songs = body
+        .pointer("/results/songs/data")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let items: Vec<Value> = songs
+        .into_iter()
+        .filter_map(|item| {
+            let id = item.get("id").and_then(Value::as_str)?.trim().to_owned();
+            if id.is_empty() {
+                return None;
+            }
+            let kind = item
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("songs")
+                .to_owned();
+            let attrs = item.get("attributes")?;
+            let title = attrs
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let artist_name = attrs
+                .get("artistName")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let album_name = attrs
+                .get("albumName")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            let duration_ms = attrs
+                .get("durationInMillis")
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let is_explicit = attrs
+                .get("contentRating")
+                .and_then(Value::as_str)
+                .is_some_and(|r| r.eq_ignore_ascii_case("explicit"));
+            let artwork_url = attrs
+                .pointer("/artwork/url")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .replace("{w}", "120")
+                .replace("{h}", "120")
+                .replace("{f}", "jpg");
+            Some(json!({
+                "id": id,
+                "catalog_id": id,
+                "kind": kind,
+                "title": title,
+                "artist_name": artist_name,
+                "album_name": album_name,
+                "duration_ms": duration_ms,
+                "artwork_url": artwork_url,
+                "is_explicit": is_explicit,
+            }))
+        })
+        .collect();
+    Ok(Value::Array(items))
 }
 
 pub async fn resolve_library_playlist_catalog(

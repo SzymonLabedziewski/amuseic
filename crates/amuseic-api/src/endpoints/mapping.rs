@@ -84,6 +84,22 @@ pub(super) fn bg_color_and_dark(v: &Value) -> (String, bool) {
         .unwrap_or_else(|| (String::new(), false))
 }
 
+pub(super) fn artwork_colors_from_value(v: &Value) -> Vec<String> {
+    let mut out = Vec::with_capacity(4);
+    for field in ["bgColor", "textColor1", "textColor2", "textColor3"] {
+        let Some(hex) = v
+            .pointer(&format!("/attributes/artwork/{field}"))
+            .and_then(Value::as_str)
+            .and_then(parse_bg_hex)
+            .map(|(h, _)| h)
+        else {
+            return out.into_iter().take(1).collect();
+        };
+        out.push(hex);
+    }
+    out
+}
+
 pub(super) fn artist_hero_bg_color_and_dark(v: &Value) -> (String, bool) {
     const HERO_BG_POINTERS: &[&str] = &[
         "/attributes/editorialVideo/motionArtistFullscreen16x9/previewFrame/bgColor",
@@ -636,6 +652,7 @@ pub(super) fn track_from_value(v: &Value, fallback_num: u32) -> TrackItem {
         album_name: attr_str(v, "albumName"),
         duration_ms,
         artwork_url: artwork_from_value(v, 300),
+        artwork_colors: artwork_colors_from_value(v),
         is_explicit: v
             .pointer("/attributes/contentRating")
             .and_then(Value::as_str)
@@ -771,7 +788,18 @@ pub(super) fn track_with_catalog_fallback(
 ) -> TrackItem {
     let mut t = track_from_value(v, fallback_num);
     t.artists = extract_resource_artists(v, mapper);
-    if let Some(cat) = mapper.related(v, "catalog").into_iter().next() {
+    let cat = mapper.related(v, "catalog").into_iter().next().or_else(|| {
+        if t.catalog_id.is_empty() {
+            return None;
+        }
+        let cat_type = if t.kind.contains("music-video") {
+            "music-videos"
+        } else {
+            "songs"
+        };
+        mapper.resource(&t.catalog_id, cat_type)
+    });
+    if let Some(cat) = cat {
         if t.catalog_id.is_empty() {
             t.catalog_id = cat
                 .get("id")
@@ -781,6 +809,12 @@ pub(super) fn track_with_catalog_fallback(
         }
         if t.artwork_url.is_empty() {
             t.artwork_url = artwork_from_value(cat, 300);
+        }
+        if t.artwork_colors.len() < 4 {
+            let cat_colors = artwork_colors_from_value(cat);
+            if cat_colors.len() > t.artwork_colors.len() {
+                t.artwork_colors = cat_colors;
+            }
         }
         if t.share_url.is_empty() {
             t.share_url = attr_str(cat, "url");
@@ -933,8 +967,9 @@ pub(super) async fn hydrate_tracks_artists(
 ) {
     let mut song_ids: Vec<String> = Vec::new();
     let mut mv_ids: Vec<String> = Vec::new();
-    for tr in tracks.iter() {
-        if !track_needs_artist_hydration(tr) {
+    for (idx, tr) in tracks.iter().enumerate() {
+        let needs_colors = idx == 0 && tr.artwork_colors.len() < 4;
+        if !track_needs_artist_hydration(tr) && !needs_colors {
             continue;
         }
         let Some((kind, cid)) = track_catalog_lookup(tr) else {
@@ -951,6 +986,7 @@ pub(super) async fn hydrate_tracks_artists(
     }
 
     let mut hydrated: HashMap<(&'static str, String), Vec<ArtistCredit>> = HashMap::new();
+    let mut hydrated_colors: HashMap<(&'static str, String), Vec<String>> = HashMap::new();
     for (kind, ids) in [("songs", &song_ids), ("music-videos", &mv_ids)] {
         for chunk in ids.chunks(50) {
             let joined = chunk.join(",");
@@ -974,6 +1010,10 @@ pub(super) async fn hydrate_tracks_artists(
                 if !credits.is_empty() {
                     hydrated.insert((kind, rid.to_owned()), credits);
                 }
+                let colors = artwork_colors_from_value(res);
+                if !colors.is_empty() {
+                    hydrated_colors.insert((kind, rid.to_owned()), colors);
+                }
             }
             if let Some(arr) = body.get("data").and_then(Value::as_array) {
                 for item in arr {
@@ -981,12 +1021,21 @@ pub(super) async fn hydrate_tracks_artists(
                     let Some(rid) = resolved.get("id").and_then(Value::as_str) else {
                         continue;
                     };
-                    if hydrated.contains_key(&(kind, rid.to_owned())) {
-                        continue;
+                    if let std::collections::hash_map::Entry::Vacant(e) =
+                        hydrated.entry((kind, rid.to_owned()))
+                    {
+                        let credits = extract_resource_artists(resolved, &mapper);
+                        if !credits.is_empty() {
+                            e.insert(credits);
+                        }
                     }
-                    let credits = extract_resource_artists(resolved, &mapper);
-                    if !credits.is_empty() {
-                        hydrated.insert((kind, rid.to_owned()), credits);
+                    if let std::collections::hash_map::Entry::Vacant(e) =
+                        hydrated_colors.entry((kind, rid.to_owned()))
+                    {
+                        let colors = artwork_colors_from_value(resolved);
+                        if !colors.is_empty() {
+                            e.insert(colors);
+                        }
                     }
                 }
             }
@@ -997,7 +1046,14 @@ pub(super) async fn hydrate_tracks_artists(
         let Some((kind, cid)) = track_catalog_lookup(tr) else {
             continue;
         };
-        let Some(new_credits) = hydrated.get(&(kind, cid.to_owned())) else {
+        let key = (kind, cid.to_owned());
+        if tr.artwork_colors.len() < 4
+            && let Some(colors) = hydrated_colors.get(&key)
+            && colors.len() > tr.artwork_colors.len()
+        {
+            tr.artwork_colors = colors.clone();
+        }
+        let Some(new_credits) = hydrated.get(&key) else {
             continue;
         };
         let cur_named = tr.artists.iter().filter(|a| !a.name.is_empty()).count();

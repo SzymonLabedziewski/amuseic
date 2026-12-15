@@ -2127,7 +2127,7 @@ ColumnLayout {
 
                 DragHandler {
                     id: trackDragHandler
-                    enabled: detailTrackList.canReorderPlaylist && detailTrackSlot.inRenderWindow
+                    enabled: detailTrackList.canReorderPlaylist && detailTrackSlot.inRenderWindow && !Theme.fullScreenModalOpen
                     target: null
                     xAxis.enabled: false
                     yAxis.enabled: true

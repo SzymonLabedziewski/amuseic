@@ -212,6 +212,11 @@ pub mod qobject {
         #[qproperty(bool, social_busy)]
         #[qproperty(QString, social_status_message)]
         #[qproperty(i32, social_revision)]
+        #[qproperty(QString, playlist_search_results_json)]
+        #[qproperty(bool, playlist_search_busy)]
+        #[qproperty(bool, playlist_edit_busy)]
+        #[qproperty(QString, playlist_edit_error)]
+        #[qproperty(i32, playlist_edit_revision)]
         type AuthBridge = super::AuthBridgeRust;
 
         #[qinvokable]
@@ -312,12 +317,65 @@ pub mod qobject {
         );
 
         #[qinvokable]
+        fn upload_playlist_artwork(
+            self: Pin<&mut AuthBridge>,
+            playlist_id: &QString,
+            playlist_name: &QString,
+            image_path: &QString,
+        );
+
+        #[qinvokable]
+        fn set_playlist_cover_recipe(
+            self: Pin<&mut AuthBridge>,
+            playlist_id: &QString,
+            playlist_name: &QString,
+            recipe_id: i32,
+            palette_json: &QString,
+        );
+
+        #[qinvokable]
+        fn save_playlist_edits(
+            self: Pin<&mut AuthBridge>,
+            playlist_id: &QString,
+            title: &QString,
+            description: &QString,
+            is_public: bool,
+            metadata_changed: bool,
+            cover_mode: &QString,
+            image_path: &QString,
+            recipe_id: i32,
+            palette_json: &QString,
+        );
+
+        #[qinvokable]
+        fn clear_playlist_edit_error(self: Pin<&mut AuthBridge>);
+
+        #[qinvokable]
+        fn prepare_cropped_artwork_path(self: &AuthBridge) -> QString;
+
+        #[qinvokable]
         fn reorder_playlist_tracks(
             self: Pin<&mut AuthBridge>,
             playlist_id: &QString,
             from_index: i32,
             to_index: i32,
         );
+
+        #[qinvokable]
+        fn replace_playlist_tracks(
+            self: Pin<&mut AuthBridge>,
+            playlist_id: &QString,
+            tracks_json: &QString,
+        );
+
+        #[qinvokable]
+        fn delete_playlist(self: Pin<&mut AuthBridge>, playlist_id: &QString);
+
+        #[qinvokable]
+        fn search_playlist_add_tracks(self: Pin<&mut AuthBridge>, term: &QString);
+
+        #[qinvokable]
+        fn clear_playlist_search(self: Pin<&mut AuthBridge>);
 
         #[qinvokable]
         fn move_playlist_to_folder(

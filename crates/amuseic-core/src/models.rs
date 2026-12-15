@@ -82,6 +82,8 @@ pub struct TrackItem {
     pub album_name: String,
     pub duration_ms: u64,
     pub artwork_url: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub artwork_colors: Vec<String>,
     pub is_explicit: bool,
     pub preview_url: String,
     #[serde(default)]

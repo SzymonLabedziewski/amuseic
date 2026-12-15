@@ -170,7 +170,21 @@ ApplicationWindow {
 
     function openEditPlaylistModal(it) {
         if (!it || !it.id) return
-        editPlaylistModal.openItem(it)
+        const payload = Object.assign({}, it)
+        if (pageModel && pageModel.resource_id === payload.id) {
+            if (!payload.artwork_url) payload.artwork_url = pageModel.artwork_url || ""
+            if (payload.description === undefined) payload.description = pageModel.editorial_notes || ""
+            if (payload.is_public === undefined) payload.is_public = pageModel.is_public
+            if (!payload.bg_color) payload.bg_color = pageModel.bg_color || ""
+            if (!payload.key_color) payload.key_color = pageModel.key_color || ""
+            if (!Array.isArray(payload.first_track_colors) || payload.first_track_colors.length === 0) {
+                const tracks = root.parsedTracks
+                if (tracks && tracks.length > 0 && Array.isArray(tracks[0].artwork_colors) && tracks[0].artwork_colors.length > 0) {
+                    payload.first_track_colors = tracks[0].artwork_colors
+                }
+            }
+        }
+        editPlaylistModal.openItem(payload)
     }
     property string artistBioTitle: ""
     property string artistBioNotes: ""
@@ -658,6 +672,16 @@ ApplicationWindow {
                 root.activeEntry.model.load_route(root.activeEntry.routePath)
             }
         }
+        function onPlaylist_edit_revisionChanged() {
+            if (editPlaylistModal.isOpen && !authBridge.playlist_edit_busy && authBridge.playlist_edit_error.length === 0) {
+                const pending = editPlaylistModal._pendingHeaderUpdate
+                if (pending && pageModel.resource_id === pending.playlistId) {
+                    pageModel.apply_playlist_header_update(pending.title, pending.description, pending.isPublic)
+                }
+                editPlaylistModal._pendingHeaderUpdate = null
+                editPlaylistModal.finishSavedClose()
+            }
+        }
         function onSocial_profile_editor_jsonChanged() {
             try {
                 const d = JSON.parse(authBridge.social_profile_editor_json || "{}")
@@ -848,11 +872,13 @@ ApplicationWindow {
     }
 
     readonly property bool textInputFocused: root.activeFocusItem !== null
+        && root.activeFocusItem.visible
         && (root.activeFocusItem.cursorPosition !== undefined || root.activeFocusItem.selectByMouse !== undefined)
     readonly property bool playbackShortcutsEnabled: !textInputFocused
         && !authModal.visible
         && !localeModal.visible
         && !settingsModal.visible
+        && !editPlaylistModal.visible
         && !contextMenu.visible
         && !fullscreenPlayer.visible
         && !root.artistBioOpen
@@ -959,7 +985,10 @@ ApplicationWindow {
             }
         }
         onLibrary_revisionChanged: {
-            if (!pageModel.loading && pageModel.route_kind === "library") {
+            if (!pageModel.loading && (
+                pageModel.route_kind === "library"
+                || (pageModel.route_kind === "playlist" && pageModel.resource_id.startsWith("p."))
+            )) {
                 pageModel.load_route(Router.currentPath)
             }
         }
@@ -1177,6 +1206,7 @@ ApplicationWindow {
             if (Theme.themeDebugPickerActive) Theme.themeDebugPickerActive = false
             else if (contextMenu.isOpen) contextMenu.close()
             else if (playerBar.sleepTimerMenuOpen) playerBar.closeSleepTimerMenu()
+            else if (editPlaylistModal.isOpen) editPlaylistModal.requestClose()
             else if (root.socialEditorOpen && !authBridge.social_busy) root.socialEditorOpen = false
             else if (root.explicitDialogOpen) { root.explicitDialogOpen = false; root._pendingExplicitAction = null }
             else if (root.artistBioOpen) root.artistBioOpen = false
@@ -2102,7 +2132,10 @@ ApplicationWindow {
                                 id: pageModel.resource_id,
                                 title: pageModel.title,
                                 description: pageModel.editorial_notes,
-                                is_public: pageModel.is_public
+                                is_public: pageModel.is_public,
+                                artwork_url: pageModel.artwork_url,
+                                bg_color: pageModel.bg_color,
+                                key_color: pageModel.key_color
                             })
                         }
                         onEditProfileRequested: () => {
@@ -2831,7 +2864,7 @@ ApplicationWindow {
         Binding {
             target: Theme
             property: "fullScreenModalOpen"
-            value: fullscreenPlayer.isOpen || authModal.isOpen || localeModal.isOpen || settingsModal.isOpen || root.artistBioOpen || root.socialEditorOpen
+            value: fullscreenPlayer.isOpen || authModal.isOpen || localeModal.isOpen || settingsModal.isOpen || root.artistBioOpen || root.socialEditorOpen || editPlaylistModal.isOpen
         }
 
         ContextMenu {
@@ -3500,13 +3533,21 @@ ApplicationWindow {
 
     EditPlaylistModal {
         id: editPlaylistModal
-        onClosed: editPlaylistModal.isOpen = false
-        onSaveRequested: (playlistId, title, description, isPublic) => {
-            authBridge.update_playlist(playlistId, title, description, isPublic)
-            if (pageModel.resource_id === playlistId) {
-                pageModel.apply_playlist_header_update(title, description, isPublic)
-            }
+        property var _pendingHeaderUpdate: null
+        appleStoreSignedIn: playerBridge.apple_store_signed_in
+        saving: authBridge.playlist_edit_busy
+        saveError: authBridge.playlist_edit_error
+        prepareCropOutputPath: function() { return authBridge.prepare_cropped_artwork_path() }
+        onClosed: {
+            editPlaylistModal._pendingHeaderUpdate = null
             editPlaylistModal.isOpen = false
+        }
+        onClearErrorRequested: authBridge.clear_playlist_edit_error()
+        onSaveEditsRequested: (playlistId, title, description, isPublic, metadataChanged, coverMode, imagePath, recipeId, paletteJson) => {
+            editPlaylistModal._pendingHeaderUpdate = metadataChanged
+                ? { playlistId: playlistId, title: title, description: description, isPublic: isPublic }
+                : null
+            authBridge.save_playlist_edits(playlistId, title, description, isPublic, metadataChanged, coverMode, imagePath, recipeId, paletteJson)
         }
     }
 
@@ -3684,6 +3725,9 @@ ApplicationWindow {
                 pageModel.apply_playlist_tracks_json(JSON.stringify(list))
             }
             authBridge.delete_from_library(kind, id)
+            if (kind === "library-playlists" && pageModel.resource_id === id && Router.canGoBack) {
+                Router.goBack(0)
+            }
         }
         else if (actionId === "favorite" && id) {
             if (id === pageModel.resource_id) pageModel.set_header_favorited(true)

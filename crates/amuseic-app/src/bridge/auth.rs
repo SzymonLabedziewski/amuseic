@@ -61,6 +61,11 @@ pub struct AuthBridgeRust {
     pub(super) social_busy: bool,
     pub(super) social_status_message: QString,
     pub(super) social_revision: i32,
+    pub(super) playlist_search_results_json: QString,
+    pub(super) playlist_search_busy: bool,
+    pub(super) playlist_edit_busy: bool,
+    pub(super) playlist_edit_error: QString,
+    pub(super) playlist_edit_revision: i32,
 }
 
 impl Default for AuthBridgeRust {
@@ -94,6 +99,11 @@ impl Default for AuthBridgeRust {
             social_busy: false,
             social_status_message: QString::default(),
             social_revision: 0,
+            playlist_search_results_json: QString::from("[]"),
+            playlist_search_busy: false,
+            playlist_edit_busy: false,
+            playlist_edit_error: QString::default(),
+            playlist_edit_revision: 0,
         }
     }
 }
@@ -893,6 +903,13 @@ impl qobject::AuthBridge {
                 Ok(_) => {
                     super::state::shared_library_store()
                         .invalidate_detail(LibraryDetailKind::Playlist, &pid);
+                    client
+                        .invalidate_cache_containing("/me/library/playlist-folders")
+                        .await;
+                    client
+                        .invalidate_cache_containing("/me/library/playlists")
+                        .await;
+                    client.invalidate_cache_containing(&pid).await;
                     if let Ok(pl_page) =
                         endpoints::fetch_library_all_playlists(&client, &lang).await
                     {
@@ -907,6 +924,377 @@ impl qobject::AuthBridge {
                     queue_library_mutated(qt_thread, format!("Updated playlist “{pl_name}”"));
                 }
                 Err(e) => log_error("library", &format!("Update playlist failed: {e}")),
+            }
+        });
+    }
+
+    pub fn upload_playlist_artwork(
+        self: Pin<&mut Self>,
+        playlist_id: &QString,
+        playlist_name: &QString,
+        image_path: &QString,
+    ) {
+        let pid = playlist_id.to_string().trim().to_owned();
+        let pl_name = playlist_name.to_string().trim().to_owned();
+        let raw_path = image_path.to_string().trim().to_owned();
+        if pid.is_empty() || raw_path.is_empty() {
+            return;
+        }
+        let local_path = resolve_local_file_path(&raw_path);
+        log_info("library", &format!("Uploading playlist artwork for {pid}…"));
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let store = Arc::clone(shared_hls_backend().apple_store());
+            if !store.is_signed_in() {
+                log_error(
+                    "library",
+                    "Playlist cover upload requires an active Apple Account Store session",
+                );
+                return;
+            }
+            let pid_bg = pid.clone();
+            let name_bg = pl_name.clone();
+            let upload_res = tokio::task::spawn_blocking(move || {
+                store.upload_playlist_artwork(&pid_bg, &name_bg, &local_path)
+            })
+            .await
+            .unwrap_or_else(|e| {
+                Err(amuseic_apple_auth::AppleStoreError::Store(format!(
+                    "Artwork upload task panicked: {e}"
+                )))
+            });
+
+            match upload_res {
+                Ok(token) => {
+                    super::state::shared_library_store()
+                        .invalidate_detail(LibraryDetailKind::Playlist, &pid);
+                    client
+                        .invalidate_cache_containing("/me/library/playlist-folders")
+                        .await;
+                    client
+                        .invalidate_cache_containing("/me/library/playlists")
+                        .await;
+                    client.invalidate_cache_containing(&pid).await;
+                    let (_, lang) = current_locale();
+                    if let Ok(pl_page) =
+                        endpoints::fetch_library_all_playlists(&client, &lang).await
+                    {
+                        let items: Vec<amuseic_core::models::LockupItem> =
+                            pl_page.shelves.into_iter().flat_map(|s| s.items).collect();
+                        super::state::shared_library_store().save_playlists(items.clone());
+                        let pl_json = serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
+                        let _ = qt_thread.queue(move |mut qobj| {
+                            qobj.as_mut().set_playlists_json(QString::from(&pl_json));
+                        });
+                    }
+                    queue_library_mutated(
+                        qt_thread,
+                        format!("Updated playlist artwork (token={token})"),
+                    );
+                }
+                Err(e) => log_error("library", &format!("Playlist artwork upload failed: {e}")),
+            }
+        });
+    }
+
+    pub fn set_playlist_cover_recipe(
+        self: Pin<&mut Self>,
+        playlist_id: &QString,
+        playlist_name: &QString,
+        recipe_id: i32,
+        palette_json: &QString,
+    ) {
+        let pid = playlist_id.to_string().trim().to_owned();
+        let pl_name = playlist_name.to_string().trim().to_owned();
+        let palette_bg = palette_json.to_string();
+        if pid.is_empty() {
+            return;
+        }
+        log_info(
+            "library",
+            &format!("Applying playlist cover preset ({recipe_id}) for {pid}…"),
+        );
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let store = Arc::clone(shared_hls_backend().apple_store());
+            if !store.is_signed_in() {
+                log_error(
+                    "library",
+                    "Playlist cover preset requires an active Apple Account Store session",
+                );
+                return;
+            }
+            let pid_bg = pid.clone();
+            let name_bg = pl_name.clone();
+            let res = tokio::task::spawn_blocking(move || {
+                let palette_opt = (!palette_bg.trim().is_empty()).then_some(palette_bg.as_str());
+                store.set_playlist_cover_recipe(&pid_bg, &name_bg, recipe_id, palette_opt)
+            })
+            .await
+            .unwrap_or_else(|e| {
+                Err(amuseic_apple_auth::AppleStoreError::Store(format!(
+                    "Cover preset task panicked: {e}"
+                )))
+            });
+
+            match res {
+                Ok(()) => {
+                    // Apple renders preset covers asynchronously after DAAP containers/edit.
+                    let (_, lang) = current_locale();
+                    let mut has_artwork = false;
+                    for delay_secs in [0u64, 2, 3, 5] {
+                        if delay_secs > 0 {
+                            tokio::time::sleep(std::time::Duration::from_secs(delay_secs)).await;
+                        }
+                        super::state::shared_library_store()
+                            .invalidate_detail(LibraryDetailKind::Playlist, &pid);
+                        client
+                            .invalidate_cache_containing("/me/library/playlist-folders")
+                            .await;
+                        client
+                            .invalidate_cache_containing("/me/library/playlists")
+                            .await;
+                        client.invalidate_cache_containing(&pid).await;
+                        if let Ok(pl_page) =
+                            endpoints::fetch_library_all_playlists(&client, &lang).await
+                        {
+                            let items: Vec<amuseic_core::models::LockupItem> =
+                                pl_page.shelves.into_iter().flat_map(|s| s.items).collect();
+                            has_artwork = playlist_has_artwork(&items, &pid);
+                            super::state::shared_library_store().save_playlists(items.clone());
+                            let pl_json =
+                                serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
+                            let _ = qt_thread.queue(move |mut qobj| {
+                                qobj.as_mut().set_playlists_json(QString::from(&pl_json));
+                            });
+                        }
+                        if delay_secs == 0 || has_artwork {
+                            queue_library_mutated(
+                                qt_thread.clone(),
+                                format!("Updated playlist cover preset ({recipe_id})"),
+                            );
+                        }
+                        if has_artwork {
+                            break;
+                        }
+                    }
+                }
+                Err(e) => log_error("library", &format!("Playlist cover preset failed: {e}")),
+            }
+        });
+    }
+
+    pub fn clear_playlist_edit_error(mut self: Pin<&mut Self>) {
+        self.as_mut().set_playlist_edit_error(QString::default());
+    }
+
+    pub fn prepare_cropped_artwork_path(&self) -> QString {
+        let ts_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis();
+        let pid = std::process::id();
+        let path = std::env::temp_dir().join(format!("amuseic-playlist-crop-{pid}-{ts_ms}.png"));
+        QString::from(path.to_string_lossy().as_ref())
+    }
+
+    pub fn save_playlist_edits(
+        mut self: Pin<&mut Self>,
+        playlist_id: &QString,
+        title: &QString,
+        description: &QString,
+        is_public: bool,
+        metadata_changed: bool,
+        cover_mode: &QString,
+        image_path: &QString,
+        recipe_id: i32,
+        palette_json: &QString,
+    ) {
+        let pid = playlist_id.to_string().trim().to_owned();
+        let pl_name = title.to_string().trim().to_owned();
+        let pl_desc = description.to_string();
+        let mode = cover_mode.to_string().trim().to_owned();
+        let raw_path = image_path.to_string().trim().to_owned();
+        let palette_bg = palette_json.to_string();
+
+        if pid.is_empty() || pl_name.is_empty() {
+            return;
+        }
+        if !metadata_changed && mode != "custom" && mode != "preset" {
+            let next = self.as_ref().playlist_edit_revision.wrapping_add(1);
+            self.as_mut().set_playlist_edit_error(QString::default());
+            self.as_mut().set_playlist_edit_busy(false);
+            self.as_mut().set_playlist_edit_revision(next);
+            return;
+        }
+
+        self.as_mut().set_playlist_edit_busy(true);
+        self.as_mut().set_playlist_edit_error(QString::default());
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+
+        shared_runtime().spawn(async move {
+            let (_, lang) = current_locale();
+
+            if metadata_changed
+                && let Err(e) = amuseic_api::extended_endpoints::update_library_playlist(
+                    &client,
+                    &lang,
+                    &pid,
+                    Some(&pl_name),
+                    Some(&pl_desc),
+                    Some(is_public),
+                )
+                .await
+            {
+                queue_playlist_edit_error(qt_thread, format!("Update playlist failed: {e}"));
+                return;
+            }
+
+            if mode == "custom" && !raw_path.is_empty() {
+                let local_path = resolve_local_file_path(&raw_path);
+                let store = Arc::clone(shared_hls_backend().apple_store());
+                if !store.is_signed_in() {
+                    cleanup_temp_cropped_artwork(&local_path);
+                    queue_playlist_edit_error(
+                        qt_thread,
+                        "Playlist cover upload requires an active Apple Account Store session"
+                            .into(),
+                    );
+                    return;
+                }
+                log_info("library", &format!("Uploading playlist artwork for {pid}…"));
+                let pid_bg = pid.clone();
+                let name_bg = pl_name.clone();
+                let path_for_upload = local_path.clone();
+                let upload_res = tokio::task::spawn_blocking(move || {
+                    store.upload_playlist_artwork(&pid_bg, &name_bg, &path_for_upload)
+                })
+                .await
+                .unwrap_or_else(|e| {
+                    Err(amuseic_apple_auth::AppleStoreError::Store(format!(
+                        "Artwork upload task panicked: {e}"
+                    )))
+                });
+                cleanup_temp_cropped_artwork(&local_path);
+                match upload_res {
+                    Ok(token) => log_info(
+                        "library",
+                        &format!("Updated playlist artwork (token={token})"),
+                    ),
+                    Err(e) => {
+                        queue_playlist_edit_error(
+                            qt_thread,
+                            format!("Playlist artwork upload failed: {e}"),
+                        );
+                        return;
+                    }
+                }
+            } else if mode == "preset" {
+                let store = Arc::clone(shared_hls_backend().apple_store());
+                if !store.is_signed_in() {
+                    queue_playlist_edit_error(
+                        qt_thread,
+                        "Playlist cover preset requires an active Apple Account Store session"
+                            .into(),
+                    );
+                    return;
+                }
+                log_info(
+                    "library",
+                    &format!("Applying playlist cover preset ({recipe_id}) for {pid}…"),
+                );
+                let pid_bg = pid.clone();
+                let name_bg = pl_name.clone();
+                let res = tokio::task::spawn_blocking(move || {
+                    let palette_opt =
+                        (!palette_bg.trim().is_empty()).then_some(palette_bg.as_str());
+                    store.set_playlist_cover_recipe(&pid_bg, &name_bg, recipe_id, palette_opt)
+                })
+                .await
+                .unwrap_or_else(|e| {
+                    Err(amuseic_apple_auth::AppleStoreError::Store(format!(
+                        "Cover preset task panicked: {e}"
+                    )))
+                });
+                if let Err(e) = res {
+                    queue_playlist_edit_error(
+                        qt_thread,
+                        format!("Playlist cover preset failed: {e}"),
+                    );
+                    return;
+                }
+            }
+
+            super::state::shared_library_store()
+                .invalidate_detail(LibraryDetailKind::Playlist, &pid);
+            client
+                .invalidate_cache_containing("/me/library/playlist-folders")
+                .await;
+            client
+                .invalidate_cache_containing("/me/library/playlists")
+                .await;
+            client.invalidate_cache_containing(&pid).await;
+
+            let mut has_artwork = false;
+            let mut refreshed_playlists_json: Option<String> = None;
+            if let Ok(pl_page) = endpoints::fetch_library_all_playlists(&client, &lang).await {
+                let items: Vec<amuseic_core::models::LockupItem> =
+                    pl_page.shelves.into_iter().flat_map(|s| s.items).collect();
+                has_artwork = playlist_has_artwork(&items, &pid);
+                super::state::shared_library_store().save_playlists(items.clone());
+                refreshed_playlists_json = serde_json::to_string(&items).ok();
+            }
+
+            let qt_done = qt_thread.clone();
+            let _ = qt_done.queue(move |mut qobj| {
+                if let Some(pl_json) = refreshed_playlists_json {
+                    qobj.as_mut().set_playlists_json(QString::from(&pl_json));
+                }
+                qobj.as_mut().set_playlist_edit_busy(false);
+                qobj.as_mut().set_playlist_edit_error(QString::default());
+                let next_edit = qobj.as_ref().playlist_edit_revision.wrapping_add(1);
+                qobj.as_mut().set_playlist_edit_revision(next_edit);
+                let next_lib = qobj.as_ref().library_revision.wrapping_add(1);
+                qobj.as_mut().set_library_revision(next_lib);
+            });
+            log_info("library", &format!("Saved playlist edits for “{pl_name}”"));
+
+            // Apple renders preset covers asynchronously after DAAP containers/edit.
+            if mode == "preset" && !has_artwork {
+                for delay_secs in [2u64, 3, 5] {
+                    tokio::time::sleep(std::time::Duration::from_secs(delay_secs)).await;
+                    super::state::shared_library_store()
+                        .invalidate_detail(LibraryDetailKind::Playlist, &pid);
+                    client
+                        .invalidate_cache_containing("/me/library/playlist-folders")
+                        .await;
+                    client
+                        .invalidate_cache_containing("/me/library/playlists")
+                        .await;
+                    client.invalidate_cache_containing(&pid).await;
+                    if let Ok(pl_page) =
+                        endpoints::fetch_library_all_playlists(&client, &lang).await
+                    {
+                        let items: Vec<amuseic_core::models::LockupItem> =
+                            pl_page.shelves.into_iter().flat_map(|s| s.items).collect();
+                        let ready = playlist_has_artwork(&items, &pid);
+                        super::state::shared_library_store().save_playlists(items.clone());
+                        let pl_json = serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
+                        let _ = qt_thread.queue(move |mut qobj| {
+                            qobj.as_mut().set_playlists_json(QString::from(&pl_json));
+                        });
+                        if ready {
+                            queue_library_mutated(
+                                qt_thread.clone(),
+                                format!("Refreshed playlist cover preset ({recipe_id})"),
+                            );
+                            break;
+                        }
+                    }
+                }
             }
         });
     }
@@ -961,6 +1349,148 @@ impl qobject::AuthBridge {
                 ),
             }
         });
+    }
+
+    pub fn replace_playlist_tracks(
+        self: Pin<&mut Self>,
+        playlist_id: &QString,
+        tracks_json: &QString,
+    ) {
+        let pid = playlist_id.to_string().trim().to_owned();
+        let raw = tracks_json.to_string();
+        if pid.is_empty() {
+            return;
+        }
+        #[derive(Deserialize)]
+        struct TrackRef {
+            id: String,
+            #[serde(default)]
+            kind: String,
+        }
+        let parsed: Vec<TrackRef> = match serde_json::from_str(&raw) {
+            Ok(v) => v,
+            Err(e) => {
+                log_error(
+                    "library",
+                    &format!("Invalid tracks_json for replace_playlist_tracks: {e}"),
+                );
+                return;
+            }
+        };
+        let owned_pairs: Vec<(String, String)> = parsed
+            .into_iter()
+            .filter(|t| !t.id.trim().is_empty())
+            .map(|t| {
+                let id = t.id.trim().to_owned();
+                let kind = match t.kind.trim() {
+                    "library-songs" | "library-music-videos" | "songs" | "music-videos" => {
+                        t.kind.trim().to_owned()
+                    }
+                    _ => {
+                        if id.starts_with("i.") {
+                            "library-songs".to_owned()
+                        } else {
+                            "songs".to_owned()
+                        }
+                    }
+                };
+                (id, kind)
+            })
+            .collect();
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let (_, lang) = current_locale();
+            let pairs: Vec<(&str, &str)> = owned_pairs
+                .iter()
+                .map(|(id, kind)| (id.as_str(), kind.as_str()))
+                .collect();
+            match amuseic_api::extended_endpoints::reorder_library_playlist_tracks(
+                &client, &lang, &pid, &pairs,
+            )
+            .await
+            {
+                Ok(_) => {
+                    super::state::shared_library_store()
+                        .invalidate_detail(LibraryDetailKind::Playlist, &pid);
+                    queue_library_mutated(qt_thread, "Updated playlist tracks".into());
+                }
+                Err(e) => log_error("library", &format!("Replace playlist tracks failed: {e}")),
+            }
+        });
+    }
+
+    pub fn delete_playlist(self: Pin<&mut Self>, playlist_id: &QString) {
+        let pid = playlist_id.to_string().trim().to_owned();
+        if pid.is_empty() {
+            return;
+        }
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let (_, lang) = current_locale();
+            match amuseic_api::extended_endpoints::delete_library_playlist(&client, &lang, &pid)
+                .await
+            {
+                Ok(()) => {
+                    let store = super::state::shared_library_store();
+                    store.remove_item_locally(&pid);
+                    store.invalidate_detail(LibraryDetailKind::Playlist, &pid);
+                    store.invalidate_details_of_kind(LibraryDetailKind::PlaylistFolder);
+                    if let Ok(pl_page) =
+                        endpoints::fetch_library_all_playlists(&client, &lang).await
+                    {
+                        let items: Vec<amuseic_core::models::LockupItem> =
+                            pl_page.shelves.into_iter().flat_map(|s| s.items).collect();
+                        store.save_playlists(items.clone());
+                        let pl_json = serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
+                        let _ = qt_thread.queue(move |mut qobj| {
+                            qobj.as_mut().set_playlists_json(QString::from(&pl_json));
+                        });
+                    }
+                    queue_library_mutated(qt_thread, "Deleted playlist".into());
+                }
+                Err(e) => log_error("library", &format!("Delete playlist failed: {e}")),
+            }
+        });
+    }
+
+    pub fn search_playlist_add_tracks(mut self: Pin<&mut Self>, term: &QString) {
+        let query = term.to_string().trim().to_owned();
+        if query.is_empty() {
+            self.as_mut().set_playlist_search_busy(false);
+            self.as_mut()
+                .set_playlist_search_results_json(QString::from("[]"));
+            return;
+        }
+        self.as_mut().set_playlist_search_busy(true);
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        shared_runtime().spawn(async move {
+            let (sf, lang) = current_locale();
+            let json_str = match amuseic_api::extended_endpoints::search_songs_for_playlist(
+                &client, &sf, &lang, &query,
+            )
+            .await
+            {
+                Ok(val) => serde_json::to_string(&val).unwrap_or_else(|_| "[]".into()),
+                Err(e) => {
+                    log_error("library", &format!("Playlist add-songs search failed: {e}"));
+                    "[]".to_owned()
+                }
+            };
+            let _ = qt_thread.queue(move |mut qobj| {
+                qobj.as_mut()
+                    .set_playlist_search_results_json(QString::from(&json_str));
+                qobj.as_mut().set_playlist_search_busy(false);
+            });
+        });
+    }
+
+    pub fn clear_playlist_search(mut self: Pin<&mut Self>) {
+        self.as_mut().set_playlist_search_busy(false);
+        self.as_mut()
+            .set_playlist_search_results_json(QString::from("[]"));
     }
 
     pub fn move_playlist_to_folder(
@@ -1499,6 +2029,38 @@ fn normalize_catalog_type(kind: &str) -> String {
     }
 }
 
+fn resolve_local_file_path(raw: &str) -> PathBuf {
+    let trimmed = raw.trim();
+    if let Some(rest) = trimmed.strip_prefix("file://") {
+        let stripped =
+            if cfg!(windows) && rest.starts_with('/') && rest.as_bytes().get(2) == Some(&b':') {
+                &rest[1..]
+            } else {
+                rest
+            };
+        let mut out = Vec::with_capacity(stripped.len());
+        let bytes = stripped.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'%'
+                && i + 2 < bytes.len()
+                && let (Some(hi), Some(lo)) = (
+                    (bytes[i + 1] as char).to_digit(16),
+                    (bytes[i + 2] as char).to_digit(16),
+                )
+            {
+                out.push(((hi << 4) | lo) as u8);
+                i += 3;
+                continue;
+            }
+            out.push(bytes[i]);
+            i += 1;
+        }
+        return PathBuf::from(String::from_utf8_lossy(&out).into_owned());
+    }
+    PathBuf::from(trimmed)
+}
+
 fn locate_auth_helper_bin() -> Option<PathBuf> {
     let bin_name = format!("amuseic-auth-helper{}", std::env::consts::EXE_SUFFIX);
     if let Ok(exe) = std::env::current_exe()
@@ -1558,4 +2120,36 @@ fn run_auth_helper(auth_url: &str, dev_token: &str) -> Result<AuthHelperOutput, 
         })?;
     serde_json::from_str::<AuthHelperOutput>(last_line.trim())
         .map_err(|e| format!("Invalid auth helper JSON: {e}"))
+}
+
+fn queue_playlist_edit_error(qt_thread: cxx_qt::CxxQtThread<qobject::AuthBridge>, msg: String) {
+    log_error("library", &msg);
+    let _ = qt_thread.queue(move |mut qobj| {
+        qobj.as_mut().set_playlist_edit_busy(false);
+        qobj.as_mut().set_playlist_edit_error(QString::from(&msg));
+    });
+}
+
+fn cleanup_temp_cropped_artwork(path: &std::path::Path) {
+    let temp_dir = std::env::temp_dir();
+    let is_temp_crop = path.parent() == Some(temp_dir.as_path())
+        && path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("amuseic-playlist-crop-"));
+    if is_temp_crop {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+fn playlist_has_artwork(items: &[amuseic_core::models::LockupItem], playlist_id: &str) -> bool {
+    for item in items {
+        if item.id == playlist_id {
+            return !item.artwork_url.trim().is_empty();
+        }
+        if !item.children.is_empty() && playlist_has_artwork(&item.children, playlist_id) {
+            return true;
+        }
+    }
+    false
 }

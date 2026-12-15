@@ -7,6 +7,7 @@ use std::sync::RwLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const LIBRARY_STORE_VERSION: u32 = 1;
+pub const DETAIL_STORE_VERSION: u32 = 2;
 pub const FULL_RECONCILE_TTL_SECS: u64 = 24 * 3600;
 pub const RECENTLY_ADDED_PROBE_LIMIT: usize = 15;
 
@@ -713,7 +714,7 @@ impl LibraryStore {
         }
         let path = self.detail_file_path(kind, id)?;
         let file = read_json::<DetailPageFile>(&path)
-            .filter(|f| f.version == LIBRARY_STORE_VERSION && f.lang == lang)?;
+            .filter(|f| f.version == DETAIL_STORE_VERSION && f.lang == lang)?;
         let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
         guard
             .details
@@ -726,7 +727,7 @@ impl LibraryStore {
             return;
         }
         let file = DetailPageFile {
-            version: LIBRARY_STORE_VERSION,
+            version: DETAIL_STORE_VERSION,
             saved_at_unix: now_unix_secs(),
             lang: lang.to_owned(),
             page: page.clone(),
