@@ -1067,6 +1067,8 @@ QString artworkMemKey(const QUrl &url, const QSize &targetSize) {
 class ArtworkImageMemoryCache {
 public:
     static constexpr size_t kMaxBytes = 24ull * 1024ull * 1024ull;
+    // Skip caching very large decoded artworks (e.g. hero/backdrop) so they don't evict small UI thumbnails.
+    static constexpr size_t kMaxEntryBytes = 2ull * 1024ull * 1024ull;
 
     bool get(const QString &key, QImage &out) {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -1084,7 +1086,7 @@ public:
             return;
         }
         const size_t bytes = static_cast<size_t>(std::max<qsizetype>(1, img.sizeInBytes()));
-        if (bytes > kMaxBytes / 2) {
+        if (bytes > kMaxEntryBytes) {
             return;
         }
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -1557,8 +1559,13 @@ QImage decodeImageBytes(const QByteArray &bytes, const QSize &targetSize, bool i
         }
     }
     QImage img = reader.read();
-    if (!img.isNull() && img.format() != QImage::Format_RGBA8888_Premultiplied) {
-        img = img.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
+    if (!img.isNull()) {
+        const QImage::Format desired = img.hasAlphaChannel()
+            ? QImage::Format_RGBA8888_Premultiplied
+            : QImage::Format_RGBX8888;
+        if (img.format() != desired) {
+            img = img.convertToFormat(desired);
+        }
     }
     return img;
 }
@@ -1622,8 +1629,8 @@ void RoundedArtworkItem::setSourceSize(const QSize &sz) {
     const bool wasInvalid = !m_sourceSize.isValid() || m_sourceSize.isEmpty();
     m_sourceSize = sz;
     emit sourceSizeChanged();
-    if (m_ready && !m_image.isNull()
-        && m_image.width() >= sz.width() && m_image.height() >= sz.height()) {
+    if (m_ready && m_imageSize.isValid()
+        && m_imageSize.width() >= sz.width() && m_imageSize.height() >= sz.height()) {
         return;
     }
     if (wasInvalid && m_sourceSize.isValid() && !m_sourceSize.isEmpty() && !m_source.isEmpty()) {
@@ -1650,6 +1657,7 @@ void RoundedArtworkItem::startLoad() {
     }
     if (m_source.isEmpty()) {
         m_image = QImage();
+        m_imageSize = QSize();
         m_textureDirty = true;
         setReady(false);
         update();
@@ -1658,13 +1666,14 @@ void RoundedArtworkItem::startLoad() {
 
     const QSize targetSize = (m_sourceSize.isValid() && !m_sourceSize.isEmpty())
         ? m_sourceSize
-        : QSize(486, 486);
+        : QSize(240, 240);
     const quint64 gen = m_loadGen;
     const QString memKey = artworkMemKey(m_source, targetSize);
 
     QImage cachedImg;
     if (artworkMemoryCache().get(memKey, cachedImg)) {
         m_image = cachedImg;
+        m_imageSize = cachedImg.size();
         m_textureDirty = true;
         setReady(true);
         update();
@@ -1687,16 +1696,20 @@ void RoundedArtworkItem::startLoad() {
                 }
             }
             QImage img = reader.read();
-            if (!img.isNull() && img.format() != QImage::Format_RGBA8888_Premultiplied) {
-                img = img.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
-            }
             if (!img.isNull()) {
+                const QImage::Format desired = img.hasAlphaChannel()
+                    ? QImage::Format_RGBA8888_Premultiplied
+                    : QImage::Format_RGBX8888;
+                if (img.format() != desired) {
+                    img = img.convertToFormat(desired);
+                }
                 artworkMemoryCache().insert(memKey, img);
             }
             if (QCoreApplication *app = QCoreApplication::instance()) {
                 QMetaObject::invokeMethod(app, [self, img, gen]() {
                     if (!self || self->m_loadGen != gen || img.isNull()) return;
                     self->m_image = img;
+                    self->m_imageSize = img.size();
                     self->m_textureDirty = true;
                     self->setReady(true);
                     self->update();
@@ -1741,6 +1754,7 @@ void RoundedArtworkItem::startLoad() {
                 if (!self || self->m_loadGen != gen) return;
                 if (!img.isNull()) {
                     self->m_image = img;
+                    self->m_imageSize = img.size();
                     self->m_textureDirty = true;
                     self->setReady(true);
                     self->update();
@@ -1775,7 +1789,7 @@ void RoundedArtworkItem::fetchNetwork(const QUrl &fetchUrl, bool isFallback, qui
 void RoundedArtworkItem::decodeAsync(const QByteArray &bytes, const QUrl &fetchUrl, bool isFallback, quint64 gen) {
     const QSize targetSize = (m_sourceSize.isValid() && !m_sourceSize.isEmpty())
         ? m_sourceSize
-        : QSize(486, 486);
+        : QSize(240, 240);
     const QString memKey = artworkMemKey(m_source, targetSize);
     const bool isMzstatic = fetchUrl.toString().contains(QLatin1String("mzstatic.com"), Qt::CaseInsensitive);
     QPointer<RoundedArtworkItem> self(this);
@@ -1795,6 +1809,7 @@ void RoundedArtworkItem::decodeAsync(const QByteArray &bytes, const QUrl &fetchU
                     return;
                 }
                 self->m_image = img;
+                self->m_imageSize = img.size();
                 self->m_textureDirty = true;
                 self->setReady(true);
                 self->update();
@@ -1804,7 +1819,10 @@ void RoundedArtworkItem::decodeAsync(const QByteArray &bytes, const QUrl &fetchU
 }
 
 QSGNode *RoundedArtworkItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *) {
-    if (m_image.isNull() || width() <= 0.0 || height() <= 0.0 || !window()) {
+    if (width() <= 0.0 || height() <= 0.0 || !window() || (m_image.isNull() && !oldNode)) {
+        if (m_image.isNull() && m_ready && !m_source.isEmpty() && width() > 0.0 && height() > 0.0 && window()) {
+            QMetaObject::invokeMethod(this, &RoundedArtworkItem::startLoad, Qt::QueuedConnection);
+        }
         delete oldNode;
         return nullptr;
     }
@@ -1822,20 +1840,35 @@ QSGNode *RoundedArtworkItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeDa
 
     auto *mat = static_cast<QSGTextureMaterial *>(node->material());
     if (m_textureDirty || !node->texture) {
+        if (m_image.isNull()) {
+            if (m_ready && !m_source.isEmpty()) {
+                QMetaObject::invokeMethod(this, &RoundedArtworkItem::startLoad, Qt::QueuedConnection);
+            }
+            delete node;
+            return nullptr;
+        }
         delete node->texture;
-        node->texture = window()->createTextureFromImage(m_image, QQuickWindow::TextureHasAlphaChannel);
+        QQuickWindow::CreateTextureOptions texOpts = m_image.hasAlphaChannel()
+            ? QQuickWindow::TextureHasAlphaChannel
+            : QQuickWindow::TextureIsOpaque;
+        texOpts |= QQuickWindow::TextureCanUseAtlas;
+        node->texture = window()->createTextureFromImage(m_image, texOpts);
         mat->setTexture(node->texture);
+        m_imageSize = m_image.size();
+        m_image = QImage();
         m_textureDirty = false;
         node->markDirty(QSGNode::DirtyMaterial);
     }
 
-    const QSize imgSize = m_image.size();
+    const QSize imgSize = m_imageSize;
+    const QRectF subRect = node->texture ? node->texture->normalizedTextureSubRect() : QRectF(0.0, 0.0, 1.0, 1.0);
     const bool geomDirty = !node->geometry()
         || !qFuzzyCompare(m_lastGeomW, width())
         || !qFuzzyCompare(m_lastGeomH, height())
         || !qFuzzyCompare(m_lastGeomRadius, m_radius)
         || !qFuzzyCompare(m_lastGeomVertAlign, m_verticalAlign)
-        || m_lastGeomImgSize != imgSize;
+        || m_lastGeomImgSize != imgSize
+        || m_lastGeomSubRect != subRect;
     if (!geomDirty) {
         return node;
     }
@@ -1844,13 +1877,14 @@ QSGNode *RoundedArtworkItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeDa
     m_lastGeomRadius = m_radius;
     m_lastGeomVertAlign = m_verticalAlign;
     m_lastGeomImgSize = imgSize;
+    m_lastGeomSubRect = subRect;
 
     const float w = static_cast<float>(width());
     const float h = static_cast<float>(height());
     const float r = std::clamp(static_cast<float>(m_radius), 0.0f, std::min(w, h) * 0.5f);
 
-    const float imgW = static_cast<float>(std::max(1, m_image.width()));
-    const float imgH = static_cast<float>(std::max(1, m_image.height()));
+    const float imgW = static_cast<float>(std::max(1, imgSize.width()));
+    const float imgH = static_cast<float>(std::max(1, imgSize.height()));
     const float imgAspect = imgW / imgH;
     const float itemAspect = w / h;
     float uScale = 1.0f, vScale = 1.0f, uOff = 0.0f, vOff = 0.0f;
@@ -1871,8 +1905,14 @@ QSGNode *RoundedArtworkItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeDa
         node->setGeometry(geom);
     }
     auto *verts = geom->vertexDataAsTexturedPoint2D();
+    const float subX = static_cast<float>(subRect.x());
+    const float subY = static_cast<float>(subRect.y());
+    const float subW = static_cast<float>(subRect.width());
+    const float subH = static_cast<float>(subRect.height());
     auto setV = [&](int idx, float x, float y) {
-        verts[idx].set(x, y, uOff + (x / w) * uScale, vOff + (y / h) * vScale);
+        const float u = uOff + (x / w) * uScale;
+        const float v = vOff + (y / h) * vScale;
+        verts[idx].set(x, y, subX + u * subW, subY + v * subH);
     };
 
     if (r <= 0.5f) {

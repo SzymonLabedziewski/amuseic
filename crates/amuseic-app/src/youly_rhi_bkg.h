@@ -203,12 +203,14 @@ private:
     bool m_textureDirty = false;
     quint64 m_loadGen = 0;
     QImage m_image;
+    QSize m_imageSize;
     QPointer<QNetworkReply> m_reply;
     qreal m_lastGeomW = -1.0;
     qreal m_lastGeomH = -1.0;
     qreal m_lastGeomRadius = -1.0;
     qreal m_lastGeomVertAlign = -1.0;
     QSize m_lastGeomImgSize;
+    QRectF m_lastGeomSubRect;
 };
 
 class DualKawaseRhiBackdrop : public QQuickItem {

@@ -65,15 +65,9 @@ Item {
 
     function _updateBucket() {
         if (root.width <= 0 || root.height <= 0) return
-        const imgScale = (root.width >= 120 || root.height >= 120)
-            ? Math.max(2, root.effectiveScale)
-            : root.effectiveScale
-        let bw = _bucketPx(Math.ceil(root.width * imgScale))
-        let bh = _bucketPx(Math.ceil(root.height * imgScale))
-        if (root.width >= 120 && root.height >= 120) {
-            bw = Math.max(632, bw)
-            bh = Math.max(632, bh)
-        }
+        const imgScale = root.effectiveScale
+        const bw = _bucketPx(Math.ceil(root.width * imgScale))
+        const bh = _bucketPx(Math.ceil(root.height * imgScale))
         if (bw > root._lockedW) root._lockedW = bw
         if (bh > root._lockedH) root._lockedH = bh
     }
@@ -453,7 +447,7 @@ Item {
         anchors.fill: parent
         radius: root.effectiveRadius
         verticalAlign: root.effectiveVerticalAlign
-        sourceSize: (root._lockedW > 0 && root._lockedH > 0) ? Qt.size(root._lockedW, root._lockedH) : Qt.size(486, 486)
+        sourceSize: (root._lockedW > 0 && root._lockedH > 0) ? Qt.size(root._lockedW, root._lockedH) : Qt.size(240, 240)
         artistPictures: root.artistPictures
         source: (root._imageRequested || !root.lazyLoad || root.forceAnimation) ? root.resolvedSourceUrl : ""
         opacity: 0.0
