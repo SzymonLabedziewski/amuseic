@@ -176,6 +176,7 @@ Item {
     property bool _forceNextScroll: false
     property bool _settingContentY: false
     property bool _isResizing: false
+    property bool _trackTransitionPending: false
 
     function _effectivePositionMs(nowMs) {
         if (!root.isPlaying) return root._anchorPosMs;
@@ -396,7 +397,13 @@ Item {
                 root._commitDisplayModeFlip(flipSnap);
                 return;
             }
+            nativeScrollAnim.stop();
+            userScrollIdleTimer.stop();
+            root._trackTransitionPending = true;
             root._settingContentY = true;
+            root.userScrolling = false;
+            root._forceNextScroll = true;
+            flick.contentY = 0;
             root._lineStates = [];
             root.assembledData = nextData;
             root._settingContentY = false;
@@ -499,8 +506,15 @@ Item {
         if (lyricsPayloadJson.length > 0) {
             bridge.load_lyrics_json(lyricsPayloadJson);
         } else {
+            nativeScrollAnim.stop();
+            userScrollIdleTimer.stop();
+            root._trackTransitionPending = true;
+            root._settingContentY = true;
+            root.userScrolling = false;
+            flick.contentY = 0;
             root.assembledData = { lines: [], isDualSide: false, isMixedDirection: false, isWordByWord: true };
             root._lineStates = [];
+            root._settingContentY = false;
         }
     }
 
@@ -823,17 +837,19 @@ Item {
             root.fontSizePx
         );
         const wasResizing = root._isResizing;
+        const wasTrackTransition = root._trackTransitionPending;
         root._isResizing = false;
+        root._trackTransitionPending = false;
         const now = Date.now();
         bridge.tick_playback(
             root._effectivePositionMs(now),
             root._effectiveAnimWallMs(now),
             flick.contentY,
-            wasResizing,
+            wasResizing || wasTrackTransition,
             root.relaxScroll,
             root.lightweight
         );
-        if (wasResizing && !root.userScrolling) {
+        if ((wasResizing || wasTrackTransition) && !root.userScrolling) {
             nativeScrollAnim.stop();
             root._settingContentY = true;
             flick.contentY = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), bridge.target_scroll_top));
@@ -872,13 +888,14 @@ Item {
             // Trackpad/mouse-wheel scrolling on macOS changes contentY without always
             // setting moving/dragging, so treat any non-programmatic contentY change
             // outside layout reflow/resize as user scroll.
-            if (!root._settingContentY && !root._displayFlipActive && !root._isResizing) {
+            if (!root._settingContentY && !root._displayFlipActive && !root._isResizing && !root._trackTransitionPending) {
                 root.userScrolling = true;
                 userScrollIdleTimer.restart();
             }
         }
         onMovementStarted: {
             if (!root._settingContentY) {
+                root._trackTransitionPending = false;
                 root.userScrolling = true;
                 userScrollIdleTimer.stop();
             }
