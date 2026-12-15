@@ -172,12 +172,14 @@ Item {
         )
     )
 
-    readonly property bool _trackingActive: {
+    function _needsViewportTracking() {
         if (!root.visible || !root.windowActive) return false
         const needVideoTrack = root.videoAllowed && !root.paused && (!root.pauseForFullScreenModal || !Theme.fullScreenModalOpen)
         const needLazyImg = root.sourceUrl.length > 0 && root.lazyLoad && !root._imageRequested && !root.forceAnimation
         return needVideoTrack || needLazyImg
     }
+
+    readonly property bool _trackingActive: root._needsViewportTracking()
 
     function _refreshScrollAncestors() {
         const list = []
@@ -193,7 +195,7 @@ Item {
     }
 
     function scheduleViewportCheck() {
-        if (!root || !root._trackingActive) return
+        if (!root || !root._needsViewportTracking()) return
         if (!viewportCheckTimer.running) viewportCheckTimer.start()
     }
 
@@ -413,7 +415,7 @@ Item {
         _syncVideoLifecycle()
     }
     onWindowActiveChanged: {
-        if (_trackingActive || videoAllowed) updateViewportVisibility()
+        if (root.windowActive) scheduleViewportCheck()
         _syncVideoLifecycle()
     }
     onParentChanged: { _refreshScrollAncestors(); scheduleViewportCheck() }
