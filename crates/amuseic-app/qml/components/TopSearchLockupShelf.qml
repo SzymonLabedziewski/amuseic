@@ -231,13 +231,15 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 2
 
-                                RowLayout {
-                                    id: topTitleRow
+                                Item {
                                     Layout.fillWidth: true
-                                    spacing: 5
+                                    Layout.preferredHeight: topTitleText.implicitHeight
 
                                     Text {
-                                        Layout.maximumWidth: Math.max(0, topTitleRow.width - (topExplicitBadge.visible ? 19 : 0))
+                                        id: topTitleText
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        width: Math.min(implicitWidth, Math.max(0, parent.width - (topExplicitBadge.visible ? 19 : 0)))
                                         text: modelData.title || ""
                                         elide: Text.ElideRight
                                         maximumLineCount: 2
@@ -251,9 +253,11 @@ ColumnLayout {
                                     Rectangle {
                                         id: topExplicitBadge
                                         visible: !!modelData.is_explicit
-                                        Layout.preferredWidth: 14
-                                        Layout.preferredHeight: 14
-                                        Layout.alignment: Qt.AlignVCenter
+                                        anchors.left: topTitleText.right
+                                        anchors.leftMargin: 5
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 14
+                                        height: 14
                                         radius: 3
                                         color: Theme.systemTertiary
 
@@ -266,8 +270,6 @@ ColumnLayout {
                                             color: Theme.pageBg
                                         }
                                     }
-
-                                    Item { Layout.fillWidth: true }
                                 }
 
                                 Text {
