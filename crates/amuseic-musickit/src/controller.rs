@@ -164,6 +164,7 @@ pub struct MusicKitController {
     snapshot_tx: broadcast::Sender<PlaybackSnapshot>,
     position_tx: broadcast::Sender<PositionTick>,
     play_seq: AtomicU64,
+    prefetch_seq: AtomicU64,
     autoplay_notify: Arc<Notify>,
     autoplay_inflight: AtomicBool,
     listening_history_enabled: AtomicBool,
@@ -230,6 +231,7 @@ impl MusicKitController {
             snapshot_tx,
             position_tx,
             play_seq: AtomicU64::new(0),
+            prefetch_seq: AtomicU64::new(0),
             autoplay_notify: Arc::new(Notify::new()),
             autoplay_inflight: AtomicBool::new(false),
             listening_history_enabled: AtomicBool::new(true),
@@ -965,6 +967,7 @@ impl MusicKitController {
             g.queue.play_next(items, clear);
             empty
         };
+        self.clear_prepared_next().await;
         let len = self.inner.read().await.queue.items.len();
         self.instance
             .emit(MusicKitEvent::QueueItemsDidChange { len });
@@ -989,6 +992,7 @@ impl MusicKitController {
             g.queue.play_later(items);
             empty
         };
+        self.clear_prepared_next().await;
         let len = self.inner.read().await.queue.items.len();
         self.instance
             .emit(MusicKitEvent::QueueItemsDidChange { len });
@@ -1013,6 +1017,7 @@ impl MusicKitController {
             g.queue.play_at(slot, items);
             empty
         };
+        self.clear_prepared_next().await;
         let len = self.inner.read().await.queue.items.len();
         self.instance
             .emit(MusicKitEvent::QueueItemsDidChange { len });
@@ -1026,10 +1031,18 @@ impl MusicKitController {
         {
             let mut g = self.inner.write().await;
             g.crossfade_config = config;
+        }
+        self.backend.set_crossfade_config(config);
+        self.clear_prepared_next().await;
+    }
+
+    async fn clear_prepared_next(&self) {
+        self.prefetch_seq.fetch_add(1, Ordering::SeqCst);
+        {
+            let mut g = self.inner.write().await;
             g.prefetched_for_seq = None;
             g.prefetched_stream_for_seq = None;
         }
-        self.backend.set_crossfade_config(config);
         self.backend.clear_next().await;
     }
 
@@ -1233,9 +1246,15 @@ impl MusicKitController {
         (plan, next_loudness_db)
     }
 
+    fn prefetch_is_current(&self, play_seq: u64, prefetch_seq: u64) -> bool {
+        self.play_seq.load(Ordering::SeqCst) == play_seq
+            && self.prefetch_seq.load(Ordering::SeqCst) == prefetch_seq
+    }
+
     async fn maybe_prefetch_next(self: &Arc<Self>, current_dur_ms: u64, early: bool) {
-        let cur_seq = self.play_seq.load(Ordering::SeqCst);
         let (
+            cur_seq,
+            prefetch_seq,
             next_item_opt,
             cur_item_opt,
             is_shuffled,
@@ -1251,6 +1270,8 @@ impl MusicKitController {
             if g.is_video || g.loading_video {
                 return;
             }
+            let cur_seq = self.play_seq.load(Ordering::SeqCst);
+            let prefetch_seq = self.prefetch_seq.load(Ordering::SeqCst);
             let next_item = g.queue.peek_next_item().cloned();
             let cur_item = g.queue.current_item().cloned();
             let is_shuffled = g.queue.shuffle_mode == PlayerShuffleMode::On;
@@ -1274,6 +1295,8 @@ impl MusicKitController {
                 g.prefetched_stream_for_seq = Some(cur_seq);
             }
             (
+                cur_seq,
+                prefetch_seq,
                 next_item,
                 cur_item,
                 is_shuffled,
@@ -1307,7 +1330,7 @@ impl MusicKitController {
                     if !full_prepare {
                         return;
                     }
-                    if ctrl.play_seq.load(Ordering::SeqCst) != cur_seq {
+                    if !ctrl.prefetch_is_current(cur_seq, prefetch_seq) {
                         return;
                     }
                     let (plan, next_loudness_db) = ctrl
@@ -1322,7 +1345,7 @@ impl MusicKitController {
                             &lang,
                         )
                         .await;
-                    if ctrl.play_seq.load(Ordering::SeqCst) != cur_seq {
+                    if !ctrl.prefetch_is_current(cur_seq, prefetch_seq) {
                         return;
                     }
                     let meta = MediaMetadata {
@@ -1385,7 +1408,7 @@ impl MusicKitController {
             else {
                 return;
             };
-            if ctrl.play_seq.load(Ordering::SeqCst) != cur_seq {
+            if !ctrl.prefetch_is_current(cur_seq, prefetch_seq) {
                 return;
             }
 
@@ -1440,7 +1463,7 @@ impl MusicKitController {
                 )
                 .await;
 
-            if ctrl.play_seq.load(Ordering::SeqCst) != cur_seq {
+            if !ctrl.prefetch_is_current(cur_seq, prefetch_seq) {
                 return;
             }
 
@@ -2603,6 +2626,7 @@ impl MusicKitController {
             g.queue.set_shuffle_mode(next);
             next
         };
+        self.clear_prepared_next().await;
         self.instance
             .emit(MusicKitEvent::ShuffleModeDidChange(mode));
         self.emit_snapshot().await;
@@ -2619,6 +2643,7 @@ impl MusicKitController {
             g.queue.set_repeat_mode(next);
             next
         };
+        self.clear_prepared_next().await;
         self.instance.emit(MusicKitEvent::RepeatModeDidChange(mode));
         self.emit_snapshot().await;
     }
@@ -2632,6 +2657,9 @@ impl MusicKitController {
             }
             (g.queue.autoplay_enabled, g.queue.items.len())
         };
+        if !enabled {
+            self.clear_prepared_next().await;
+        }
         self.instance
             .emit(MusicKitEvent::AutoplayModeDidChange(enabled));
         if !enabled {
@@ -2671,6 +2699,7 @@ impl MusicKitController {
             (ok, is_cur)
         };
         if removed {
+            self.clear_prepared_next().await;
             let len = self.inner.read().await.queue.items.len();
             self.instance
                 .emit(MusicKitEvent::QueueItemsDidChange { len });
@@ -2706,6 +2735,7 @@ impl MusicKitController {
         if !removed {
             return;
         }
+        self.clear_prepared_next().await;
         self.instance
             .emit(MusicKitEvent::QueueItemsDidChange { len });
         if was_current && len > 0 {
@@ -2720,6 +2750,7 @@ impl MusicKitController {
     pub async fn move_queue_items(&self, indices: &[usize], slot: usize) {
         let moved = self.inner.write().await.queue.move_items(indices, slot);
         if moved {
+            self.clear_prepared_next().await;
             let len = self.inner.read().await.queue.items.len();
             self.instance
                 .emit(MusicKitEvent::QueueItemsDidChange { len });
@@ -2733,6 +2764,7 @@ impl MusicKitController {
             g.queue.clear_upcoming();
             g.queue.autoplay_enabled
         };
+        self.clear_prepared_next().await;
         let len = self.inner.read().await.queue.items.len();
         self.instance
             .emit(MusicKitEvent::QueueItemsDidChange { len });

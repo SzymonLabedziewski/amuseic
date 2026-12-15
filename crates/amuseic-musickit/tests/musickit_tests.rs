@@ -1,7 +1,7 @@
 use amuseic_api::activity::{DEFAULT_PLAY_ACTIVITY_URL, PlayActivityClient};
 use amuseic_api::client::AmpClient;
 use amuseic_core::models::TrackItem;
-use amuseic_musickit::controller::MusicKitController;
+use amuseic_musickit::controller::{MusicKitController, PersistedPlaybackState};
 use amuseic_musickit::instance::{
     MusicKitConfig, MusicKitInstance, PlaybackStates, PlayerRepeatMode, PlayerShuffleMode,
 };
@@ -9,7 +9,10 @@ use amuseic_musickit::media_item::{MediaItem, MediaItemState};
 use amuseic_musickit::queue::{AdvanceOutcome, QueueManager};
 use amuseic_musickit::resolver::{MKPlayableAssetResolver, ResolverOptions};
 use amuseic_musickit::storekit::{InMemoryCredentialStore, Reflector, StoreKit, StoreKitEndpoints};
-use amuseic_playback::NativeHlsBackend;
+use amuseic_playback::{
+    AudioFormat, BackendState, BoxFuture, LoadSource, NativeHlsBackend, PlaybackBackend,
+    PlaybackError, PlaybackEvent,
+};
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -67,6 +70,108 @@ fn make_wav_file(name: &str) -> std::path::PathBuf {
     let path = std::env::temp_dir().join(format!("amuseic_mk_{name}_{stamp}.wav"));
     std::fs::write(&path, out).unwrap();
     path
+}
+
+struct CountingBackend {
+    clears: AtomicUsize,
+    tx: tokio::sync::broadcast::Sender<PlaybackEvent>,
+}
+
+impl CountingBackend {
+    fn new() -> Self {
+        let (tx, _) = tokio::sync::broadcast::channel(8);
+        Self {
+            clears: AtomicUsize::new(0),
+            tx,
+        }
+    }
+}
+
+impl PlaybackBackend for CountingBackend {
+    fn load(&self, _source: LoadSource) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn play(&self) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn pause(&self) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn stop(&self) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn seek(&self, _position_ms: u64) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn set_volume(&self, _volume: f32) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async { Ok(()) })
+    }
+    fn state(&self) -> BackendState {
+        BackendState::Idle
+    }
+    fn position_ms(&self) -> u64 {
+        0
+    }
+    fn duration_ms(&self) -> u64 {
+        0
+    }
+    fn current_format(&self) -> AudioFormat {
+        AudioFormat::Unknown
+    }
+    fn subscribe(&self) -> tokio::sync::broadcast::Receiver<PlaybackEvent> {
+        self.tx.subscribe()
+    }
+    fn clear_next(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            self.clears.fetch_add(1, Ordering::SeqCst);
+        })
+    }
+}
+
+#[tokio::test]
+async fn queue_mutations_clear_prepared_next() {
+    let store = Arc::new(InMemoryCredentialStore::new());
+    let http = reqwest::Client::new();
+    let reflector = Reflector::with_domain_bases(http.clone(), Vec::new());
+    let sk = Arc::new(StoreKit::with_dependencies(
+        "dev-tok",
+        store,
+        reflector,
+        http,
+        StoreKitEndpoints::default(),
+    ));
+    let instance = MusicKitInstance::new(MusicKitConfig::default(), sk);
+    let client = Arc::new(AmpClient::with_base_url("http://127.0.0.1:1").unwrap());
+    let backend = Arc::new(CountingBackend::new());
+    let activity = PlayActivityClient::new(reqwest::Client::new(), "http://127.0.0.1:1/play");
+    let ctrl = MusicKitController::new(instance, client, backend.clone(), activity);
+
+    let items: Vec<MediaItem> = ["1", "2"]
+        .iter()
+        .map(|id| MediaItem::from_track_item(&sample_track(id, ""), None))
+        .collect();
+    ctrl.restore_persisted_state(PersistedPlaybackState {
+        items: items.clone(),
+        unshuffled_items: items,
+        history: Vec::new(),
+        current_index: Some(0),
+        shuffle_mode: PlayerShuffleMode::Off,
+        repeat_mode: PlayerRepeatMode::Off,
+        autoplay_enabled: false,
+        context_container_id: None,
+        volume: 0.8,
+        muted: false,
+        saved_volume: 0.8,
+        position_ms: 0,
+    })
+    .await;
+
+    ctrl.insert_tracks_at(vec![sample_track("3", "")], 1).await;
+    assert_eq!(backend.clears.load(Ordering::SeqCst), 1);
+
+    ctrl.play_next_tracks(vec![sample_track("4", "")], false)
+        .await;
+    assert_eq!(backend.clears.load(Ordering::SeqCst), 2);
 }
 
 #[test]
