@@ -162,7 +162,7 @@ Item {
             && root.windowActive
             && !root.paused
             && (!root.pauseForFullScreenModal || !Theme.fullScreenModalOpen)
-            && root.nearViewport
+            && root.inViewport
         )
     )
 
@@ -351,7 +351,7 @@ Item {
             videoLoadTimer.stop()
             if (root._videoLoaded) {
                 const hidden = !root.visible || !root.windowActive || (root.pauseForFullScreenModal && Theme.fullScreenModalOpen)
-                const nextInterval = hidden ? 6000 : 18000
+                const nextInterval = hidden ? 400 : 4000
                 if (!videoUnloadTimer.running || nextInterval < videoUnloadTimer.interval) {
                     videoUnloadTimer.interval = nextInterval
                     videoUnloadTimer.restart()

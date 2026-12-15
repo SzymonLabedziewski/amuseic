@@ -1570,12 +1570,64 @@ QImage decodeImageBytes(const QByteArray &bytes, const QSize &targetSize, bool i
     return img;
 }
 
+struct SharedArtworkTexKey {
+    QQuickWindow *window = nullptr;
+    QString url;
+    int width = 0;
+    int height = 0;
+
+    bool operator==(const SharedArtworkTexKey &o) const {
+        return window == o.window && width == o.width && height == o.height && url == o.url;
+    }
+};
+
+inline size_t qHash(const SharedArtworkTexKey &k, size_t seed = 0) {
+    return qHashMulti(seed, k.window, k.url, k.width, k.height);
+}
+
+class SharedArtworkTextureCache {
+public:
+    std::shared_ptr<QSGTexture> find(const SharedArtworkTexKey &key) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        auto it = m_entries.find(key);
+        if (it == m_entries.end()) {
+            return nullptr;
+        }
+        auto sp = it.value().lock();
+        if (!sp) {
+            m_entries.erase(it);
+        }
+        return sp;
+    }
+
+    void insert(const SharedArtworkTexKey &key, const std::shared_ptr<QSGTexture> &tex) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_entries.size() > 512) {
+            for (auto it = m_entries.begin(); it != m_entries.end(); ) {
+                if (it.value().expired()) {
+                    it = m_entries.erase(it);
+                } else {
+                    ++it;
+                }
+            }
+        }
+        m_entries.insert(key, tex);
+    }
+
+private:
+    std::mutex m_mutex;
+    QHash<SharedArtworkTexKey, std::weak_ptr<QSGTexture>> m_entries;
+};
+
+SharedArtworkTextureCache &sharedArtworkTextureCache() {
+    static SharedArtworkTextureCache cache;
+    return cache;
+}
+
 class RoundedImageNode : public QSGGeometryNode {
 public:
-    ~RoundedImageNode() override {
-        delete texture;
-    }
-    QSGTexture *texture = nullptr;
+    ~RoundedImageNode() override = default;
+    std::shared_ptr<QSGTexture> texture;
 };
 }
 
@@ -1847,14 +1899,27 @@ QSGNode *RoundedArtworkItem::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeDa
             delete node;
             return nullptr;
         }
-        delete node->texture;
-        QQuickWindow::CreateTextureOptions texOpts = m_image.hasAlphaChannel()
-            ? QQuickWindow::TextureHasAlphaChannel
-            : QQuickWindow::TextureIsOpaque;
-        texOpts |= QQuickWindow::TextureCanUseAtlas;
-        node->texture = window()->createTextureFromImage(m_image, texOpts);
-        mat->setTexture(node->texture);
-        m_imageSize = m_image.size();
+        const QSize nextImgSize = m_image.size();
+        const SharedArtworkTexKey texKey{window(), m_source.toString(), nextImgSize.width(), nextImgSize.height()};
+        std::shared_ptr<QSGTexture> sharedTex = !texKey.url.isEmpty()
+            ? sharedArtworkTextureCache().find(texKey)
+            : nullptr;
+        if (!sharedTex) {
+            QQuickWindow::CreateTextureOptions texOpts = m_image.hasAlphaChannel()
+                ? QQuickWindow::TextureHasAlphaChannel
+                : QQuickWindow::TextureIsOpaque;
+            texOpts |= QQuickWindow::TextureCanUseAtlas;
+            QSGTexture *rawTex = window()->createTextureFromImage(m_image, texOpts);
+            if (rawTex) {
+                sharedTex = std::shared_ptr<QSGTexture>(rawTex);
+                if (!texKey.url.isEmpty()) {
+                    sharedArtworkTextureCache().insert(texKey, sharedTex);
+                }
+            }
+        }
+        node->texture = std::move(sharedTex);
+        mat->setTexture(node->texture.get());
+        m_imageSize = nextImgSize;
         m_image = QImage();
         m_textureDirty = false;
         node->markDirty(QSGNode::DirtyMaterial);

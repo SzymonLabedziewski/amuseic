@@ -1308,10 +1308,19 @@ ApplicationWindow {
             readonly property real swipeProgress: Math.max(0, Math.min(1, swipeOffset / Math.max(1, swipeContentWidth)))
             readonly property real swipeThreshold: Math.min(160, Math.max(96, swipeContentWidth * 0.16))
 
+            Timer {
+                id: deferredGcTimer
+                interval: 1500
+                repeat: false
+                onTriggered: gc()
+            }
+
             function _clearEntries(list) {
+                if (list.length === 0) return
                 for (let i = 0; i < list.length; i++) {
                     if (list[i]) list[i].destroy()
                 }
+                deferredGcTimer.restart()
             }
 
             function _createEntry(path) {
@@ -1350,10 +1359,15 @@ ApplicationWindow {
                 const entry = _createEntry(path)
                 if (entry) {
                     b.push(entry)
-                    while (b.length > 8) {
+                    let evicted = false
+                    while (b.length > 4) {
                         const oldest = b.shift()
-                        if (oldest) oldest.destroy()
+                        if (oldest) {
+                            oldest.destroy()
+                            evicted = true
+                        }
                     }
+                    if (evicted) deferredGcTimer.restart()
                     entry.playEnterAnim()
                 }
                 _backEntries = b
@@ -1381,10 +1395,15 @@ ApplicationWindow {
                 const f = _forwardEntries.slice()
                 if (popped) {
                     f.push(popped)
-                    while (f.length > 4) {
+                    let evicted = false
+                    while (f.length > 2) {
                         const oldestFwd = f.shift()
-                        if (oldestFwd) oldestFwd.destroy()
+                        if (oldestFwd) {
+                            oldestFwd.destroy()
+                            evicted = true
+                        }
                     }
+                    if (evicted) deferredGcTimer.restart()
                 }
                 const prev = b[b.length - 1]
                 if (prev) {
