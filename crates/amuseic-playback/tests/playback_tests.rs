@@ -634,6 +634,7 @@ fn decodes_ffmpeg_alac_lossless_and_eac3_fmp4_streams() {
     );
 
     unsafe { std::env::set_var("AMUSEIC_HEADLESS_AUDIO", "1") };
+    unsafe { std::env::set_var("AMUSEIC_NO_KEYCHAIN", "1") };
     let rt = tokio::runtime::Runtime::new().unwrap();
     rt.block_on(async {
         let backend = NativeHlsBackend::new(reqwest::Client::new());
