@@ -787,14 +787,27 @@ impl LibraryStore {
         }
     }
 
-    pub fn invalidate_all_details(&self) {
-        {
-            let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
-            guard.details.clear();
+    /// Called after a library sync with the collections that refetched successfully,
+    /// so one failed collection doesn't leave the others' detail pages stale.
+    pub fn invalidate_details_after_sync(
+        &self,
+        synced: &[LibraryCollection],
+        playlist_fingerprints: &[(String, String)],
+        force_full: bool,
+    ) {
+        if synced.contains(&LibraryCollection::Albums) {
+            self.invalidate_details_of_kind(LibraryDetailKind::Album);
         }
-        if let Some(details_dir) = self.root_dir.as_deref().map(|d| d.join("details")) {
-            let _ = std::fs::remove_dir_all(details_dir);
+        if synced.contains(&LibraryCollection::Artists) {
+            self.invalidate_details_of_kind(LibraryDetailKind::Artist);
         }
+        if synced.contains(&LibraryCollection::Playlists) {
+            self.invalidate_details_of_kind(LibraryDetailKind::PlaylistFolder);
+            if force_full {
+                self.invalidate_details_of_kind(LibraryDetailKind::Playlist);
+            }
+        }
+        self.invalidate_changed_playlist_details(playlist_fingerprints);
     }
 
     pub fn invalidate_changed_playlist_details(
@@ -1354,6 +1367,58 @@ mod tests {
         assert!(
             store
                 .get_detail(LibraryDetailKind::Playlist, "p.2", "en-GB")
+                .is_some()
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn synced_collections_drop_their_detail_pages_even_when_others_failed() {
+        let base = temp_base("synced-details");
+        let store = LibraryStore::new(Some(base.clone()));
+        for (kind, id) in [
+            (LibraryDetailKind::Album, "l.1"),
+            (LibraryDetailKind::Artist, "r.1"),
+            (LibraryDetailKind::Playlist, "p.1"),
+            (LibraryDetailKind::PlaylistFolder, "p.f1"),
+        ] {
+            store.save_detail(kind, id, "en-GB", PageData::default());
+        }
+
+        // Songs failed, so only Albums is reported as synced.
+        store.invalidate_details_after_sync(&[LibraryCollection::Albums], &[], false);
+
+        let reloaded = LibraryStore::new(Some(base.clone()));
+        for s in [&store, &reloaded] {
+            assert!(
+                s.get_detail(LibraryDetailKind::Album, "l.1", "en-GB")
+                    .is_none()
+            );
+            assert!(
+                s.get_detail(LibraryDetailKind::Artist, "r.1", "en-GB")
+                    .is_some()
+            );
+            assert!(
+                s.get_detail(LibraryDetailKind::Playlist, "p.1", "en-GB")
+                    .is_some()
+            );
+        }
+
+        store.invalidate_details_after_sync(&[LibraryCollection::Playlists], &[], true);
+        assert!(
+            store
+                .get_detail(LibraryDetailKind::Playlist, "p.1", "en-GB")
+                .is_none()
+        );
+        assert!(
+            store
+                .get_detail(LibraryDetailKind::PlaylistFolder, "p.f1", "en-GB")
+                .is_none()
+        );
+        assert!(
+            store
+                .get_detail(LibraryDetailKind::Artist, "r.1", "en-GB")
                 .is_some()
         );
 

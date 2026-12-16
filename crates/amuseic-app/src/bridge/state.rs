@@ -7,7 +7,7 @@ use amuseic_core::models::{LockupItem, PinItem};
 use amuseic_musickit::controller::{MusicKitController, PersistedPlaybackState};
 use amuseic_musickit::instance::{MusicKitConfig, MusicKitInstance};
 use amuseic_musickit::library_store::{
-    LibraryCollection, LibraryDetailKind, LibraryProbeSnapshot, LibraryStore, LibrarySyncProgress,
+    LibraryCollection, LibraryProbeSnapshot, LibraryStore, LibrarySyncProgress,
     RECENTLY_ADDED_PROBE_LIMIT, now_unix_secs,
 };
 use amuseic_musickit::storekit::{CredentialStore, KeychainWithFallbackStore, StoreKit};
@@ -757,6 +757,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
 
     let total_steps = needed.len() as u32;
     let mut any_updated = false;
+    let mut synced: Vec<LibraryCollection> = Vec::new();
     let mut updated_playlists: Option<Vec<LockupItem>> = None;
     let mut first_error: Option<String> = None;
 
@@ -784,6 +785,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                             store.save_playlists(items.clone());
                             updated_playlists = Some(items);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -800,6 +802,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                         if library_sync_is_current(epoch) {
                             store.save_made_for_you(items);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -816,6 +819,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                         if library_sync_is_current(epoch) {
                             store.save_recently_added(items);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -835,6 +839,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                         if library_sync_is_current(epoch) {
                             store.save_albums(items);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -851,6 +856,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                         if library_sync_is_current(epoch) {
                             store.save_artists(items);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -866,6 +872,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                             store.save_songs(tracks.clone());
                             crate::library_cache::save_library_snapshot(&tracks, &lang, None);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -882,6 +889,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                         if library_sync_is_current(epoch) {
                             store.save_music_videos(items, page.tracks);
                             any_updated = true;
+                            synced.push(collection);
                         }
                     }
                     Err(err) => {
@@ -897,6 +905,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
         return;
     }
 
+    store.invalidate_details_after_sync(&synced, &probe.playlist_fingerprints, force_full);
     let finished_unix = now_unix_secs();
     if let Some(err) = first_error {
         publish_library_sync_progress(LibrarySyncProgress {
@@ -909,20 +918,6 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
             error: err,
         });
     } else {
-        if force_full {
-            store.invalidate_all_details();
-        } else {
-            store.invalidate_changed_playlist_details(&probe.playlist_fingerprints);
-            if needed.contains(&LibraryCollection::Albums) {
-                store.invalidate_details_of_kind(LibraryDetailKind::Album);
-            }
-            if needed.contains(&LibraryCollection::Artists) {
-                store.invalidate_details_of_kind(LibraryDetailKind::Artist);
-            }
-            if needed.contains(&LibraryCollection::Playlists) {
-                store.invalidate_details_of_kind(LibraryDetailKind::PlaylistFolder);
-            }
-        }
         let full_done = force_full || needed.len() == LibraryCollection::ALL.len();
         store.record_probe_commit(&probe, &lang, finished_unix, full_done);
         publish_library_sync_progress(LibrarySyncProgress {
