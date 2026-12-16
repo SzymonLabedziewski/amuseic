@@ -456,4 +456,11 @@ pub trait PlaybackBackend: Send + Sync {
             ))
         })
     }
+    /// Resolves with the current track's audio once the decoder has fetched it all;
+    /// errors if the track is replaced first.
+    fn capture_current_stream(
+        &self,
+    ) -> Option<BoxFuture<'static, Result<RawAudioPackage, PlaybackError>>> {
+        None
+    }
 }

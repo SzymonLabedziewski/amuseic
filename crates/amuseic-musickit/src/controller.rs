@@ -150,6 +150,8 @@ struct ControllerInner {
     crossfade_config: CrossfadeConfig,
     prefetched_for_seq: Option<u64>,
     prefetched_stream_for_seq: Option<u64>,
+    /// Quality the prepared next track was fetched at; None when it must not be temp-cached (preview or unknown).
+    prefetched_cache_quality: Option<AudioQuality>,
     timed_metadata: Option<TimedMetadata>,
     pending_resume_position_ms: Option<u64>,
 }
@@ -218,6 +220,7 @@ impl MusicKitController {
             crossfade_config: CrossfadeConfig::default(),
             prefetched_for_seq: None,
             prefetched_stream_for_seq: None,
+            prefetched_cache_quality: None,
             timed_metadata: None,
             pending_resume_position_ms: None,
         }));
@@ -565,7 +568,7 @@ impl MusicKitController {
                 self.send_play_end_async(PlayActivityEndReasonType::NaturalEndOfTrack)
                     .await;
                 let _ = self.play_seq.fetch_add(1, Ordering::SeqCst);
-                let (cur_idx, cur_item, meta_opt) = {
+                let (cur_idx, cur_item, meta_opt, next_quality) = {
                     let mut g = self.inner.write().await;
                     let _ = g.queue.advance_on_end();
                     g.position_ms = position_ms;
@@ -584,6 +587,7 @@ impl MusicKitController {
                     let idx = g.queue.current_index;
                     let item = g.queue.current_item().cloned();
                     let is_prev = g.is_preview;
+                    let next_quality = g.prefetched_cache_quality.take();
                     let meta = item.as_ref().map(|m| MediaMetadata {
                         title: m.title.clone(),
                         artist: m.artist_name.clone(),
@@ -597,8 +601,15 @@ impl MusicKitController {
                         is_preview: is_prev,
                         audio_format: format,
                     });
-                    (idx, item, meta)
+                    (idx, item, meta, next_quality)
                 };
+                if let Some(item) = cur_item.as_ref()
+                    && let Some(quality) = next_quality
+                    && !item.is_live
+                    && self.offline.is_cache_enabled()
+                {
+                    self.start_temp_cache(item, duration_ms, quality);
+                }
                 self.instance
                     .emit(MusicKitEvent::QueuePositionDidChange { position: cur_idx });
                 self.instance
@@ -1050,6 +1061,7 @@ impl MusicKitController {
             let mut g = self.inner.write().await;
             g.prefetched_for_seq = None;
             g.prefetched_stream_for_seq = None;
+            g.prefetched_cache_quality = None;
         }
         self.backend.clear_next().await;
     }
@@ -1389,7 +1401,12 @@ impl MusicKitController {
                         offline_segments,
                         ..Default::default()
                     };
-                    let _ = ctrl.backend.prepare_next(src, plan).await;
+                    if ctrl.backend.prepare_next(src, plan).await.is_ok()
+                        && ctrl.prefetch_is_current(cur_seq, prefetch_seq)
+                    {
+                        let mut g = ctrl.inner.write().await;
+                        g.prefetched_cache_quality = Some(audio_quality);
+                    }
                     return;
                 }
             }
@@ -1485,13 +1502,14 @@ impl MusicKitController {
                 return;
             }
 
+            let next_is_preview = resolved.is_preview;
             let meta = MediaMetadata {
                 title: next_item.title.clone(),
                 artist: next_item.artist_name.clone(),
                 album: next_item.album_name.clone(),
                 artwork_url: next_item.artwork_url_for(300, 300, 2.0),
                 duration_ms: next_item.duration_ms,
-                is_preview: resolved.is_preview,
+                is_preview: next_is_preview,
                 audio_format: resolved.audio_format,
             };
             let eff_adam_id = resolved
@@ -1519,7 +1537,12 @@ impl MusicKitController {
                 preloaded_bytes: None,
                 offline_segments: None,
             };
-            let _ = ctrl.backend.prepare_next(src, plan).await;
+            if ctrl.backend.prepare_next(src, plan).await.is_ok()
+                && ctrl.prefetch_is_current(cur_seq, prefetch_seq)
+            {
+                let mut g = ctrl.inner.write().await;
+                g.prefetched_cache_quality = (!next_is_preview).then_some(audio_quality);
+            }
         });
     }
 }
@@ -1558,7 +1581,7 @@ enum LoadOutcome {
     LocalFailed,
     AudioReady {
         be_dur: u64,
-        bg_cache_source: Option<LoadSource>,
+        bg_cache: bool,
         audio_quality: AudioQuality,
         is_preview: bool,
     },
@@ -1648,7 +1671,7 @@ impl MusicKitController {
                 LoadOutcome::Preempted => return Ok(()),
                 LoadOutcome::AudioReady {
                     be_dur,
-                    bg_cache_source,
+                    bg_cache,
                     audio_quality,
                     is_preview,
                 } => {
@@ -1657,7 +1680,7 @@ impl MusicKitController {
                             media_item,
                             resume_pos,
                             be_dur,
-                            bg_cache_source,
+                            bg_cache,
                             audio_quality,
                             is_preview,
                             true,
@@ -1679,7 +1702,7 @@ impl MusicKitController {
             LoadOutcome::Preempted | LoadOutcome::VideoReady | LoadOutcome::LocalFailed => Ok(()),
             LoadOutcome::AudioReady {
                 be_dur,
-                bg_cache_source,
+                bg_cache,
                 audio_quality,
                 is_preview,
             } => {
@@ -1687,7 +1710,7 @@ impl MusicKitController {
                     media_item,
                     resume_pos,
                     be_dur,
-                    bg_cache_source,
+                    bg_cache,
                     audio_quality,
                     is_preview,
                     false,
@@ -1920,7 +1943,7 @@ impl MusicKitController {
                 }
                 Ok(LoadOutcome::AudioReady {
                     be_dur,
-                    bg_cache_source: None,
+                    bg_cache: false,
                     audio_quality,
                     is_preview: false,
                 })
@@ -2029,7 +2052,6 @@ impl MusicKitController {
                 is_auth,
             } => {
                 let mut loaded_is_preview = is_preview;
-                let bg_cache_source = load_source.clone();
                 let load_res = self.backend.load(load_source).await;
                 if self.play_seq.load(Ordering::SeqCst) != my_seq
                     || load_res
@@ -2096,10 +2118,55 @@ impl MusicKitController {
 
                 Ok(LoadOutcome::AudioReady {
                     be_dur,
-                    bg_cache_source: Some(bg_cache_source),
+                    bg_cache: true,
                     audio_quality,
                     is_preview: loaded_is_preview,
                 })
+            }
+        }
+    }
+
+    fn start_temp_cache(&self, media_item: &MediaItem, be_dur: u64, audio_quality: AudioQuality) {
+        let tid = media_item.id.clone();
+        let cid = media_item
+            .play_params
+            .catalog_id
+            .clone()
+            .unwrap_or_default();
+        let canon = canonical_track_id(&tid, &cid);
+        if !canon.is_empty() && self.offline.try_begin_temp_cache(&canon, audio_quality) {
+            match self.backend.capture_current_stream() {
+                Some(capture) => {
+                    let offline = Arc::clone(&self.offline);
+                    let sem = Arc::clone(&self.temp_cache_sem);
+                    let dur_ms = be_dur.max(media_item.duration_ms);
+                    tokio::spawn(async move {
+                        struct TempCacheGuard {
+                            offline: Arc<OfflineStorageManager>,
+                            canon: String,
+                            quality: AudioQuality,
+                        }
+                        impl Drop for TempCacheGuard {
+                            fn drop(&mut self) {
+                                self.offline.finish_temp_cache(&self.canon, self.quality);
+                            }
+                        }
+                        let _guard = TempCacheGuard {
+                            offline: Arc::clone(&offline),
+                            canon,
+                            quality: audio_quality,
+                        };
+                        let Ok(package) = capture.await else {
+                            return;
+                        };
+                        let Ok(_permit) = sem.acquire_owned().await else {
+                            return;
+                        };
+                        let _ =
+                            offline.store_temp_cache(&tid, &cid, audio_quality, dur_ms, &package);
+                    });
+                }
+                None => self.offline.finish_temp_cache(&canon, audio_quality),
             }
         }
     }
@@ -2109,53 +2176,18 @@ impl MusicKitController {
         media_item: &MediaItem,
         resume_pos: Option<u64>,
         be_dur: u64,
-        bg_cache_source: Option<LoadSource>,
+        bg_cache: bool,
         audio_quality: AudioQuality,
         loaded_is_preview: bool,
         is_local: bool,
     ) -> Result<(), ControllerError> {
-        if let Some(bg_cache_source) = bg_cache_source
+        if bg_cache
             && !loaded_is_preview
             && !media_item.is_live
             && self.offline.is_cache_enabled()
+            && !resume_pos.is_some_and(|ms| ms > 0)
         {
-            let tid = media_item.id.clone();
-            let cid = media_item
-                .play_params
-                .catalog_id
-                .clone()
-                .unwrap_or_default();
-            let canon = canonical_track_id(&tid, &cid);
-            if !canon.is_empty() && self.offline.try_begin_temp_cache(&canon, audio_quality) {
-                let offline = Arc::clone(&self.offline);
-                let backend = Arc::clone(&self.backend);
-                let sem = Arc::clone(&self.temp_cache_sem);
-                let dur_ms = be_dur.max(media_item.duration_ms);
-                tokio::spawn(async move {
-                    struct TempCacheGuard {
-                        offline: Arc<OfflineStorageManager>,
-                        canon: String,
-                        quality: AudioQuality,
-                    }
-                    impl Drop for TempCacheGuard {
-                        fn drop(&mut self) {
-                            self.offline.finish_temp_cache(&self.canon, self.quality);
-                        }
-                    }
-                    let _guard = TempCacheGuard {
-                        offline: Arc::clone(&offline),
-                        canon,
-                        quality: audio_quality,
-                    };
-                    let Ok(_permit) = sem.acquire_owned().await else {
-                        return;
-                    };
-                    if let Ok(package) = backend.fetch_raw_offline_package(bg_cache_source).await {
-                        let _ =
-                            offline.store_temp_cache(&tid, &cid, audio_quality, dur_ms, &package);
-                    }
-                });
-            }
+            self.start_temp_cache(media_item, be_dur, audio_quality);
         }
 
         self.backend

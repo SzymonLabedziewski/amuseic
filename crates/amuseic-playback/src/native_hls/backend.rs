@@ -1033,6 +1033,11 @@ impl PlaybackBackend for NativeHlsBackend {
             };
             self.shared.seeking.store(true, Ordering::SeqCst);
             self.shared.seek_seq.fetch_add(1, Ordering::SeqCst);
+            if let Ok(src) = self.shared.current_source.lock()
+                && let Some(ActiveDecodeSource::Segmented(state)) = src.as_ref()
+            {
+                state.abort_capture();
+            }
             self.shared.crossfade_active.store(false, Ordering::SeqCst);
             self.shared.crossfade_frame.store(0, Ordering::SeqCst);
             self.shared.clear_samples();
@@ -1366,6 +1371,56 @@ impl PlaybackBackend for NativeHlsBackend {
                 )),
             }
         })
+    }
+
+    fn capture_current_stream(
+        &self,
+    ) -> Option<BoxFuture<'static, Result<RawAudioPackage, PlaybackError>>> {
+        let src = self.shared.current_source.lock().ok()?.clone()?;
+        let format = self.current_format();
+        match src {
+            ActiveDecodeSource::Progressive(bytes) => Some(Box::pin(async move {
+                Ok(RawAudioPackage::Progressive {
+                    bytes: (*bytes).clone(),
+                    format,
+                })
+            })),
+            ActiveDecodeSource::Segmented(state) => {
+                let rx = state.start_capture()?;
+                let init_plain = Arc::clone(&state.init_plain);
+                let timings: Vec<(u64, u64)> = state
+                    .segments
+                    .lock()
+                    .map(|segs| segs.iter().map(|s| (s.start_ms, s.duration_ms)).collect())
+                    .unwrap_or_default();
+                let total_duration_ms = timings
+                    .last()
+                    .map(|(start_ms, duration_ms)| start_ms.saturating_add(*duration_ms))
+                    .unwrap_or(0);
+                Some(Box::pin(async move {
+                    let captured = rx.await.map_err(|_| {
+                        PlaybackError::Io("stream replaced before capture completed".into())
+                    })?;
+                    let segments = timings
+                        .iter()
+                        .zip(captured)
+                        .map(|(&(start_ms, duration_ms), bytes)| RawHlsSegment {
+                            bytes: Arc::try_unwrap(bytes).unwrap_or_else(|b| (*b).clone()),
+                            start_ms,
+                            duration_ms,
+                        })
+                        .collect();
+                    Ok(RawAudioPackage::SegmentedHls {
+                        init_plain: init_plain.to_vec(),
+                        segments,
+                        total_duration_ms,
+                        format,
+                        encryption: None,
+                    })
+                }))
+            }
+            ActiveDecodeSource::LiveIcy { .. } => None,
+        }
     }
 
     fn prepare_next(

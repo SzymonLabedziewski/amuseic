@@ -7,6 +7,43 @@ use reqwest::Client;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use tokio::sync::oneshot;
+
+/// Collects every decrypted segment the decoder fetches, so the temp cache can reuse them.
+pub(super) struct SegmentCapture {
+    slots: Vec<Option<Arc<Vec<u8>>>>,
+    filled: usize,
+    taken: bool,
+}
+
+impl SegmentCapture {
+    fn new(count: usize) -> Self {
+        Self {
+            slots: vec![None; count],
+            filled: 0,
+            taken: false,
+        }
+    }
+
+    fn insert(&mut self, idx: usize, bytes: Arc<Vec<u8>>) -> Option<Vec<Arc<Vec<u8>>>> {
+        if self.taken {
+            return None;
+        }
+        let slot = self.slots.get_mut(idx)?;
+        if slot.is_none() {
+            *slot = Some(bytes);
+            self.filled += 1;
+        }
+        if self.filled < self.slots.len() {
+            return None;
+        }
+        self.taken = true;
+        self.slots.iter().cloned().collect()
+    }
+}
+
+pub(super) type SegmentCaptureSlot =
+    Mutex<Option<(SegmentCapture, oneshot::Sender<Vec<Arc<Vec<u8>>>>)>>;
 
 pub(super) struct SegmentedFallbackState {
     init_plain: Arc<Vec<u8>>,
@@ -38,6 +75,7 @@ pub(super) struct SegmentedStreamState {
     pub(super) fallback: Option<SegmentedFallbackState>,
     pub(super) drm_cutoff_ms: AtomicU64,
     pub(super) offline_source: Option<Arc<dyn OfflineSegmentSource>>,
+    pub(super) capture: SegmentCaptureSlot,
 }
 
 fn segment_index_for_slice(segs: &[PreparedSegment], target_ms: u64) -> (usize, u64) {
@@ -90,6 +128,7 @@ impl SegmentedStreamState {
             fallback: fb_state,
             drm_cutoff_ms: AtomicU64::new(u64::MAX),
             offline_source: None,
+            capture: Mutex::new(None),
         })
     }
 
@@ -119,6 +158,7 @@ impl SegmentedStreamState {
             fallback: None,
             drm_cutoff_ms: AtomicU64::new(u64::MAX),
             offline_source: Some(source),
+            capture: Mutex::new(None),
         })
     }
 
@@ -135,6 +175,58 @@ impl SegmentedStreamState {
 
     pub(super) fn segment_count(&self) -> usize {
         self.segments.lock().map(|s| s.len()).unwrap_or(0)
+    }
+
+    /// The receiver yields every decrypted segment once all are fetched; it errors when the stream drops first.
+    pub(super) fn start_capture(&self) -> Option<oneshot::Receiver<Vec<Arc<Vec<u8>>>>> {
+        if self.offline_source.is_some() || self.is_live.load(Ordering::Relaxed) {
+            return None;
+        }
+        let count = self.segment_count();
+        if count == 0 {
+            return None;
+        }
+        let mut slot = self.capture.lock().ok()?;
+        if slot.is_some() {
+            return None;
+        }
+        let mut capture = SegmentCapture::new(count);
+        let mut complete = None;
+        if let Ok(cache) = self.cache.lock() {
+            for (&idx, bytes) in cache.iter() {
+                complete = capture.insert(idx, Arc::clone(bytes)).or(complete);
+            }
+        }
+        let (tx, rx) = oneshot::channel();
+        match complete {
+            Some(list) => {
+                let _ = tx.send(list);
+            }
+            None => *slot = Some((capture, tx)),
+        }
+        Some(rx)
+    }
+
+    /// Give up on an in-flight capture so its receiver errors instead of waiting.
+    pub(super) fn abort_capture(&self) {
+        if let Ok(mut slot) = self.capture.lock() {
+            slot.take();
+        }
+    }
+
+    fn feed_capture(&self, idx: usize, bytes: Arc<Vec<u8>>) {
+        let Ok(mut slot) = self.capture.lock() else {
+            return;
+        };
+        let filled = match slot.as_mut() {
+            Some((capture, _)) => capture.insert(idx, bytes),
+            None => return,
+        };
+        if let Some(list) = filled
+            && let Some((_, tx)) = slot.take()
+        {
+            let _ = tx.send(list);
+        }
     }
 
     pub(super) fn segment_index_for_cursor(&self, target_ms: u64) -> (bool, usize, u64) {
@@ -231,6 +323,9 @@ impl SegmentedStreamState {
             }
             cache.insert(idx, Arc::clone(&arc));
         }
+        if self.offline_source.is_none() {
+            self.feed_capture(idx, Arc::clone(&arc));
+        }
         Ok(arc)
     }
 
@@ -239,6 +334,7 @@ impl SegmentedStreamState {
         fb: &SegmentedFallbackState,
         idx: usize,
     ) -> Result<Arc<Vec<u8>>, PlaybackError> {
+        self.abort_capture();
         if let Ok(cache) = fb.cache.lock()
             && let Some(hit) = cache.get(&idx)
         {
@@ -438,4 +534,114 @@ pub(super) enum ActiveDecodeSource {
         content_type: String,
         http: Client,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SegmentCapture, SegmentedStreamState};
+    use crate::hls::PreparedSegment;
+    use reqwest::Client;
+    use std::sync::Arc;
+
+    fn bytes(tag: u8) -> Arc<Vec<u8>> {
+        Arc::new(vec![tag])
+    }
+
+    fn streaming_state() -> Arc<SegmentedStreamState> {
+        let segments = (0..3u64)
+            .map(|i| PreparedSegment {
+                uri: format!("seg{i}.m4s"),
+                byterange: None,
+                start_ms: i * 1000,
+                duration_ms: 1000,
+            })
+            .collect();
+        SegmentedStreamState::new(
+            Client::new(),
+            vec![0xaa],
+            segments,
+            None,
+            None,
+            None,
+            String::new(),
+            false,
+            Some(vec![0]),
+            None,
+        )
+    }
+
+    #[test]
+    fn capture_completes_on_last_fill_in_any_order() {
+        let mut capture = SegmentCapture::new(3);
+        assert!(capture.insert(2, bytes(2)).is_none());
+        assert!(capture.insert(0, bytes(0)).is_none());
+        let full = capture.insert(1, bytes(1)).expect("last fill completes");
+        assert_eq!(full.len(), 3);
+        assert_eq!(*full[0], vec![0]);
+        assert_eq!(*full[1], vec![1]);
+        assert_eq!(*full[2], vec![2]);
+    }
+
+    #[test]
+    fn capture_with_missing_index_never_completes() {
+        let mut capture = SegmentCapture::new(3);
+        assert!(capture.insert(0, bytes(0)).is_none());
+        assert!(capture.insert(2, bytes(2)).is_none());
+        assert!(capture.insert(2, bytes(2)).is_none());
+    }
+
+    #[test]
+    fn capture_ignores_duplicates_and_out_of_range() {
+        let mut capture = SegmentCapture::new(2);
+        assert!(capture.insert(0, bytes(0)).is_none());
+        assert!(capture.insert(0, bytes(9)).is_none());
+        assert!(capture.insert(7, bytes(7)).is_none());
+        let full = capture
+            .insert(1, bytes(1))
+            .expect("completes once both fill");
+        assert_eq!(*full[0], vec![0]);
+    }
+
+    #[test]
+    fn capture_returns_the_list_only_once() {
+        let mut capture = SegmentCapture::new(1);
+        assert!(capture.insert(0, bytes(0)).is_some());
+        assert!(capture.insert(0, bytes(0)).is_none());
+    }
+
+    #[test]
+    fn start_capture_seeds_cache_then_completes_in_index_order() {
+        let state = streaming_state();
+        let mut rx = state.start_capture().expect("capture starts");
+        state.feed_capture(2, bytes(2));
+        state.feed_capture(1, bytes(1));
+        let full = rx.try_recv().expect("capture completes");
+        assert_eq!(full.len(), 3);
+        assert_eq!(*full[0], vec![0]);
+        assert_eq!(*full[1], vec![1]);
+        assert_eq!(*full[2], vec![2]);
+    }
+
+    #[test]
+    fn abort_capture_errors_the_receiver() {
+        let state = streaming_state();
+        let mut rx = state.start_capture().expect("capture starts");
+        state.abort_capture();
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn dropping_the_state_errors_the_receiver() {
+        let state = streaming_state();
+        let mut rx = state.start_capture().expect("capture starts");
+        drop(state);
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn start_capture_only_starts_once() {
+        let state = streaming_state();
+        assert!(state.start_capture().is_some());
+        assert!(state.start_capture().is_none());
+    }
 }
