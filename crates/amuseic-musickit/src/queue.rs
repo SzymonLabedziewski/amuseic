@@ -13,6 +13,7 @@ pub struct QueueManager {
     pub autoplay_enabled: bool,
     pub continuous_station_id: Option<String>,
     pub context_container_id: Option<String>,
+    pub context_title: Option<String>,
 }
 
 impl Default for QueueManager {
@@ -27,6 +28,7 @@ impl Default for QueueManager {
             autoplay_enabled: true,
             continuous_station_id: None,
             context_container_id: None,
+            context_title: None,
         }
     }
 }
@@ -67,6 +69,7 @@ impl QueueManager {
         self.unshuffled_items = new_items.clone();
         self.continuous_station_id = None;
         self.context_container_id = container_id;
+        self.context_title = None;
         if let Some(r) = repeat {
             self.repeat_mode = r;
         }
@@ -92,6 +95,13 @@ impl QueueManager {
             self.current_index = Some(start);
         }
         self.current_item().cloned()
+    }
+
+    pub fn set_context_title(&mut self, title: Option<String>) {
+        self.context_title = title.and_then(|t| {
+            let trimmed = t.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_owned())
+        });
     }
 
     pub fn play_next(&mut self, mut new_items: Vec<MediaItem>, clear: bool) {
@@ -360,6 +370,8 @@ impl QueueManager {
         self.unshuffled_items.clear();
         self.current_index = None;
         self.continuous_station_id = None;
+        self.context_container_id = None;
+        self.context_title = None;
     }
 
     pub fn set_shuffle_mode(&mut self, mode: PlayerShuffleMode) {

@@ -159,6 +159,7 @@ async fn queue_mutations_clear_prepared_next() {
         repeat_mode: PlayerRepeatMode::Off,
         autoplay_enabled: false,
         context_container_id: None,
+        context_title: None,
         volume: 0.8,
         muted: false,
         saved_volume: 0.8,
@@ -842,4 +843,53 @@ async fn seek_ms_emits_scrub_begin_and_updates_start_position() {
     );
 
     let _ = std::fs::remove_file(wav1);
+}
+
+#[tokio::test]
+async fn context_title_propagates_to_snapshot_and_persisted_state() {
+    let make_ctrl = || {
+        let store = Arc::new(InMemoryCredentialStore::new());
+        let http = reqwest::Client::new();
+        let reflector = Reflector::with_domain_bases(http.clone(), Vec::new());
+        let sk = Arc::new(StoreKit::with_dependencies(
+            "dev-tok",
+            store,
+            reflector,
+            http,
+            StoreKitEndpoints::default(),
+        ));
+        let instance = MusicKitInstance::new(MusicKitConfig::default(), sk);
+        let client = Arc::new(AmpClient::with_base_url("http://127.0.0.1:1").unwrap());
+        let backend = Arc::new(CountingBackend::new());
+        let activity = PlayActivityClient::new(reqwest::Client::new(), "http://127.0.0.1:1/play");
+        MusicKitController::new(instance, client, backend, activity)
+    };
+
+    let ctrl = make_ctrl();
+    let tracks = vec![
+        sample_track("101", ""),
+        sample_track("102", ""),
+        sample_track("103", ""),
+    ];
+
+    let _ = ctrl
+        .play_tracks_with_context(
+            tracks,
+            0,
+            false,
+            Some("p.nahjong".to_string()),
+            Some("  Nahjong  ".to_string()),
+        )
+        .await;
+
+    let snap = ctrl.snapshot().await;
+    assert_eq!(snap.queue_context_title, "Nahjong");
+
+    let persisted = ctrl.export_persisted_state().await;
+    assert_eq!(persisted.context_title.as_deref(), Some("Nahjong"));
+
+    let restored_ctrl = make_ctrl();
+    restored_ctrl.restore_persisted_state(persisted).await;
+    let restored_snap = restored_ctrl.snapshot().await;
+    assert_eq!(restored_snap.queue_context_title, "Nahjong");
 }

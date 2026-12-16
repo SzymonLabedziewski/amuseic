@@ -60,6 +60,7 @@ pub struct PlayerBridgeRust {
     pub(super) lyrics_open: bool,
     pub(super) queue_open: bool,
     pub(super) current_index: i32,
+    pub(super) queue_context_title: QString,
     pub(super) queue_json: QString,
     pub(super) history_json: QString,
     pub(super) playback_error: QString,
@@ -146,6 +147,7 @@ impl Default for PlayerBridgeRust {
             lyrics_open: false,
             queue_open: false,
             current_index: -1,
+            queue_context_title: QString::default(),
             queue_json: QString::from("[]"),
             history_json: QString::from("[]"),
             playback_error: QString::default(),
@@ -411,6 +413,10 @@ fn push_snapshot_to_qt(
         qobj.as_mut().set_volume(snap.volume);
         qobj.as_mut().set_is_muted(snap.is_muted);
         qobj.as_mut().set_current_index(snap.current_index);
+        let ctx_q = QString::from(&snap.queue_context_title);
+        if qobj.queue_context_title() != &ctx_q {
+            qobj.as_mut().set_queue_context_title(ctx_q);
+        }
         let queue_q = QString::from(&queue_json);
         if qobj.queue_json() != &queue_q {
             qobj.as_mut().set_queue_json(queue_q);
@@ -560,13 +566,13 @@ async fn resolve_tracks_from_payload_json(
     payload_str: &str,
     sf: &str,
     lang: &str,
-) -> Result<(Vec<TrackItem>, Option<String>), String> {
+) -> Result<(Vec<TrackItem>, Option<String>, Option<String>), String> {
     let val: serde_json::Value =
         serde_json::from_str(payload_str).map_err(|e| format!("invalid payload: {e}"))?;
     if val.is_array() {
         let tracks: Vec<TrackItem> =
             serde_json::from_value(val).map_err(|e| format!("invalid tracks payload: {e}"))?;
-        return Ok((tracks, None));
+        return Ok((tracks, None, None));
     }
     let kind = val
         .get("kind")
@@ -578,6 +584,13 @@ async fn resolve_tracks_from_payload_json(
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_owned();
+    let payload_title = val
+        .get("title")
+        .or_else(|| val.get("name"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
 
     let has_full_track_fields = val.get("preview_url").and_then(|v| v.as_str()).is_some()
         || val.get("track_number").is_some();
@@ -585,7 +598,7 @@ async fn resolve_tracks_from_payload_json(
         && let Some(t) = parse_track_from_payload(&val)
         && (!t.preview_url.is_empty() || !t.id.is_empty())
     {
-        return Ok((vec![t], None));
+        return Ok((vec![t], None, None));
     }
 
     if !id.is_empty() && kind == "downloaded-albums" {
@@ -600,14 +613,20 @@ async fn resolve_tracks_from_payload_json(
                 .then_with(|| a.track_number.cmp(&b.track_number))
                 .then_with(|| a.title.cmp(&b.title))
         });
-        return Ok((album_tracks, Some(id)));
+        return Ok((album_tracks, Some(id), payload_title));
     }
 
     if !id.is_empty() && !kind.is_empty() {
         let tracks = endpoints::fetch_container_tracks(shared_client(), sf, lang, &kind, &id)
             .await
             .map_err(|e| e.to_string())?;
-        return Ok((tracks, Some(id)));
+        let context_title = (!matches!(
+            kind.as_str(),
+            "songs" | "library-songs" | "music-videos" | "library-music-videos" | "uploaded-videos"
+        ))
+        .then_some(payload_title)
+        .flatten();
+        return Ok((tracks, Some(id), context_title));
     }
     Err("missing playable id or track payload".into())
 }
@@ -983,10 +1002,12 @@ impl qobject::PlayerBridge {
         start_index: i32,
         shuffled: bool,
         container_id: &QString,
+        context_title: &QString,
     ) {
         self.as_mut().set_playback_error(QString::default());
         let raw = tracks_json.to_string();
         let cid_str = container_id.to_string();
+        let ctx_str = context_title.to_string();
         let qt_thread = self.qt_thread();
         let ctrl = Arc::clone(shared_controller());
         shared_runtime().spawn(async move {
@@ -1003,8 +1024,15 @@ impl qobject::PlayerBridge {
             let (sf, lang) = current_locale();
             ctrl.set_locale(&sf, &lang).await;
             let cid = (!cid_str.trim().is_empty()).then_some(cid_str);
+            let ctx_title = (!ctx_str.trim().is_empty()).then_some(ctx_str);
             if let Err(err) = ctrl
-                .play_tracks(tracks, start_index.max(0) as usize, shuffled, cid)
+                .play_tracks_with_context(
+                    tracks,
+                    start_index.max(0) as usize,
+                    shuffled,
+                    cid,
+                    ctx_title,
+                )
                 .await
             {
                 let msg = err.to_string();
@@ -1025,8 +1053,11 @@ impl qobject::PlayerBridge {
             ctrl.set_locale(&sf, &lang).await;
             let switch_seq = ctrl.begin_switch().await;
             match resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
-                Ok((tracks, cid)) => {
-                    if let Err(err) = ctrl.play_tracks(tracks, 0, shuffled, cid).await {
+                Ok((tracks, cid, ctx_title)) => {
+                    if let Err(err) = ctrl
+                        .play_tracks_with_context(tracks, 0, shuffled, cid, ctx_title)
+                        .await
+                    {
                         ctrl.abort_switch(switch_seq).await;
                         let msg = err.to_string();
                         let _ = qt_thread
@@ -1048,7 +1079,7 @@ impl qobject::PlayerBridge {
         shared_runtime().spawn(async move {
             let (sf, lang) = current_locale();
             ctrl.set_locale(&sf, &lang).await;
-            if let Ok((tracks, _)) = resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
+            if let Ok((tracks, _, _)) = resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
                 ctrl.play_next_tracks(tracks, false).await;
             }
         });
@@ -1060,7 +1091,7 @@ impl qobject::PlayerBridge {
         shared_runtime().spawn(async move {
             let (sf, lang) = current_locale();
             ctrl.set_locale(&sf, &lang).await;
-            if let Ok((tracks, _)) = resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
+            if let Ok((tracks, _, _)) = resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
                 ctrl.play_later_tracks(tracks).await;
             }
         });
@@ -1073,7 +1104,7 @@ impl qobject::PlayerBridge {
             let (sf, lang) = current_locale();
             ctrl.set_locale(&sf, &lang).await;
             match resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
-                Ok((tracks, _)) => ctrl.insert_tracks_at(tracks, slot.max(0) as usize).await,
+                Ok((tracks, _, _)) => ctrl.insert_tracks_at(tracks, slot.max(0) as usize).await,
                 Err(err) => log_error("playback", &err),
             }
         });
@@ -2278,7 +2309,7 @@ impl qobject::PlayerBridge {
             .set_offline_status_message(QString::from("Preparing album download..."));
         shared_runtime().spawn(async move {
             match resolve_tracks_from_payload_json(&raw, &sf, &lang).await {
-                Ok((tracks, _)) if !tracks.is_empty() => {
+                Ok((tracks, _, _)) if !tracks.is_empty() => {
                     spawn_batch_track_downloads(qt_thread, ctrl, tracks);
                 }
                 Ok(_) => {

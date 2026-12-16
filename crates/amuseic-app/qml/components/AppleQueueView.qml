@@ -90,12 +90,21 @@ Item {
     readonly property bool showContinueSection: root.continueEntries.length > 0 || !root.showAutoplaySection
 
     readonly property string continueSubtitle: {
-        if (continueEntries.length > 0) {
-            const firstAlbum = (continueEntries[0].item && continueEntries[0].item.album_name) || ""
-            if (firstAlbum.length > 0) return Strings.t("Amuseic.UpNext.FromAlbum", { name: firstAlbum })
+        const ctx = playerBridge ? (playerBridge.queue_context_title || "").trim() : ""
+        if (ctx.length > 0) {
+            return Strings.t("Amuseic.UpNext.FromAlbum", { name: ctx })
         }
-        if (playerBridge && playerBridge.track_album && playerBridge.track_album.length > 0) {
-            return Strings.t("Amuseic.UpNext.FromAlbum", { name: playerBridge.track_album })
+        const curAlbum = playerBridge ? (playerBridge.track_album || "").trim() : ""
+        if (continueEntries.length > 0) {
+            if (curAlbum.length === 0) return ""
+            for (let i = 0; i < continueEntries.length; i++) {
+                const a = ((continueEntries[i].item && continueEntries[i].item.album_name) || "").trim()
+                if (a !== curAlbum) return ""
+            }
+            return Strings.t("Amuseic.UpNext.FromAlbum", { name: curAlbum })
+        }
+        if (curAlbum.length > 0) {
+            return Strings.t("Amuseic.UpNext.FromAlbum", { name: curAlbum })
         }
         return ""
     }

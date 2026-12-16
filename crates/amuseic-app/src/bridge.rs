@@ -609,6 +609,7 @@ pub mod qobject {
         #[qproperty(bool, lyrics_open)]
         #[qproperty(bool, queue_open)]
         #[qproperty(i32, current_index)]
+        #[qproperty(QString, queue_context_title)]
         #[qproperty(QString, queue_json)]
         #[qproperty(QString, history_json)]
         #[qproperty(QString, playback_error)]
@@ -663,6 +664,7 @@ pub mod qobject {
             start_index: i32,
             shuffled: bool,
             container_id: &QString,
+            context_title: &QString,
         );
 
         #[qinvokable]

@@ -71,6 +71,8 @@ pub struct PlaybackSnapshot {
     pub volume: f64,
     pub is_muted: bool,
     pub current_index: i32,
+    #[serde(default)]
+    pub queue_context_title: String,
     pub queue: Vec<MediaItem>,
     pub history: Vec<MediaItem>,
     pub status_notice: String,
@@ -107,6 +109,8 @@ pub struct PersistedPlaybackState {
     pub autoplay_enabled: bool,
     #[serde(default)]
     pub context_container_id: Option<String>,
+    #[serde(default)]
+    pub context_title: Option<String>,
     #[serde(default = "default_volume")]
     pub volume: f32,
     #[serde(default)]
@@ -477,6 +481,7 @@ impl MusicKitController {
             volume: f64::from(g.volume),
             is_muted: g.muted,
             current_index: g.queue.current_index.map(|i| i as i32).unwrap_or(-1),
+            queue_context_title: g.queue.context_title.clone().unwrap_or_default(),
             queue: g.queue.items.clone(),
             history: g.queue.history.clone(),
             status_notice: g.status_notice.clone(),
@@ -798,6 +803,7 @@ impl MusicKitController {
             repeat_mode: g.queue.repeat_mode,
             autoplay_enabled: g.queue.autoplay_enabled,
             context_container_id: g.queue.context_container_id.clone(),
+            context_title: g.queue.context_title.clone(),
             volume: g.volume,
             muted: g.muted,
             saved_volume: g.saved_volume,
@@ -825,6 +831,7 @@ impl MusicKitController {
             g.queue.repeat_mode = state.repeat_mode;
             g.queue.autoplay_enabled = state.autoplay_enabled;
             g.queue.context_container_id = state.context_container_id;
+            g.queue.context_title = state.context_title;
             g.queue.items = state.items;
             g.queue.unshuffled_items = if state.unshuffled_items.is_empty() {
                 g.queue.items.clone()
@@ -881,6 +888,18 @@ impl MusicKitController {
         shuffled: bool,
         container_id: Option<String>,
     ) -> Result<(), ControllerError> {
+        self.play_tracks_with_context(tracks, start_index, shuffled, container_id, None)
+            .await
+    }
+
+    pub async fn play_tracks_with_context(
+        &self,
+        tracks: Vec<TrackItem>,
+        start_index: usize,
+        shuffled: bool,
+        container_id: Option<String>,
+        context_title: Option<String>,
+    ) -> Result<(), ControllerError> {
         let playable: Vec<(usize, MediaItem)> = tracks
             .iter()
             .enumerate()
@@ -897,8 +916,14 @@ impl MusicKitController {
             .position(|(orig_idx, _)| *orig_idx >= start_index)
             .unwrap_or(0);
         let items: Vec<MediaItem> = playable.into_iter().map(|(_, item)| item).collect();
-        self.play_media_items(items, effective_start, shuffled, container_id)
-            .await
+        self.play_media_items_with_context(
+            items,
+            effective_start,
+            shuffled,
+            container_id,
+            context_title,
+        )
+        .await
     }
 
     pub async fn play_media_items(
@@ -907,6 +932,18 @@ impl MusicKitController {
         start_index: usize,
         shuffled: bool,
         container_id: Option<String>,
+    ) -> Result<(), ControllerError> {
+        self.play_media_items_with_context(items, start_index, shuffled, container_id, None)
+            .await
+    }
+
+    pub async fn play_media_items_with_context(
+        &self,
+        items: Vec<MediaItem>,
+        start_index: usize,
+        shuffled: bool,
+        container_id: Option<String>,
+        context_title: Option<String>,
     ) -> Result<(), ControllerError> {
         if items.is_empty() {
             return Err(ControllerError::Playback(
@@ -946,6 +983,7 @@ impl MusicKitController {
             g.pending_resume_position_ms = None;
             g.queue
                 .replace_queue(items, start_index, shuffle_override, None, container_id);
+            g.queue.set_context_title(context_title);
             if let Some(sid) = station_seed_id {
                 g.queue.continuous_station_id = Some(sid);
             }

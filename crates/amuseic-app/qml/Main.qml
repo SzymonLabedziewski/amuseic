@@ -1096,7 +1096,7 @@ ApplicationWindow {
                 fullscreenPlayer.open("clean")
             }
             else if (overlay === "play") {
-                playerBridge.play_tracks_json(pageModel.tracks_json, 0, false, pageModel.resource_id)
+                playerBridge.play_tracks_json(pageModel.tracks_json, 0, false, pageModel.resource_id, pageModel.title)
                 playerBridge.set_volume_level(0.45)
                 playerBridge.queue_open = true
                 grabCaptureTimer.playWaitTicks = 0
@@ -1930,7 +1930,7 @@ ApplicationWindow {
                                 onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                                 onSignInRequested: authModal.open()
                                 onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "", "")
                                 onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                                 onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                             }
@@ -1995,7 +1995,7 @@ ApplicationWindow {
                                 viewportHeight: pageFlickable.height
                                 onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                                 onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "", "")
                                 onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                                 onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                             }
@@ -2078,7 +2078,7 @@ ApplicationWindow {
                                 }
                                 onSignInRequested: authModal.open()
                                 onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
-                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "", "")
                                 onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                                 onSeeAllRequested: (shelfPayload) => root.openSeeAllShelf(shelfPayload)
                             }
@@ -2147,12 +2147,12 @@ ApplicationWindow {
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                         onPlayRequested: (payload, shuffled) => {
                             if (payload && payload.id && payload.id === pageModel.resource_id && entryHost.parsedTracks.length > 0) {
-                                root.playTracksGuarded(entryHost.parsedTracks, 0, shuffled, pageModel.resource_id)
+                                root.playTracksGuarded(entryHost.parsedTracks, 0, shuffled, pageModel.resource_id, pageModel.title)
                             } else {
                                 root.playPayloadGuarded(payload, shuffled)
                             }
                         }
-                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, pageModel.resource_id)
+                        onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, pageModel.resource_id, pageModel.title)
                         onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
                         onAddToLibraryRequested: (payload) => handleContextAction("add_library", payload, null)
                         onRemoveFromLibraryRequested: (payload) => handleContextAction("delete_library", payload, null)
@@ -2309,7 +2309,7 @@ ApplicationWindow {
                                 onSignInRequested: authModal.open()
                                 onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
                                 onPlayShuffledRequested: (payload) => root.playPayloadGuarded(payload, true)
-                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "")
+                                onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "", pageModel.title.length > 0 ? pageModel.title : root.routeTitleFor(entryHost.routePath))
                                 onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                                 onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
                                 onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
@@ -2339,7 +2339,7 @@ ApplicationWindow {
                                     Router.navigate(path, root._savedSeeAllScrollY)
                                 }
                                 onPlayPayloadRequested: (payload) => root.playPayloadGuarded(payload, false)
-                                onPlayTrackListRequested: (tracks, index) => root.playTracksGuarded(tracks, index, false, pageModel.resource_id)
+                                onPlayTrackListRequested: (tracks, index) => root.playTracksGuarded(tracks, index, false, pageModel.resource_id, (root.activeSeeAllShelf && root.activeSeeAllShelf.title) ? root.activeSeeAllShelf.title : pageModel.title)
                                 onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                                 onToggleFavoriteRequested: (payload) => handleContextAction(payload && payload.is_favorited ? "unfavorite" : "favorite", payload, null)
                                 onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
@@ -4051,8 +4051,8 @@ ApplicationWindow {
         retry()
     }
 
-    function playTracksGuarded(tracks, startIndex, shuffled, containerId) {
-        const retry = () => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, shuffled, containerId)
+    function playTracksGuarded(tracks, startIndex, shuffled, containerId, contextTitle) {
+        const retry = () => playerBridge.play_tracks_json(JSON.stringify(tracks), startIndex, shuffled, containerId, contextTitle || "")
         if (!Theme.allowExplicitContent && Array.isArray(tracks) && tracks.length > 0) {
             const target = (startIndex >= 0 && startIndex < tracks.length) ? tracks[startIndex] : tracks[0]
             const blocked = shuffled ? tracks.every(t => t && t.is_explicit) : Boolean(target && target.is_explicit)
