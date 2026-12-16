@@ -17,6 +17,7 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QHash>
+#include <QIcon>
 #include <QSet>
 #include <QImageReader>
 #include <QNetworkDiskCache>
@@ -3606,6 +3607,14 @@ extern "C" void amuseic_ensure_quick_controls_style() {
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
         qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
     }
+}
+
+extern "C" void amuseic_apply_early_application_icon() {
+    QIcon appIcon(QStringLiteral(":/icons/app-icon.ico"));
+    if (appIcon.isNull()) {
+        appIcon = QIcon(QStringLiteral(":/icons/app-icon.png"));
+    }
+    QGuiApplication::setWindowIcon(appIcon);
 }
 
 namespace {
