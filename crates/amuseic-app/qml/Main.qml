@@ -1348,11 +1348,12 @@ ApplicationWindow {
                 deferredGcTimer.restart()
             }
 
-            function _createEntry(path) {
+            function _createEntry(path, active) {
+                const startActive = (active === undefined) ? true : Boolean(active)
                 const obj = pageStackEntryComp.createObject(scrollViewportContainer, {
                     routePath: path,
-                    isActive: true,
-                    isPeeking: false
+                    isActive: startActive,
+                    isPeeking: !startActive
                 })
                 if (obj) obj.initForPath(path)
                 return obj
@@ -1469,7 +1470,7 @@ ApplicationWindow {
                 if (root.fullscreenCoversMain || settingsModal.isOpen || authModal.isOpen || localeModal.isOpen || root.artistBioOpen || root.socialEditorOpen || root.findFriendsOpen || root.newPlaylistModalOpen || editPlaylistModal.isOpen || root.newFolderModalOpen) {
                     return false
                 }
-                return root.activeSeeAllShelf !== null || (Router.canGoBack && _backEntries.length >= 2)
+                return root.activeSeeAllShelf !== null || Router.canGoBack
             }
 
             function prepareSwipePreview() {
@@ -1477,7 +1478,21 @@ ApplicationWindow {
                     peekEntry = null
                     return
                 }
-                const prev = _backEntries.length >= 2 ? _backEntries[_backEntries.length - 2] : null
+                let prev = _backEntries.length >= 2 ? _backEntries[_backEntries.length - 2] : null
+                if (!prev && Router.backStack && Router.backStack.length > 0) {
+                    const prevPath = Router.backStack[Router.backStack.length - 1]
+                    if (prevPath && prevPath.length > 0) {
+                        prev = _createEntry(prevPath, false)
+                        if (prev) {
+                            if (Router.scrollMemory && Router.scrollMemory[prevPath] > 0) {
+                                prev.pendingRestoreScrollY = Router.scrollMemory[prevPath]
+                            }
+                            const b = _backEntries.slice()
+                            b.unshift(prev)
+                            _backEntries = b
+                        }
+                    }
+                }
                 peekEntry = prev
                 if (prev) prev.isPeeking = true
             }
