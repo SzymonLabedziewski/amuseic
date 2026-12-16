@@ -131,8 +131,12 @@ runs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install "aqtinstall @ git+https://github.com/miurahr/aqtinstall.git@master"
+        QT_MODULES="qtmultimedia qtshadertools"
+        if [[ "${{ runner.os }}" == "Linux" ]]; then
+          QT_MODULES="${QT_MODULES} qtwayland"
+        fi
         python -m aqt install-qt "${{ steps.qt-target.outputs.host }}" desktop "${{ inputs.qt-version }}" "${{ steps.qt-target.outputs.arch }}" \
-          -m qtmultimedia qtshadertools \
+          -m ${QT_MODULES} \
           --outputdir "${RUNNER_TEMP}/Qt"
 
     - name: Configure Qt environment (Linux / macOS aqtinstall)

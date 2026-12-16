@@ -34,6 +34,7 @@ modules:
         set -euo pipefail
         export PATH="/app/lib/amuseic/usr/bin:${PATH}"
         export XDG_DATA_DIRS="/app/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+        export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
         exec /app/lib/amuseic/usr/bin/AMuseic "$@"
         EOF
       - chmod 0755 /app/bin/amuseic

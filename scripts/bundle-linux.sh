@@ -198,6 +198,11 @@ if command -v linuxdeploy >/dev/null 2>&1; then
 
     prune_and_strip_linux_appdir "${APPDIR}"
 
+    if [[ -n "${qt_plugins_dir}" && -f "${qt_plugins_dir}/platforms/libqwayland-generic.so" && ! -f "${APPDIR}/usr/plugins/platforms/libqwayland-generic.so" ]]; then
+        echo "ERROR: Qt Wayland platform plugin was not bundled into ${APPDIR}/usr/plugins/platforms/" >&2
+        exit 1
+    fi
+
     if command -v quick-sharun >/dev/null 2>&1; then
         echo "==> Packaging self-contained AppImage with quick-sharun..."
         SHARUN_APPDIR="${ROOT_DIR}/target/Amuseic.Sharun.AppDir"
