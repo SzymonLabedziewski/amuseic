@@ -357,6 +357,10 @@ static void amuseic_install_platform_swipe_filter() {
     }
 }
 
+extern "C" void amuseic_apply_early_application_icon() {
+    amuseic_apply_app_metadata();
+}
+
 void amuseic_configure_macos_windows() {
     amuseic_apply_app_metadata();
 #ifdef _WIN32

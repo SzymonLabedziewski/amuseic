@@ -18,7 +18,7 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "AMuseic"
-            VALUE "FileDescription", "AMuseic — Native Apple Music Desktop Client"
+            VALUE "FileDescription", "AMuseic - Native Apple Music Desktop Client"
             VALUE "FileVersion", "0.1.0.0"
             VALUE "InternalName", "AMuseic"
             VALUE "LegalCopyright", "Copyright (C) 2026 Prjktla. Licensed under Apache-2.0."
