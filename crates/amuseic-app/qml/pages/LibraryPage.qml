@@ -188,12 +188,17 @@ ColumnLayout {
         border.color: Theme.navigationBorderColor
 
         ColumnLayout {
-            anchors.centerIn: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: 24
             spacing: 10
 
             // @style "LibraryPage > .title"
             Text {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: Strings.t("ASE.Web.Music.Error.EmptyLibraryState.Header")
                 font.family: Typography.fontFamily
                 font.pixelSize: Typography.title2Size
@@ -203,7 +208,9 @@ ColumnLayout {
 
             // @style "LibraryPage > .subtitle"
             Text {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: root.subtitle.length > 0
                     ? root.subtitle
                     : Strings.t("ASE.Web.Music.Error.EmptyLibraryState.Description")
@@ -251,11 +258,16 @@ ColumnLayout {
         border.color: Theme.navigationBorderColor
 
         ColumnLayout {
-            anchors.centerIn: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: 24
             spacing: 6
 
             Text {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: root.currentPath === "/library/downloaded"
                     ? Strings.t("Amuseic.Offline.EmptyTitle")
                     : (root.currentPath.indexOf("made-for-you") !== -1
@@ -269,7 +281,9 @@ ColumnLayout {
 
             // @style "LibraryPage > .subtitle"
             Text {
-                Layout.alignment: Qt.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: root.subtitle.length > 0
                     ? root.subtitle
                     : Strings.t("ASE.Web.Music.Error.EmptyLibraryState.Description")
