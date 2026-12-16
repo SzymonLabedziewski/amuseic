@@ -146,19 +146,6 @@ Item {
             list.push({ id: "sep1", separator: true })
         }
 
-        if (root.playerBarActions) {
-            list.push({
-                id: "cast_to_device",
-                label: Strings.t("Amuseic.Player.CastToDevice"),
-                icon: "qrc:/icons/cast.svg"
-            })
-            list.push({
-                id: "sleep_timer",
-                label: Strings.t("Amuseic.Player.SleepTimer"),
-                icon: "qrc:/icons/sleep-timer.svg"
-            })
-        }
-
         if (!isArtist && !isStation) {
             if (kind === "library-playlists" && !!it.can_edit) {
                 list.push({ id: "edit_playlist", label: Strings.t("ASE.Web.Music.ContextualMenu.Edit"), icon: "qrc:/icons/settings.svg" })
@@ -224,7 +211,22 @@ Item {
                     icon: "qrc:/icons/download.svg"
                 })
             }
+        }
 
+        if (root.playerBarActions) {
+            list.push({
+                id: "cast_to_device",
+                label: Strings.t("Amuseic.Player.CastToDevice"),
+                icon: "qrc:/icons/cast.svg"
+            })
+            list.push({
+                id: "sleep_timer",
+                label: Strings.t("Amuseic.Player.SleepTimer"),
+                icon: "qrc:/icons/sleep-timer.svg"
+            })
+        }
+
+        if (list.length > 0 && !list[list.length - 1].separator) {
             list.push({ id: "sep2", separator: true })
         }
 
