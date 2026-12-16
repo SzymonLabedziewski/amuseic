@@ -3,7 +3,7 @@ use amuseic_core::models::{LockupItem, PageData, ShelfSection, TrackItem};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const LIBRARY_STORE_VERSION: u32 = 2;
@@ -123,6 +123,13 @@ struct SongsFile {
     tracks: Vec<TrackItem>,
 }
 
+#[derive(Serialize)]
+struct SongsFileRef<'a> {
+    version: u32,
+    saved_at_unix: u64,
+    tracks: &'a [TrackItem],
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct LockupsFile {
     version: u32,
@@ -150,7 +157,7 @@ struct DetailPageFile {
 struct LibraryStoreInner {
     loaded_from_disk: bool,
     meta: LibrarySyncMeta,
-    songs: Option<Vec<TrackItem>>,
+    songs: Option<Arc<Vec<TrackItem>>>,
     albums: Option<Vec<LockupItem>>,
     artists: Option<Vec<LockupItem>>,
     playlists: Option<Vec<LockupItem>>,
@@ -203,7 +210,7 @@ impl LibraryStore {
             .unwrap_or_default();
         let songs = read_json::<SongsFile>(&dir.join("songs.json"))
             .filter(|f| f.version == LIBRARY_STORE_VERSION)
-            .map(|f| f.tracks);
+            .map(|f| Arc::new(f.tracks));
         let albums = read_json::<LockupsFile>(&dir.join("albums.json"))
             .filter(|f| f.version == LIBRARY_STORE_VERSION)
             .map(|f| f.items);
@@ -396,17 +403,17 @@ impl LibraryStore {
         }
     }
 
-    pub fn save_songs(&self, tracks: Vec<TrackItem>) {
-        let file = SongsFile {
-            version: LIBRARY_STORE_VERSION,
-            saved_at_unix: now_unix_secs(),
-            tracks: tracks.clone(),
-        };
+    pub fn save_songs_shared(&self, tracks: Arc<Vec<TrackItem>>) {
         {
             let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
-            guard.songs = Some(tracks);
+            guard.songs = Some(Arc::clone(&tracks));
         }
         if let Some(dir) = self.root_dir.as_deref() {
+            let file = SongsFileRef {
+                version: LIBRARY_STORE_VERSION,
+                saved_at_unix: now_unix_secs(),
+                tracks: &tracks,
+            };
             let _ = write_json_atomic(&dir.join("songs.json"), &file);
         }
     }
@@ -511,7 +518,7 @@ impl LibraryStore {
         }
     }
 
-    pub fn songs_all(&self) -> Option<Vec<TrackItem>> {
+    pub fn songs_all(&self) -> Option<Arc<Vec<TrackItem>>> {
         self.load_from_disk_if_needed();
         self.inner
             .read()
@@ -956,6 +963,7 @@ impl LibraryStore {
         {
             let mut guard = self.inner.write().unwrap_or_else(|e| e.into_inner());
             if let Some(songs) = guard.songs.as_mut() {
+                let songs = Arc::make_mut(songs);
                 let before = songs.len();
                 songs.retain(|t| t.id != id && t.catalog_id != id && t.album_id != id);
                 if songs.len() != before {
@@ -1208,7 +1216,10 @@ mod tests {
 
     fn seed_complete_store(base: &Path, now: u64) -> (LibraryStore, LibraryProbeSnapshot) {
         let store = LibraryStore::new(Some(base.to_path_buf()));
-        store.save_songs(vec![sample_track("i.1"), sample_track("i.2")]);
+        store.save_songs_shared(std::sync::Arc::new(vec![
+            sample_track("i.1"),
+            sample_track("i.2"),
+        ]));
         store.save_albums(vec![sample_lockup("l.1", "library-albums")]);
         store.save_artists(vec![sample_lockup("r.1", "library-artists")]);
         store.save_playlists(vec![sample_lockup("p.1", "library-playlists")]);
@@ -1440,7 +1451,7 @@ mod tests {
         track.artist_name = "The Dead C".into();
         track.artwork_url =
             "https://store-033.blobstore.apple.com/eusa/image?X-Amz-Signature=x".into();
-        store.save_songs(vec![track]);
+        store.save_songs_shared(std::sync::Arc::new(vec![track]));
 
         let reloaded = LibraryStore::new(Some(base.clone()));
         assert!(reloaded.load_from_disk_if_needed());
@@ -1496,7 +1507,7 @@ mod tests {
     fn store_with_titles(tag: &str, titles: &[&str]) -> (LibraryStore, PathBuf) {
         let base = temp_base(tag);
         let store = LibraryStore::new(Some(base.clone()));
-        store.save_songs(
+        store.save_songs_shared(std::sync::Arc::new(
             titles
                 .iter()
                 .enumerate()
@@ -1506,7 +1517,7 @@ mod tests {
                     ..Default::default()
                 })
                 .collect(),
-        );
+        ));
         (store, base)
     }
 

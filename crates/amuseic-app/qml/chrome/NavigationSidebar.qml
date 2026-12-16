@@ -285,6 +285,7 @@ Rectangle {
         }
 
         Flickable {
+            id: navFlick
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentHeight: navColumn.implicitHeight + 20
@@ -532,29 +533,44 @@ Rectangle {
 
                 Repeater {
                     model: root.isAuthenticated ? root.sidebarPlaylistRows : []
-                    delegate: NavRow {
+                    delegate: Item {
+                        id: playlistSlot
                         required property var modelData
                         readonly property var itemObj: modelData.item || ({})
-                        label: itemObj.title || Strings.t("ASE.Web.Music.IXDisplayableKind.playlist.one")
-                        indentLevel: modelData.depth || 0
-                        isFolder: !!itemObj.is_folder
-                        hasChildren: !!modelData.hasChildren
-                        isExpanded: !!modelData.expanded
-                        artworkUrl: (!itemObj.is_folder && !modelData.isFav) ? (itemObj.artwork_url || "") : ""
-                        iconSource: itemObj.is_folder
-                            ? "qrc:/icons/folder.svg"
-                            : (modelData.isFav ? "qrc:/icons/favorite.svg" : "qrc:/icons/library-all-playlists.svg")
-                        routePath: itemObj.route_path || "/library/all-playlists/"
-                        onToggleExpand: root.toggleFolderExpanded(itemObj.id || "")
-                        contextPayload: itemObj.is_folder ? null : {
-                            id: itemObj.id || "",
-                            kind: "library-playlists",
-                            title: itemObj.title || Strings.t("ASE.Web.Music.IXDisplayableKind.playlist.one"),
-                            description: itemObj.description || "",
-                            route_path: itemObj.route_path || "",
-                            in_library: true,
-                            can_edit: !!itemObj.can_edit,
-                            is_public: !!itemObj.is_public
+                        readonly property bool inWindow: navFlick.height <= 0
+                            || (y + height >= navFlick.contentY - height * 2
+                                && y <= navFlick.contentY + navFlick.height + height * 2)
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.mobileDrawerMode ? Theme.navItemHeightMobile : Theme.navItemHeight
+
+                        Loader {
+                            anchors.fill: parent
+                            active: playlistSlot.inWindow
+                            sourceComponent: Component {
+                                NavRow {
+                                    label: playlistSlot.itemObj.title || Strings.t("ASE.Web.Music.IXDisplayableKind.playlist.one")
+                                    indentLevel: playlistSlot.modelData.depth || 0
+                                    isFolder: !!playlistSlot.itemObj.is_folder
+                                    hasChildren: !!playlistSlot.modelData.hasChildren
+                                    isExpanded: !!playlistSlot.modelData.expanded
+                                    artworkUrl: (!playlistSlot.itemObj.is_folder && !playlistSlot.modelData.isFav) ? (playlistSlot.itemObj.artwork_url || "") : ""
+                                    iconSource: playlistSlot.itemObj.is_folder
+                                        ? "qrc:/icons/folder.svg"
+                                        : (playlistSlot.modelData.isFav ? "qrc:/icons/favorite.svg" : "qrc:/icons/library-all-playlists.svg")
+                                    routePath: playlistSlot.itemObj.route_path || "/library/all-playlists/"
+                                    onToggleExpand: root.toggleFolderExpanded(playlistSlot.itemObj.id || "")
+                                    contextPayload: playlistSlot.itemObj.is_folder ? null : {
+                                        id: playlistSlot.itemObj.id || "",
+                                        kind: "library-playlists",
+                                        title: playlistSlot.itemObj.title || Strings.t("ASE.Web.Music.IXDisplayableKind.playlist.one"),
+                                        description: playlistSlot.itemObj.description || "",
+                                        route_path: playlistSlot.itemObj.route_path || "",
+                                        in_library: true,
+                                        can_edit: !!playlistSlot.itemObj.can_edit,
+                                        is_public: !!playlistSlot.itemObj.is_public
+                                    }
+                                }
+                            }
                         }
                     }
                 }

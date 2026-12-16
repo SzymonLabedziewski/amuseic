@@ -1,7 +1,22 @@
 use amuseic_core::models::TrackItem;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 const SNAPSHOT_VERSION: u32 = 1;
+
+#[derive(Serialize)]
+struct SnapshotRef<'a> {
+    version: u32,
+    saved_at_unix: u64,
+    tracks: &'a [TrackItem],
+}
+
+#[derive(Deserialize)]
+struct SnapshotFile {
+    version: u32,
+    saved_at_unix: u64,
+    tracks: Vec<TrackItem>,
+}
 
 fn snapshot_key(lang: &str, sort: Option<&str>) -> String {
     let key = format!("{lang}|{sort:?}");
@@ -76,12 +91,12 @@ pub(crate) fn save_library_snapshot_to(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or_default();
-    let json = serde_json::json!({
-        "version": SNAPSHOT_VERSION,
-        "saved_at_unix": saved_at_unix,
-        "tracks": tracks,
-    });
-    let Ok(data) = serde_json::to_vec(&json) else {
+    let snapshot = SnapshotRef {
+        version: SNAPSHOT_VERSION,
+        saved_at_unix,
+        tracks,
+    };
+    let Ok(data) = serde_json::to_vec(&snapshot) else {
         return false;
     };
     let tmp = path.with_extension("json.tmp");
@@ -102,16 +117,11 @@ pub(crate) fn load_library_snapshot_from(
     sort: Option<&str>,
 ) -> Option<(Vec<TrackItem>, u64)> {
     let raw = std::fs::read(library_snapshot_file(dir, lang, sort)).ok()?;
-    let value: serde_json::Value = serde_json::from_slice(&raw).ok()?;
-    if value.get("version").and_then(serde_json::Value::as_u64) != Some(SNAPSHOT_VERSION.into()) {
+    let file: SnapshotFile = serde_json::from_slice(&raw).ok()?;
+    if file.version != SNAPSHOT_VERSION {
         return None;
     }
-    let saved_at_unix = value
-        .get("saved_at_unix")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or_default();
-    let tracks: Vec<TrackItem> = serde_json::from_value(value.get("tracks")?.clone()).ok()?;
-    Some((tracks, saved_at_unix))
+    Some((file.tracks, file.saved_at_unix))
 }
 
 #[cfg(test)]

@@ -12,6 +12,7 @@ use amuseic_core::models::{LockupItem, PageData, ShelfSection, TrackItem};
 use amuseic_core::resource_map::{ResourceMapper, extract_data_identifiers};
 use serde_json::Value;
 use std::collections::VecDeque;
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const LIBRARY_ALBUM_FIELDS: &str =
@@ -380,7 +381,7 @@ pub async fn fetch_library_songs(
     lang: &str,
     sort: Option<&str>,
 ) -> Result<PageData, ApiError> {
-    let mut tracks = fetch_library_song_tracks(client, lang, sort).await?;
+    let mut tracks = (*fetch_library_song_tracks(client, lang, sort).await?).clone();
 
     let lib_ids: Vec<String> = tracks
         .iter()
@@ -410,7 +411,7 @@ pub async fn warm_library_song_snapshot(
     client: &AmpClient,
     lang: &str,
     sort: Option<&str>,
-) -> Result<Vec<TrackItem>, ApiError> {
+) -> Result<Arc<Vec<TrackItem>>, ApiError> {
     let sort = sort.filter(|s| !s.is_empty());
     let load_lock = client.library_songs_load_lock();
     let _load_guard = load_lock.lock().await;
@@ -862,7 +863,7 @@ pub async fn fetch_library_search(
 
     if !query.is_empty() {
         let tracks = fetch_library_song_tracks(client, lang, None).await?;
-        let song_tracks = query.rank(&tracks, track_search_text);
+        let song_tracks = query.rank(tracks.as_slice(), track_search_text);
         if !song_tracks.is_empty() {
             shelves.push(ShelfSection {
                 id: "library-search-songs".into(),
@@ -1121,7 +1122,7 @@ async fn traverse_library_song_tracks(
     client: &AmpClient,
     lang: &str,
     sort: Option<&str>,
-) -> Result<Vec<TrackItem>, ApiError> {
+) -> Result<Arc<Vec<TrackItem>>, ApiError> {
     let generation = client.library_song_snapshot_generation().await;
 
     let mut offset = 0usize;
@@ -1198,8 +1199,9 @@ async fn traverse_library_song_tracks(
     } else {
         None
     };
+    let tracks = Arc::new(tracks);
     client
-        .finish_library_song_snapshot(generation, lang, sort, &tracks, snapshot_expiry)
+        .finish_library_song_snapshot(generation, lang, sort, Arc::clone(&tracks), snapshot_expiry)
         .await?;
     Ok(tracks)
 }
@@ -1208,7 +1210,7 @@ async fn fetch_library_song_tracks(
     client: &AmpClient,
     lang: &str,
     sort: Option<&str>,
-) -> Result<Vec<TrackItem>, ApiError> {
+) -> Result<Arc<Vec<TrackItem>>, ApiError> {
     let sort = sort.filter(|s| !s.is_empty());
     if let Some(tracks) = client.cached_library_song_snapshot(lang, sort).await {
         return Ok(tracks);

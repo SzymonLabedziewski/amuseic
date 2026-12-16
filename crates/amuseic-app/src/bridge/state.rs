@@ -692,7 +692,8 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
             )
             .await;
     } else if let Some((tracks, _)) = crate::library_cache::load_library_snapshot(&lang, None) {
-        store.save_songs(tracks.clone());
+        let tracks = std::sync::Arc::new(tracks);
+        store.save_songs_shared(std::sync::Arc::clone(&tracks));
         client
             .install_library_song_snapshot(
                 &lang,
@@ -869,7 +870,7 @@ async fn run_library_sync(epoch: u64, force_full: bool) {
                 match endpoints::warm_library_song_snapshot(client, &lang, None).await {
                     Ok(tracks) => {
                         if library_sync_is_current(epoch) {
-                            store.save_songs(tracks.clone());
+                            store.save_songs_shared(std::sync::Arc::clone(&tracks));
                             crate::library_cache::save_library_snapshot(&tracks, &lang, None);
                             any_updated = true;
                             synced.push(collection);

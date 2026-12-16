@@ -18,6 +18,7 @@ ColumnLayout {
     property string searchScope: Theme.searchScope
     property var appBridge: null
     property bool isActiveEntry: false
+    property bool pageActive: true
     property bool hasActiveQuery: false
     property real scrollY: 0
     readonly property bool isScrolled: scrollY > 4
@@ -654,6 +655,7 @@ ColumnLayout {
         visible: !root.loading && (root.regularShelves.length > 0 || root.tracks.length > 0)
         shelves: root.regularShelves
         tracks: root.tracks
+        pageActive: root.pageActive
         gutter: root.gutter
         onItemActivated: (path) => {
             root.recordRecentByRoute(path)

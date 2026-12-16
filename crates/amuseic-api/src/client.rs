@@ -96,7 +96,7 @@ const MAX_CACHE_BYTES: usize = 16 * 1024 * 1024;
 struct LibrarySongSnapshot {
     lang: String,
     sort: Option<String>,
-    tracks: Vec<TrackItem>,
+    tracks: Arc<Vec<TrackItem>>,
     expires_at: Instant,
 }
 
@@ -236,12 +236,12 @@ impl AmpClient {
         &self,
         lang: &str,
         sort: Option<&str>,
-    ) -> Option<Vec<TrackItem>> {
+    ) -> Option<Arc<Vec<TrackItem>>> {
         let now = Instant::now();
         let guard = self.library_songs.read().await;
         let snapshot = guard.snapshot.as_ref()?;
         if snapshot.lang == lang && snapshot.sort.as_deref() == sort && snapshot.expires_at > now {
-            Some(snapshot.tracks.clone())
+            Some(Arc::clone(&snapshot.tracks))
         } else {
             None
         }
@@ -270,7 +270,7 @@ impl AmpClient {
         generation: u64,
         lang: &str,
         sort: Option<&str>,
-        tracks: &[TrackItem],
+        tracks: Arc<Vec<TrackItem>>,
         expires_at: Option<Instant>,
     ) -> Result<(), ApiError> {
         let mut guard = self.library_songs.write().await;
@@ -285,7 +285,7 @@ impl AmpClient {
         guard.snapshot = Some(LibrarySongSnapshot {
             lang: lang.to_owned(),
             sort: sort.map(str::to_owned),
-            tracks: tracks.to_vec(),
+            tracks,
             expires_at,
         });
         Ok(())
@@ -296,7 +296,7 @@ impl AmpClient {
         &self,
         lang: &str,
         sort: Option<&str>,
-        tracks: Vec<TrackItem>,
+        tracks: Arc<Vec<TrackItem>>,
         expires_at: Instant,
     ) {
         let mut guard = self.library_songs.write().await;
@@ -1144,7 +1144,7 @@ mod tests {
             .install_library_song_snapshot(
                 "en-us",
                 None,
-                Vec::new(),
+                Arc::new(Vec::new()),
                 Instant::now() + Duration::from_secs(60),
             )
             .await;

@@ -16,6 +16,7 @@ ColumnLayout {
     property string subtitle: ""
     property var shelves: []
     property var tracks: []
+    property bool pageActive: true
     property int gutter: 25
     property real scrollY: 0
     property real viewportHeight: 0
@@ -645,8 +646,12 @@ ColumnLayout {
         delegate: Item {
             id: shelfSlot
             required property var modelData
+            property real measuredHeight: 0
+            property bool measured: false
             Layout.fillWidth: true
-            Layout.preferredHeight: shelfLoader.item ? Math.max(1, shelfLoader.item.implicitHeight) : 260
+            Layout.preferredHeight: shelfLoader.item
+                ? Math.max(1, shelfLoader.item.implicitHeight)
+                : (measuredHeight > 0 ? measuredHeight : 260)
             readonly property bool inRenderWindow: {
                 if (root.viewportHeight <= 0 || height <= 0) return true
                 const top = root.yOffset + y
@@ -659,7 +664,16 @@ ColumnLayout {
                 id: shelfLoader
                 anchors.left: parent.left
                 anchors.right: parent.right
+                // Build each shelf once so its height is exact, then unload it
+                // when it scrolls out of the render window. measuredHeight keeps
+                // the scroll extent stable while it is unloaded.
+                active: root.pageActive && (shelfSlot.inRenderWindow || !shelfSlot.measured)
                 visible: shelfSlot.inRenderWindow
+                onItemChanged: {
+                    if (!item) return
+                    shelfSlot.measuredHeight = Math.max(1, item.implicitHeight)
+                    shelfSlot.measured = true
+                }
                 sourceComponent: {
                 const k = modelData.kind || "lockup"
                 if (k === "hero") return heroComp
@@ -1004,15 +1018,45 @@ ColumnLayout {
 
         Repeater {
             model: root.tracks
-            delegate: TrackRow {
+            delegate: Item {
+                id: catalogTrackSlot
                 required property var modelData
                 required property int index
+                property real measuredHeight: 0
+                property bool measured: false
                 Layout.fillWidth: true
-                trackData: modelData
-                rowIndex: index
-                showArtwork: true
-                onPlayRequested: (trackData, rowIndex) => root.playTrackListRequested(root.tracks, rowIndex)
-                onContextMenuRequested: (payload, gx, gy) => root.contextMenuRequested(payload, gx, gy)
+                Layout.preferredHeight: catalogTrackLoader.item
+                    ? Math.max(44, catalogTrackLoader.item.implicitHeight)
+                    : (measuredHeight > 0 ? measuredHeight : 44)
+                readonly property bool inRenderWindow: {
+                    if (root.viewportHeight <= 0 || height <= 0) return true
+                    const top = root.yOffset + y
+                    const bot = top + height
+                    const pad = Math.max(360, root.viewportHeight * 0.5)
+                    return bot >= (root.scrollY - pad) && top <= (root.scrollY + root.viewportHeight + pad)
+                }
+
+                Loader {
+                    id: catalogTrackLoader
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    active: root.pageActive && (catalogTrackSlot.inRenderWindow || !catalogTrackSlot.measured)
+                    visible: catalogTrackSlot.inRenderWindow
+                    onItemChanged: {
+                        if (!item) return
+                        catalogTrackSlot.measuredHeight = Math.max(44, item.implicitHeight)
+                        catalogTrackSlot.measured = true
+                    }
+                    sourceComponent: Component {
+                        TrackRow {
+                            trackData: catalogTrackSlot.modelData
+                            rowIndex: catalogTrackSlot.index
+                            showArtwork: true
+                            onPlayRequested: (trackData, rowIndex) => root.playTrackListRequested(root.tracks, rowIndex)
+                            onContextMenuRequested: (payload, gx, gy) => root.contextMenuRequested(payload, gx, gy)
+                        }
+                    }
+                }
             }
         }
     }

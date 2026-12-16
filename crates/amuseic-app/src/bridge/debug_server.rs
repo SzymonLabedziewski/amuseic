@@ -354,7 +354,7 @@ fn find_payload(query: &std::collections::HashMap<String, String>) -> (u16, Valu
         );
     };
     let matches: Vec<Value> = LibraryQuery::new(term)
-        .rank(&tracks, track_search_text)
+        .rank(tracks.as_slice(), track_search_text)
         .iter()
         .take(50)
         .map(track_json)

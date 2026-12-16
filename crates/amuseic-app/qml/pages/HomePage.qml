@@ -12,6 +12,7 @@ ColumnLayout {
     property string heroArtworkUrl: ""
     property var shelves: []
     property var tracks: []
+    property bool pageActive: true
     property int gutter: 40
     property real scrollY: 0
     property real viewportHeight: 0
@@ -186,6 +187,7 @@ ColumnLayout {
         visible: root.shelves.length > 0 || root.tracks.length > 0
         shelves: root.shelves
         tracks: root.tracks
+        pageActive: root.pageActive
         gutter: root.gutter
         scrollY: root.scrollY
         viewportHeight: root.viewportHeight

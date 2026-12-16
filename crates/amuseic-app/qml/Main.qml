@@ -1917,6 +1917,7 @@ ApplicationWindow {
                         sourceComponent: Component {
                             HomePage {
                                 id: homePage
+                                pageActive: entryHost.isActive || entryHost.isPeeking
                                 isAuthenticated: authBridge.is_authenticated
                                 subtitle: pageModel.subtitle
                                 editorialNotes: pageModel.editorial_notes
@@ -1944,6 +1945,7 @@ ApplicationWindow {
                         sourceComponent: Component {
                             CatalogPage {
                                 id: catalogPage
+                                pageActive: entryHost.isActive || entryHost.isPeeking
                                 routeKind: pageModel.route_kind
                                 shareUrl: pageModel.share_url
                                 subtitle: pageModel.subtitle
@@ -2008,6 +2010,7 @@ ApplicationWindow {
                         sourceComponent: Component {
                             SearchPage {
                                 id: searchPage
+                                pageActive: entryHost.isActive || entryHost.isPeeking
                                 Component.onCompleted: {
                                     if (entryHost._pendingSearchQuery.length > 0) {
                                         setQuery(entryHost._pendingSearchQuery)
@@ -2092,6 +2095,7 @@ ApplicationWindow {
                                 externalHeroBackdrop: entryHost.artistHeroFlush
                                 heroBackdropSource: artistViewportBackdropLoader.item ? artistViewportBackdropLoader.item.heroBackdropSource : null
                         heroHeight: root.artistHeroHeight
+                        pageActive: entryHost.isActive || entryHost.isPeeking
                         routeKind: pageModel.route_kind
                         title: pageModel.title
                         subtitle: pageModel.subtitle
@@ -2282,6 +2286,7 @@ ApplicationWindow {
                         sourceComponent: Component {
                             LibraryPage {
                                 id: libraryPage
+                                pageActive: entryHost.isActive || entryHost.isPeeking
                                 isAuthenticated: authBridge.is_authenticated
                                 currentPath: entryHost.routePath
                                 title: pageModel.title
