@@ -2590,5 +2590,17 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "重设"
+  },
+  "Amuseic.Settings.General.Startup": {
+    "description": "Section title for startup behavior settings.",
+    "value": "启动"
+  },
+  "Amuseic.Settings.General.StartTab": {
+    "description": "Label for choosing which page opens on launch.",
+    "value": "启动标签页"
+  },
+  "Amuseic.Settings.General.StartTabDesc": {
+    "description": "Description for the startup tab setting.",
+    "value": "AMuseic 启动时显示的页面。"
   }
 }

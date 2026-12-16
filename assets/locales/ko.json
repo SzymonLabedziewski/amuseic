@@ -2590,5 +2590,17 @@
   "Reset": {
     "description": "Button label to reset Equalizer bands or a section back to default values.",
     "value": "초기화"
+  },
+  "Amuseic.Settings.General.Startup": {
+    "description": "Section title for startup behavior settings.",
+    "value": "시작"
+  },
+  "Amuseic.Settings.General.StartTab": {
+    "description": "Label for choosing which page opens on launch.",
+    "value": "시작 탭"
+  },
+  "Amuseic.Settings.General.StartTabDesc": {
+    "description": "Description for the startup tab setting.",
+    "value": "AMuseic을 실행할 때 표시할 페이지입니다."
   }
 }

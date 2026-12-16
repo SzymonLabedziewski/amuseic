@@ -980,6 +980,14 @@ ApplicationWindow {
     property bool _hasExplicitLaunchRoute: Qt.application.arguments.length > 1 && Qt.application.arguments[1].startsWith("/")
     property bool _initialHomeRedirected: false
 
+    function applyStartupRoute() {
+        if (root._initialHomeRedirected || root._hasExplicitLaunchRoute || !Theme.settingsLoaded) return
+        if (!authBridge.is_authenticated) return
+        if (Router.currentPath !== "/new" || Router.backStack.length > 0) return
+        root._initialHomeRedirected = true
+        Router.replaceInitial(Theme.startupRoute.length > 0 ? Theme.startupRoute : "/home")
+    }
+
     AuthBridge {
         id: authBridge
         Component.onCompleted: init_session()
@@ -987,8 +995,12 @@ ApplicationWindow {
             if (is_authenticated) {
                 authModal.close()
                 if (!root._hasExplicitLaunchRoute && !root._initialHomeRedirected && Router.currentPath === "/new" && Router.backStack.length === 0) {
+                    if (!Theme.settingsLoaded) {
+                        Qt.callLater(root.applyStartupRoute)
+                        return
+                    }
                     root._initialHomeRedirected = true
-                    Router.replaceInitial("/home")
+                    Router.replaceInitial(Theme.startupRoute.length > 0 ? Theme.startupRoute : "/home")
                     return
                 }
             }
@@ -1166,6 +1178,13 @@ ApplicationWindow {
         repeat: false
         property string pendingTerm: ""
         onTriggered: pageModel.load_suggestions(pendingTerm)
+    }
+
+    Connections {
+        target: Theme
+        function onSettingsLoadedChanged() {
+            root.applyStartupRoute()
+        }
     }
 
     Connections {
@@ -2347,8 +2366,12 @@ ApplicationWindow {
                 if (args.length > 1 && args[1].startsWith("/")) {
                     Qt.callLater(() => Router.replaceInitial(args[1]))
                 } else if (authBridge.is_authenticated && !root._initialHomeRedirected && Router.currentPath === "/new" && Router.backStack.length === 0) {
+                    if (!Theme.settingsLoaded) {
+                        Qt.callLater(root.applyStartupRoute)
+                        return
+                    }
                     root._initialHomeRedirected = true
-                    Router.replaceInitial("/home")
+                    Router.replaceInitial(Theme.startupRoute.length > 0 ? Theme.startupRoute : "/home")
                 } else {
                     resetStack(Router.currentPath)
                 }

@@ -13,6 +13,7 @@ QtObject {
     property bool animatedArt: true
     property bool miniPlayerOnTop: false
     property string searchScope: "apple_music"
+    property string startupRoute: "/home"
     property bool useListeningHistory: true
     property bool libraryAddPlaylistSongs: true
     property bool libraryAddFavoriteSongs: true
@@ -281,6 +282,7 @@ QtObject {
     }
 
     property var _appBridge: null
+    property bool settingsLoaded: false
 
     function cachedVideoUrl(url) {
         if (!url || url.length === 0) return ""
@@ -695,11 +697,13 @@ QtObject {
         _appBridge = appBridge
         if (!appBridge || typeof appBridge.load_settings_json !== "function") {
             refreshThemes()
+            settingsLoaded = true
             return
         }
         const raw = appBridge.load_settings_json()
         if (!raw || raw.length === 0) {
             refreshThemes()
+            settingsLoaded = true
             return
         }
         _loadingSettings = true
@@ -717,6 +721,12 @@ QtObject {
             if (typeof s.animatedArt === "boolean") animatedArt = s.animatedArt
             if (typeof s.miniPlayerOnTop === "boolean") miniPlayerOnTop = s.miniPlayerOnTop
             if (s.searchScope === "apple_music" || s.searchScope === "library") searchScope = s.searchScope
+            if (s.startupRoute === "/home" || s.startupRoute === "/new" || s.startupRoute === "/radio" || s.startupRoute === "/search"
+                || s.startupRoute === "/library/recently-added" || s.startupRoute === "/library/songs"
+                || s.startupRoute === "/library/albums" || s.startupRoute === "/library/artist/all"
+                || s.startupRoute === "/library/made-for-you" || s.startupRoute === "/library/downloaded") {
+                startupRoute = s.startupRoute
+            }
             if (typeof s.useListeningHistory === "boolean") useListeningHistory = s.useListeningHistory
             if (typeof s.libraryAddPlaylistSongs === "boolean") libraryAddPlaylistSongs = s.libraryAddPlaylistSongs
             if (typeof s.libraryAddFavoriteSongs === "boolean") libraryAddFavoriteSongs = s.libraryAddFavoriteSongs
@@ -839,6 +849,7 @@ QtObject {
         }
         _loadingSettings = false
         refreshThemes()
+        settingsLoaded = true
     }
 
     function saveSettings() {
@@ -865,6 +876,7 @@ QtObject {
             animatedArt: animatedArt,
             miniPlayerOnTop: miniPlayerOnTop,
             searchScope: searchScope,
+            startupRoute: startupRoute,
             useListeningHistory: useListeningHistory,
             libraryAddPlaylistSongs: libraryAddPlaylistSongs,
             libraryAddFavoriteSongs: libraryAddFavoriteSongs,
@@ -1004,6 +1016,7 @@ QtObject {
         animatedArt = true
         miniPlayerOnTop = false
         searchScope = "apple_music"
+        startupRoute = "/home"
         useListeningHistory = true
         libraryAddPlaylistSongs = true
         libraryAddFavoriteSongs = true
@@ -1104,6 +1117,7 @@ QtObject {
     onAnimatedArtChanged: saveSettings()
     onMiniPlayerOnTopChanged: saveSettings()
     onSearchScopeChanged: saveSettings()
+    onStartupRouteChanged: saveSettings()
     onUseListeningHistoryChanged: saveSettings()
     onLibraryAddPlaylistSongsChanged: saveSettings()
     onLibraryAddFavoriteSongsChanged: saveSettings()
