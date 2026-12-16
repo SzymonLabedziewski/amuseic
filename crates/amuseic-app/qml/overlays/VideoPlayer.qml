@@ -74,7 +74,9 @@ Window {
     flags: miniMode
         ? (Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         : (isWindowsExpandedChrome
-            ? (Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint)
+            ? (Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint
+               | Qt.CustomizeWindowHint | Qt.WindowMinimizeButtonHint
+               | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint)
             : (isLinuxCsdChrome ? (Qt.Window | Qt.FramelessWindowHint) : Qt.Window))
     title: {
         if (!playerBridge) return "AMuseic Video"
