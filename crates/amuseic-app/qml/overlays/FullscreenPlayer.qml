@@ -420,14 +420,13 @@ Item {
                 origin.y: fsLyricsPane.height * 0.5
             }
         ]
-        readonly property real fsLeftFrac: root.width >= 2000 ? 0.48 : (root.width >= 1680 ? 0.48 : 0.46)
-        readonly property real fsRightPadFrac: root.width >= 2000 ? 0.13 : (root.width >= 1680 ? 0.12 : 0.10)
+        readonly property bool wideLayout: mainArea.width >= 740
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        readonly property bool wideLayout: mainArea.width >= 740
         anchors.left: parent.left
-        anchors.leftMargin: wideLayout ? Math.round(root.width * fsLeftFrac) : 20
+        anchors.leftMargin: wideLayout ? Math.round(mainArea.x + mainArea.width * 0.43) : 20
         anchors.right: parent.right
+        anchors.rightMargin: wideLayout ? Math.max(28, Math.round(root.width * 0.065)) : 20
         z: 2
         readonly property real fsDpr: (Window.window && Window.window.devicePixelRatio > 0) ? Window.window.devicePixelRatio : Screen.devicePixelRatio
         layer.enabled: visible && root.visible && Theme.lyricsRenderer !== "yourLyrics"
@@ -448,8 +447,10 @@ Item {
         LyricsView {
             id: fsYouLyView
             rendererId: Theme.lyricsRenderer
-            anchors.fill: parent
-            anchors.rightMargin: fsLyricsPane.wideLayout ? Math.max(24, Math.round(root.width * fsLyricsPane.fsRightPadFrac * 0.55)) : 20
+            anchors.top: fsLyricsPane.top
+            anchors.bottom: fsLyricsPane.bottom
+            anchors.right: fsLyricsPane.right
+            width: fsLyricsPane.wideLayout ? Math.min(fsLyricsPane.width, Math.min(700, Math.round(mainArea.width * 0.50))) : fsLyricsPane.width
             playerBridge: root.playerBridge
             lyricsBridge: root.lyricsBridge
             fullscreenMode: true
