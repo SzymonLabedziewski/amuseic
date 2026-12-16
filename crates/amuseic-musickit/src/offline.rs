@@ -1,12 +1,19 @@
 use amuseic_core::models::TrackItem;
-use amuseic_playback::{AudioFormat, AudioQuality};
+use amuseic_playback::hls::HlsStreamEncryption;
+use amuseic_playback::{
+    AudioFormat, AudioQuality, OfflineSegmentMeta, OfflineSegmentSource, PlaybackError,
+    RawAudioPackage, SerializableHlsEncryption,
+};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 use ring::aead::{AES_256_GCM, Aad, LessSafeKey, Nonce, UnboundKey};
+use ring::pbkdf2;
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
+use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -18,15 +25,21 @@ pub const OFFLINE_LEASE_SECS: u64 = OFFLINE_LEASE_DAYS * 24 * 60 * 60;
 pub const DEFAULT_CACHE_MAX_BYTES: u64 = 512 * 1024 * 1024;
 pub const MIN_CACHE_MAX_BYTES: u64 = 64 * 1024 * 1024;
 
-const AUDIO_MAGIC: &[u8; 4] = b"AMAE";
-const AUDIO_FORMAT_VERSION: u8 = 1;
+const AUDIO_MAGIC: &[u8; 4] = b"AMA2";
+const AUDIO_FORMAT_VERSION: u8 = 2;
 const PURPOSE_TEMP_CACHE: u8 = 1;
 const PURPOSE_OFFLINE_DOWNLOAD: u8 = 2;
 const PURPOSE_OFFLINE_LYRICS: u8 = 3;
-const KEYSTORE_MAGIC: &[u8; 4] = b"AMK1";
+const PURPOSE_TEMP_INDEX: u8 = 4;
+const PURPOSE_OFFLINE_INDEX: u8 = 5;
+const PURPOSE_TRACK_MANIFEST: u8 = 6;
+const KEYSTORE_MAGIC: &[u8; 4] = b"AMK2";
 const KEYRING_SERVICE: &str = "com.amuseic.app";
-const KEYRING_ACCOUNT: &str = "amuseic-audio-master-key";
+const KEYRING_ACCOUNT: &str = "amuseic-audio-master-key-v2";
 const CLOCK_ROLLBACK_GRACE_SECS: u64 = 3_600;
+const KEYSTORE_PBKDF2_ITERS: u32 = 100_000;
+const TEMP_INDEX_FILE: &str = "index.amidx";
+const OFFLINE_INDEX_FILE: &str = "index.amidx";
 
 pub fn default_amuseic_save_dir() -> PathBuf {
     #[cfg(target_os = "macos")]
@@ -106,6 +119,16 @@ fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+fn set_owner_only_permissions(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+}
+
 fn use_os_keyring() -> bool {
     if std::env::var_os("AMUSEIC_NO_KEYCHAIN").is_some()
         || std::env::args().any(|a| a.starts_with("--grab=") || a == "--no-keychain")
@@ -128,19 +151,59 @@ fn use_os_keyring() -> bool {
     true
 }
 
-fn derive_keystore_wrap_key(salt: &[u8]) -> [u8; 32] {
+fn machine_binding_material() -> Vec<u8> {
+    let mut material = Vec::new();
+    material.extend_from_slice(KEYRING_SERVICE.as_bytes());
+    material.push(b':');
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(id) = std::fs::read_to_string("/etc/machine-id")
+            .or_else(|_| std::fs::read_to_string("/var/lib/dbus/machine-id"))
+        {
+            material.extend_from_slice(id.trim().as_bytes());
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(out) = std::process::Command::new("ioreg")
+            .args(["-rd1", "-c", "IOPlatformExpertDevice"])
+            .output()
+        {
+            let text = String::from_utf8_lossy(&out.stdout);
+            for line in text.lines() {
+                if line.contains("IOPlatformUUID") {
+                    material.extend_from_slice(line.trim().as_bytes());
+                    break;
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        for var in ["COMPUTERNAME", "USERDOMAIN", "PROCESSOR_IDENTIFIER"] {
+            if let Ok(v) = std::env::var(var) {
+                material.extend_from_slice(v.as_bytes());
+                material.push(b':');
+            }
+        }
+    }
+
     let user = std::env::var("USER")
         .or_else(|_| std::env::var("USERNAME"))
         .unwrap_or_else(|_| "amuseic".into());
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
-    ctx.update(KEYRING_SERVICE.as_bytes());
-    ctx.update(b":");
-    ctx.update(user.as_bytes());
-    ctx.update(b":amuseic-audio-keystore-v1:");
-    ctx.update(salt);
-    let d = ctx.finish();
+    material.extend_from_slice(user.as_bytes());
+    material
+}
+
+fn derive_keystore_wrap_key(salt: &[u8], pepper: &[u8; 32]) -> [u8; 32] {
+    let mut ikm = machine_binding_material();
+    ikm.extend_from_slice(b":amuseic-audio-keystore-v2:");
+    ikm.extend_from_slice(pepper);
+
     let mut key = [0u8; 32];
-    key.copy_from_slice(d.as_ref());
+    let iters = NonZeroU32::new(KEYSTORE_PBKDF2_ITERS).unwrap();
+    pbkdf2::derive(pbkdf2::PBKDF2_HMAC_SHA256, iters, salt, &ikm, &mut key);
     key
 }
 
@@ -158,18 +221,21 @@ fn load_or_create_master_key(save_dir: &Path, allow_keyring: bool) -> Result<[u8
     }
 
     let keyfile_path = save_dir.join(".audio_keystore");
+    // Format: AMK2 (4) || salt (16) || pepper (32) || nonce (12) || sealed_master (32 + 16)
     if let Ok(bytes) = std::fs::read(&keyfile_path)
-        && bytes.len() >= 32 + 16
+        && bytes.len() >= 4 + 16 + 32 + 12 + 32 + 16
         && &bytes[..4] == KEYSTORE_MAGIC
     {
         let salt = &bytes[4..20];
+        let mut pepper = [0u8; 32];
+        pepper.copy_from_slice(&bytes[20..52]);
         let mut nonce_bytes = [0u8; 12];
-        nonce_bytes.copy_from_slice(&bytes[20..32]);
-        let wrap_key = derive_keystore_wrap_key(salt);
+        nonce_bytes.copy_from_slice(&bytes[52..64]);
+        let wrap_key = derive_keystore_wrap_key(salt, &pepper);
         if let Ok(unbound) = UnboundKey::new(&AES_256_GCM, &wrap_key) {
             let aead = LessSafeKey::new(unbound);
             let nonce = Nonce::assume_unique_for_key(nonce_bytes);
-            let mut buf = bytes[32..].to_vec();
+            let mut buf = bytes[64..].to_vec();
             if let Ok(plain) = aead.open_in_place(nonce, Aad::from(KEYSTORE_MAGIC), &mut buf)
                 && plain.len() == 32
             {
@@ -194,12 +260,15 @@ fn load_or_create_master_key(save_dir: &Path, allow_keyring: bool) -> Result<[u8
     }
 
     let mut salt = [0u8; 16];
+    let mut pepper = [0u8; 32];
     let mut nonce_bytes = [0u8; 12];
     rng.fill(&mut salt)
         .map_err(|_| "failed to generate keystore salt".to_owned())?;
+    rng.fill(&mut pepper)
+        .map_err(|_| "failed to generate keystore pepper".to_owned())?;
     rng.fill(&mut nonce_bytes)
         .map_err(|_| "failed to generate keystore nonce".to_owned())?;
-    let wrap_key = derive_keystore_wrap_key(&salt);
+    let wrap_key = derive_keystore_wrap_key(&salt, &pepper);
     let unbound = UnboundKey::new(&AES_256_GCM, &wrap_key)
         .map_err(|_| "failed to initialize keystore cipher".to_owned())?;
     let aead = LessSafeKey::new(unbound);
@@ -208,18 +277,14 @@ fn load_or_create_master_key(save_dir: &Path, allow_keyring: bool) -> Result<[u8
     aead.seal_in_place_append_tag(nonce, Aad::from(KEYSTORE_MAGIC), &mut sealed)
         .map_err(|_| "failed to seal audio keystore".to_owned())?;
 
-    let mut out = Vec::with_capacity(4 + 16 + 12 + sealed.len());
+    let mut out = Vec::with_capacity(4 + 16 + 32 + 12 + sealed.len());
     out.extend_from_slice(KEYSTORE_MAGIC);
     out.extend_from_slice(&salt);
+    out.extend_from_slice(&pepper);
     out.extend_from_slice(&nonce_bytes);
     out.extend_from_slice(&sealed);
     atomic_write(&keyfile_path, &out)?;
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&keyfile_path, std::fs::Permissions::from_mode(0o600));
-    }
+    set_owner_only_permissions(&keyfile_path);
 
     Ok(master)
 }
@@ -227,7 +292,7 @@ fn load_or_create_master_key(save_dir: &Path, allow_keyring: bool) -> Result<[u8
 fn derive_file_key(master_key: &[u8; 32], purpose: u8, track_key: &str, salt: &[u8]) -> [u8; 32] {
     let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
     ctx.update(master_key);
-    ctx.update(b":amuseic-audio-v1:");
+    ctx.update(b":amuseic-audio-v2:");
     ctx.update(&[purpose]);
     ctx.update(b":");
     ctx.update(track_key.as_bytes());
@@ -259,9 +324,9 @@ pub fn encrypt_audio_payload(
     let mut salt = [0u8; 16];
     let mut nonce_bytes = [0u8; 12];
     rng.fill(&mut salt)
-        .map_err(|_| "failed to generate audio encryption salt".to_owned())?;
+        .map_err(|_| "failed to generate encryption salt".to_owned())?;
     rng.fill(&mut nonce_bytes)
-        .map_err(|_| "failed to generate audio encryption nonce".to_owned())?;
+        .map_err(|_| "failed to generate encryption nonce".to_owned())?;
 
     let file_key = derive_file_key(master_key, purpose, track_key, &salt);
     let unbound = UnboundKey::new(&AES_256_GCM, &file_key)
@@ -291,16 +356,16 @@ pub fn decrypt_audio_payload(
     blob: &[u8],
 ) -> Result<Vec<u8>, String> {
     if blob.len() < 34 + 16 {
-        return Err("encrypted audio blob is truncated".into());
+        return Err("encrypted payload is truncated".into());
     }
     if &blob[..4] != AUDIO_MAGIC {
-        return Err("invalid encrypted audio header".into());
+        return Err("invalid encrypted payload header".into());
     }
     if blob[4] != AUDIO_FORMAT_VERSION {
-        return Err(format!("unsupported encrypted audio version {}", blob[4]));
+        return Err(format!("unsupported encrypted payload version {}", blob[4]));
     }
     if blob[5] != expected_purpose {
-        return Err("encrypted audio purpose mismatch".into());
+        return Err("encrypted payload purpose mismatch".into());
     }
     let salt = &blob[6..22];
     let mut nonce_bytes = [0u8; 12];
@@ -316,8 +381,23 @@ pub fn decrypt_audio_payload(
     let mut buf = blob[34..].to_vec();
     let plain = aead
         .open_in_place(nonce, Aad::from(&aad), &mut buf)
-        .map_err(|_| "encrypted audio authentication failed".to_owned())?;
+        .map_err(|_| "encrypted payload authentication failed".to_owned())?;
     Ok(plain.to_vec())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct StoredSegmentedManifest {
+    init_plain: Vec<u8>,
+    segments: Vec<OfflineSegmentMeta>,
+    total_duration_ms: u64,
+    format: AudioFormat,
+    encryption: Option<SerializableHlsEncryption>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+enum StoredPackageKind {
+    SegmentedHls,
+    Progressive,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -330,7 +410,8 @@ pub struct TempCacheEntry {
     pub audio_format: AudioFormat,
     #[serde(default)]
     pub duration_ms: u64,
-    pub file_name: String,
+    pub dir_name: String,
+    package_kind: StoredPackageKind,
     pub size_bytes: u64,
     pub cached_at: u64,
     pub last_accessed_at: u64,
@@ -345,7 +426,7 @@ struct TempCacheIndex {
 impl Default for TempCacheIndex {
     fn default() -> Self {
         Self {
-            version: 1,
+            version: 2,
             entries: HashMap::new(),
         }
     }
@@ -363,12 +444,32 @@ pub struct OfflineTrackRecord {
     pub track: TrackItem,
     pub audio_quality: AudioQuality,
     pub audio_format: AudioFormat,
-    pub file_name: String,
+    pub dir_name: String,
+    package_kind: StoredPackageKind,
     #[serde(default)]
     pub lyrics_file_name: String,
     pub size_bytes: u64,
     pub downloaded_at: u64,
     pub last_verified_at: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PendingOfflineRedownload {
+    pub track: TrackItem,
+    pub audio_quality: AudioQuality,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct LegacyOfflineTrackRecord {
+    track: TrackItem,
+    #[serde(default)]
+    audio_quality: AudioQuality,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct LegacyOfflineDownloadIndex {
+    #[serde(default)]
+    tracks: HashMap<String, LegacyOfflineTrackRecord>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -379,6 +480,8 @@ struct OfflineDownloadIndex {
     #[serde(default = "default_lease_days")]
     lease_days: u64,
     tracks: HashMap<String, OfflineTrackRecord>,
+    #[serde(default)]
+    pending_redownloads: HashMap<String, PendingOfflineRedownload>,
 }
 
 fn default_lease_days() -> u64 {
@@ -388,19 +491,75 @@ fn default_lease_days() -> u64 {
 impl Default for OfflineDownloadIndex {
     fn default() -> Self {
         Self {
-            version: 1,
+            version: 2,
             last_online_verified_at: 0,
             lease_days: OFFLINE_LEASE_DAYS,
             tracks: HashMap::new(),
+            pending_redownloads: HashMap::new(),
         }
     }
 }
 
 #[derive(Debug, Clone)]
+pub enum CachedAudioPayload {
+    Segmented(Arc<dyn OfflineSegmentSource>),
+    Progressive(Vec<u8>),
+}
+
+#[derive(Debug, Clone)]
 pub struct CachedAudioHit {
-    pub bytes: Vec<u8>,
+    pub payload: CachedAudioPayload,
     pub format: AudioFormat,
     pub is_offline_download: bool,
+}
+
+#[derive(Debug)]
+struct OfflineHlsSource {
+    track_dir: PathBuf,
+    canonical_key: String,
+    purpose: u8,
+    master_key: [u8; 32],
+    init_plain: Vec<u8>,
+    segments: Vec<OfflineSegmentMeta>,
+    total_duration_ms: u64,
+    format: AudioFormat,
+    encryption: Option<HlsStreamEncryption>,
+}
+
+impl OfflineSegmentSource for OfflineHlsSource {
+    fn init_plain(&self) -> &[u8] {
+        &self.init_plain
+    }
+
+    fn segments(&self) -> &[OfflineSegmentMeta] {
+        &self.segments
+    }
+
+    fn total_duration_ms(&self) -> u64 {
+        self.total_duration_ms
+    }
+
+    fn format(&self) -> AudioFormat {
+        self.format
+    }
+
+    fn encryption(&self) -> Option<&HlsStreamEncryption> {
+        self.encryption.as_ref()
+    }
+
+    fn read_raw_segment(&self, idx: usize) -> Result<Vec<u8>, PlaybackError> {
+        if idx >= self.segments.len() {
+            return Err(PlaybackError::Io(format!(
+                "offline segment index {idx} out of bounds"
+            )));
+        }
+        let seg_path = self.track_dir.join(format!("seg_{idx:04}.am2"));
+        let blob = std::fs::read(&seg_path)
+            .map_err(|e| PlaybackError::Io(format!("read {}: {e}", seg_path.display())))?;
+        let seg_key = format!("{}:seg:{idx}", self.canonical_key);
+        decrypt_audio_payload(&self.master_key, self.purpose, &seg_key, &blob)
+            .map_err(PlaybackError::Decode)
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -450,6 +609,182 @@ pub struct OfflineStorageManager {
     state: Mutex<StorageInner>,
 }
 
+fn cleanup_legacy_v1_artifacts(dir: &Path) {
+    let legacy_index = dir.join("index.json");
+    if legacy_index.exists() {
+        let _ = std::fs::remove_file(legacy_index);
+    }
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file()
+                && let Some(ext) = path.extension().and_then(|e| e.to_str())
+                && matches!(ext, "amcache" | "amoff" | "amlyr")
+            {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+}
+
+fn write_package_dir(
+    master_key: &[u8; 32],
+    purpose: u8,
+    track_key: &str,
+    dest_dir: &Path,
+    package: &RawAudioPackage,
+) -> Result<(StoredPackageKind, AudioFormat, u64), String> {
+    let seq = TMP_FILE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp_dir = dest_dir.with_file_name(format!(
+        ".{}.tmp.{}.{}",
+        dest_dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("pkg"),
+        std::process::id(),
+        seq
+    ));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    std::fs::create_dir_all(&tmp_dir)
+        .map_err(|e| format!("create temp package dir {}: {e}", tmp_dir.display()))?;
+
+    let mut total_bytes = 0u64;
+    let (kind, format) = match package {
+        RawAudioPackage::SegmentedHls {
+            init_plain,
+            segments,
+            total_duration_ms,
+            format,
+            encryption,
+        } => {
+            if segments.is_empty() {
+                let _ = std::fs::remove_dir_all(&tmp_dir);
+                return Err("segmented audio package has no segments".into());
+            }
+            let mut seg_metas = Vec::with_capacity(segments.len());
+            for (idx, seg) in segments.iter().enumerate() {
+                let seg_key = format!("{track_key}:seg:{idx}");
+                let enc_seg = encrypt_audio_payload(master_key, purpose, &seg_key, &seg.bytes)?;
+                total_bytes = total_bytes.saturating_add(enc_seg.len() as u64);
+                let seg_path = tmp_dir.join(format!("seg_{idx:04}.am2"));
+                if let Err(e) = std::fs::write(&seg_path, &enc_seg) {
+                    let _ = std::fs::remove_dir_all(&tmp_dir);
+                    return Err(format!("write segment {}: {e}", seg_path.display()));
+                }
+                seg_metas.push(OfflineSegmentMeta {
+                    start_ms: seg.start_ms,
+                    duration_ms: seg.duration_ms,
+                });
+            }
+
+            let manifest = StoredSegmentedManifest {
+                init_plain: init_plain.clone(),
+                segments: seg_metas,
+                total_duration_ms: *total_duration_ms,
+                format: *format,
+                encryption: encryption.clone(),
+            };
+            let manifest_bytes = serde_json::to_vec(&manifest).map_err(|e| e.to_string())?;
+            let manifest_key = format!("{track_key}:manifest");
+            let enc_manifest = encrypt_audio_payload(
+                master_key,
+                PURPOSE_TRACK_MANIFEST,
+                &manifest_key,
+                &manifest_bytes,
+            )?;
+            total_bytes = total_bytes.saturating_add(enc_manifest.len() as u64);
+            let manifest_path = tmp_dir.join("manifest.am2");
+            if let Err(e) = std::fs::write(&manifest_path, &enc_manifest) {
+                let _ = std::fs::remove_dir_all(&tmp_dir);
+                return Err(format!("write manifest {}: {e}", manifest_path.display()));
+            }
+            (StoredPackageKind::SegmentedHls, *format)
+        }
+        RawAudioPackage::Progressive { bytes, format } => {
+            if bytes.is_empty() {
+                let _ = std::fs::remove_dir_all(&tmp_dir);
+                return Err("progressive audio package is empty".into());
+            }
+            let prog_key = format!("{track_key}:prog");
+            let enc = encrypt_audio_payload(master_key, purpose, &prog_key, bytes)?;
+            total_bytes = enc.len() as u64;
+            let prog_path = tmp_dir.join("audio.am2");
+            if let Err(e) = std::fs::write(&prog_path, &enc) {
+                let _ = std::fs::remove_dir_all(&tmp_dir);
+                return Err(format!(
+                    "write progressive audio {}: {e}",
+                    prog_path.display()
+                ));
+            }
+            (StoredPackageKind::Progressive, *format)
+        }
+    };
+
+    let _ = std::fs::remove_dir_all(dest_dir);
+    if let Err(e) = std::fs::rename(&tmp_dir, dest_dir) {
+        let _ = std::fs::remove_dir_all(&tmp_dir);
+        return Err(format!(
+            "rename {} -> {}: {e}",
+            tmp_dir.display(),
+            dest_dir.display()
+        ));
+    }
+
+    Ok((kind, format, total_bytes))
+}
+
+fn load_package_dir(
+    master_key: &[u8; 32],
+    purpose: u8,
+    track_key: &str,
+    track_dir: &Path,
+    kind: StoredPackageKind,
+) -> Result<(CachedAudioPayload, AudioFormat), String> {
+    match kind {
+        StoredPackageKind::SegmentedHls => {
+            let manifest_blob = std::fs::read(track_dir.join("manifest.am2"))
+                .map_err(|e| format!("read manifest: {e}"))?;
+            let manifest_key = format!("{track_key}:manifest");
+            let plain = decrypt_audio_payload(
+                master_key,
+                PURPOSE_TRACK_MANIFEST,
+                &manifest_key,
+                &manifest_blob,
+            )?;
+            let manifest: StoredSegmentedManifest =
+                serde_json::from_slice(&plain).map_err(|e| format!("parse manifest: {e}"))?;
+            let encryption = manifest.encryption.map(|s| HlsStreamEncryption {
+                defaults: s.defaults,
+                keys: s.keys.into_iter().collect(),
+                fairplay_templates: HashMap::new(),
+            });
+            let format = manifest.format;
+            let src = Arc::new(OfflineHlsSource {
+                track_dir: track_dir.to_path_buf(),
+                canonical_key: track_key.to_owned(),
+                purpose,
+                master_key: *master_key,
+                init_plain: manifest.init_plain,
+                segments: manifest.segments,
+                total_duration_ms: manifest.total_duration_ms,
+                format,
+                encryption,
+            });
+            Ok((CachedAudioPayload::Segmented(src), format))
+        }
+        StoredPackageKind::Progressive => {
+            let blob = std::fs::read(track_dir.join("audio.am2"))
+                .map_err(|e| format!("read progressive audio: {e}"))?;
+            let prog_key = format!("{track_key}:prog");
+            let bytes = decrypt_audio_payload(master_key, purpose, &prog_key, &blob)?;
+            if bytes.is_empty() {
+                return Err("progressive audio payload is empty".into());
+            }
+            Ok((CachedAudioPayload::Progressive(bytes), AudioFormat::Unknown))
+        }
+    }
+}
+
 impl OfflineStorageManager {
     pub fn new_default() -> Self {
         Self::new_in_dir(default_amuseic_save_dir(), true)
@@ -469,15 +804,58 @@ impl OfflineStorageManager {
                 fallback
             });
 
-        let temp_index: TempCacheIndex = std::fs::read_to_string(cache_dir.join("index.json"))
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
-        let offline_index: OfflineDownloadIndex =
-            std::fs::read_to_string(offline_dir.join("index.json"))
-                .ok()
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or_default();
+        let temp_index = Self::load_encrypted_index::<TempCacheIndex>(
+            &master_key,
+            PURPOSE_TEMP_INDEX,
+            "temp_index",
+            &cache_dir.join(TEMP_INDEX_FILE),
+        )
+        .unwrap_or_default();
+        let mut offline_index = Self::load_encrypted_index::<OfflineDownloadIndex>(
+            &master_key,
+            PURPOSE_OFFLINE_INDEX,
+            "offline_index",
+            &offline_dir.join(OFFLINE_INDEX_FILE),
+        )
+        .unwrap_or_default();
+
+        // Preserve legacy v1 download list before cleaning up v1 artifacts so tracks
+        // are automatically re-downloaded in the background into the v2 DRM format.
+        let legacy_offline_index_path = offline_dir.join("index.json");
+        let mut migrated_legacy = false;
+        if let Ok(legacy_raw) = std::fs::read_to_string(&legacy_offline_index_path)
+            && let Ok(legacy) = serde_json::from_str::<LegacyOfflineDownloadIndex>(&legacy_raw)
+        {
+            for (legacy_key, rec) in legacy.tracks {
+                let mut canon = canonical_track_id(&rec.track.id, &rec.track.catalog_id);
+                if canon.is_empty() {
+                    canon = legacy_key;
+                }
+                if !canon.is_empty() && !offline_index.tracks.contains_key(&canon) {
+                    offline_index.pending_redownloads.insert(
+                        canon,
+                        PendingOfflineRedownload {
+                            track: rec.track,
+                            audio_quality: rec.audio_quality,
+                        },
+                    );
+                    migrated_legacy = true;
+                }
+            }
+        }
+
+        if migrated_legacy {
+            let enc = serde_json::to_vec(&offline_index).ok().and_then(|raw| {
+                encrypt_audio_payload(&master_key, PURPOSE_OFFLINE_INDEX, "offline_index", &raw)
+                    .ok()
+            });
+            if let Some(blob) = enc {
+                let _ = atomic_write(&offline_dir.join(OFFLINE_INDEX_FILE), &blob);
+            }
+        }
+
+        cleanup_legacy_v1_artifacts(&cache_dir);
+        cleanup_legacy_v1_artifacts(&offline_dir);
 
         let mgr = Self {
             save_dir,
@@ -498,6 +876,17 @@ impl OfflineStorageManager {
         mgr
     }
 
+    fn load_encrypted_index<T: for<'de> Deserialize<'de>>(
+        master_key: &[u8; 32],
+        purpose: u8,
+        key: &str,
+        path: &Path,
+    ) -> Option<T> {
+        let blob = std::fs::read(path).ok()?;
+        let plain = decrypt_audio_payload(master_key, purpose, key, &blob).ok()?;
+        serde_json::from_slice(&plain).ok()
+    }
+
     pub fn save_dir(&self) -> &Path {
         &self.save_dir
     }
@@ -516,8 +905,8 @@ impl OfflineStorageManager {
                 }
             }
         }
-        for fname in to_remove {
-            let _ = std::fs::remove_file(self.cache_dir.join(fname));
+        for dname in to_remove {
+            let _ = std::fs::remove_dir_all(self.cache_dir.join(dname));
         }
     }
 
@@ -552,8 +941,9 @@ impl OfflineStorageManager {
     }
 
     pub fn enforce_offline_lease_at(&self, now: u64) -> usize {
-        let mut offline_files_to_delete = Vec::new();
-        let mut cache_files_to_delete = Vec::new();
+        let mut offline_dirs_to_delete = Vec::new();
+        let mut offline_lyrics_to_delete = Vec::new();
+        let mut cache_dirs_to_delete = Vec::new();
         let mut purged_offline = 0usize;
 
         {
@@ -580,7 +970,7 @@ impl OfflineStorageManager {
                     || (rec_last > 0
                         && (now.saturating_sub(rec_last) >= lease_secs
                             || now.saturating_add(CLOCK_ROLLBACK_GRACE_SECS) < rec_last));
-                if rec_expired || !self.offline_dir.join(&rec.file_name).exists() {
+                if rec_expired || !self.offline_dir.join(&rec.dir_name).is_dir() {
                     expired_keys.push(k.clone());
                 }
             }
@@ -588,9 +978,9 @@ impl OfflineStorageManager {
             if !expired_keys.is_empty() {
                 for k in expired_keys {
                     if let Some(rec) = g.offline_index.tracks.remove(&k) {
-                        offline_files_to_delete.push(rec.file_name);
+                        offline_dirs_to_delete.push(rec.dir_name);
                         if !rec.lyrics_file_name.is_empty() {
-                            offline_files_to_delete.push(rec.lyrics_file_name);
+                            offline_lyrics_to_delete.push(rec.lyrics_file_name);
                         }
                         purged_offline += 1;
                     }
@@ -604,25 +994,28 @@ impl OfflineStorageManager {
                 let age_expired = entry.cached_at > 0
                     && (now.saturating_sub(entry.cached_at) >= OFFLINE_LEASE_SECS
                         || now.saturating_add(CLOCK_ROLLBACK_GRACE_SECS) < entry.cached_at);
-                if age_expired || !self.cache_dir.join(&entry.file_name).exists() {
+                if age_expired || !self.cache_dir.join(&entry.dir_name).is_dir() {
                     expired_cache_keys.push(k.clone());
                 }
             }
             if !expired_cache_keys.is_empty() {
                 for k in expired_cache_keys {
                     if let Some(entry) = g.temp_index.entries.remove(&k) {
-                        cache_files_to_delete.push(entry.file_name);
+                        cache_dirs_to_delete.push(entry.dir_name);
                     }
                 }
                 let _ = self.save_temp_index_locked(&g.temp_index);
             }
         }
 
-        for fname in offline_files_to_delete {
+        for dname in offline_dirs_to_delete {
+            let _ = std::fs::remove_dir_all(self.offline_dir.join(dname));
+        }
+        for fname in offline_lyrics_to_delete {
             let _ = std::fs::remove_file(self.offline_dir.join(fname));
         }
-        for fname in cache_files_to_delete {
-            let _ = std::fs::remove_file(self.cache_dir.join(fname));
+        for dname in cache_dirs_to_delete {
+            let _ = std::fs::remove_dir_all(self.cache_dir.join(dname));
         }
 
         purged_offline
@@ -679,35 +1072,32 @@ impl OfflineStorageManager {
         &self,
         track: TrackItem,
         audio_quality: AudioQuality,
-        audio_format: AudioFormat,
-        plaintext_audio: &[u8],
+        package: &RawAudioPackage,
     ) -> Result<OfflineTrackRecord, String> {
         let canonical_id = canonical_track_id(&track.id, &track.catalog_id);
         if canonical_id.is_empty() {
             return Err("track has no valid id".into());
         }
-        if plaintext_audio.is_empty() {
-            return Err("downloaded audio payload is empty".into());
-        }
 
-        let encrypted = encrypt_audio_payload(
+        let dir_name = format!("{}.am2", sha256_hex_prefix(&canonical_id, 16));
+        let dest_dir = self.offline_dir.join(&dir_name);
+        let (package_kind, audio_format, size_bytes) = write_package_dir(
             &self.master_key,
             PURPOSE_OFFLINE_DOWNLOAD,
             &canonical_id,
-            plaintext_audio,
+            &dest_dir,
+            package,
         )?;
-        let file_name = format!("{}.amoff", sha256_hex_prefix(&canonical_id, 16));
-        let dest = self.offline_dir.join(&file_name);
-        atomic_write(&dest, &encrypted)?;
 
         let now = unix_now_secs();
         let record = OfflineTrackRecord {
             track,
             audio_quality,
             audio_format,
-            file_name,
+            dir_name,
+            package_kind,
             lyrics_file_name: String::new(),
-            size_bytes: encrypted.len() as u64,
+            size_bytes,
             downloaded_at: now,
             last_verified_at: now,
         };
@@ -715,10 +1105,30 @@ impl OfflineStorageManager {
         let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
         g.offline_index.last_online_verified_at = now;
         g.offline_index.lease_days = OFFLINE_LEASE_DAYS;
+        g.offline_index.pending_redownloads.remove(&canonical_id);
         g.offline_index.tracks.insert(canonical_id, record.clone());
         g.last_purged_count = 0;
         self.save_offline_index_locked(&g.offline_index)?;
         Ok(record)
+    }
+
+    pub fn has_pending_redownloads(&self) -> bool {
+        !self
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .offline_index
+            .pending_redownloads
+            .is_empty()
+    }
+
+    pub fn pending_redownloads(&self) -> Vec<(TrackItem, AudioQuality)> {
+        let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        g.offline_index
+            .pending_redownloads
+            .values()
+            .map(|p| (p.track.clone(), p.audio_quality))
+            .collect()
     }
 
     pub fn store_temp_cache(
@@ -726,12 +1136,11 @@ impl OfflineStorageManager {
         track_id: &str,
         catalog_id: &str,
         audio_quality: AudioQuality,
-        audio_format: AudioFormat,
         duration_ms: u64,
-        plaintext_audio: &[u8],
+        package: &RawAudioPackage,
     ) -> Result<(), String> {
         let canonical_id = canonical_track_id(track_id, catalog_id);
-        if canonical_id.is_empty() || plaintext_audio.is_empty() {
+        if canonical_id.is_empty() {
             return Ok(());
         }
         let max_bytes = {
@@ -743,15 +1152,19 @@ impl OfflineStorageManager {
         };
 
         let key = temp_cache_key(&canonical_id, audio_quality);
-        let encrypted =
-            encrypt_audio_payload(&self.master_key, PURPOSE_TEMP_CACHE, &key, plaintext_audio)?;
-        if (encrypted.len() as u64) > max_bytes {
+        let dir_name = format!("{}.am2", sha256_hex_prefix(&key, 16));
+        let dest_dir = self.cache_dir.join(&dir_name);
+        let (package_kind, audio_format, size_bytes) = write_package_dir(
+            &self.master_key,
+            PURPOSE_TEMP_CACHE,
+            &key,
+            &dest_dir,
+            package,
+        )?;
+        if size_bytes > max_bytes {
+            let _ = std::fs::remove_dir_all(&dest_dir);
             return Ok(());
         }
-
-        let file_name = format!("{}.amcache", sha256_hex_prefix(&key, 16));
-        let dest = self.cache_dir.join(&file_name);
-        atomic_write(&dest, &encrypted)?;
 
         let now = unix_now_secs();
         let entry = TempCacheEntry {
@@ -761,8 +1174,9 @@ impl OfflineStorageManager {
             audio_quality,
             audio_format,
             duration_ms,
-            file_name,
-            size_bytes: encrypted.len() as u64,
+            dir_name,
+            package_kind,
+            size_bytes,
             cached_at: now,
             last_accessed_at: now,
         };
@@ -775,8 +1189,8 @@ impl OfflineStorageManager {
             let _ = self.save_temp_index_locked(&g.temp_index);
             evicted
         };
-        for fname in to_remove {
-            let _ = std::fs::remove_file(self.cache_dir.join(fname));
+        for dname in to_remove {
+            let _ = std::fs::remove_dir_all(self.cache_dir.join(dname));
         }
         Ok(())
     }
@@ -789,36 +1203,45 @@ impl OfflineStorageManager {
     ) -> Option<CachedAudioHit> {
         let _ = self.enforce_offline_lease();
 
-        let offline_match: Option<(String, String, AudioFormat)> = {
+        let offline_match: Option<(String, String, AudioFormat, StoredPackageKind)> = {
             let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            find_offline_record(&g.offline_index.tracks, track_id, catalog_id)
-                .map(|(k, rec)| (k.clone(), rec.file_name.clone(), rec.audio_format))
+            find_offline_record(&g.offline_index.tracks, track_id, catalog_id).map(|(k, rec)| {
+                (
+                    k.clone(),
+                    rec.dir_name.clone(),
+                    rec.audio_format,
+                    rec.package_kind,
+                )
+            })
         };
-        if let Some((canonical_key, file_name, format)) = offline_match {
-            let path = self.offline_dir.join(&file_name);
-            if let Ok(blob) = std::fs::read(&path) {
-                match decrypt_audio_payload(
-                    &self.master_key,
-                    PURPOSE_OFFLINE_DOWNLOAD,
-                    &canonical_key,
-                    &blob,
-                ) {
-                    Ok(bytes) if !bytes.is_empty() => {
-                        return Some(CachedAudioHit {
-                            bytes,
-                            format,
-                            is_offline_download: true,
-                        });
-                    }
-                    Err(err) => {
-                        tracing::warn!("failed to decrypt offline track {canonical_key}: {err}");
-                    }
-                    _ => {}
+        if let Some((canonical_key, dir_name, rec_fmt, kind)) = offline_match {
+            let track_dir = self.offline_dir.join(&dir_name);
+            match load_package_dir(
+                &self.master_key,
+                PURPOSE_OFFLINE_DOWNLOAD,
+                &canonical_key,
+                &track_dir,
+                kind,
+            ) {
+                Ok((payload, pkg_fmt)) => {
+                    let format = if pkg_fmt != AudioFormat::Unknown {
+                        pkg_fmt
+                    } else {
+                        rec_fmt
+                    };
+                    return Some(CachedAudioHit {
+                        payload,
+                        format,
+                        is_offline_download: true,
+                    });
+                }
+                Err(err) => {
+                    tracing::warn!("failed to load offline track {canonical_key}: {err}");
                 }
             }
         }
 
-        let cache_match: Option<(String, String, AudioFormat)> = {
+        let cache_match: Option<(String, String, AudioFormat, StoredPackageKind)> = {
             let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
             if !g.cache_enabled {
                 None
@@ -833,7 +1256,12 @@ impl OfflineStorageManager {
                     let now = unix_now_secs();
                     let res = g.temp_index.entries.get_mut(&k).map(|e| {
                         e.last_accessed_at = now;
-                        (e.cache_key.clone(), e.file_name.clone(), e.audio_format)
+                        (
+                            e.cache_key.clone(),
+                            e.dir_name.clone(),
+                            e.audio_format,
+                            e.package_kind,
+                        )
                     });
                     let _ = self.save_temp_index_locked(&g.temp_index);
                     res
@@ -843,26 +1271,33 @@ impl OfflineStorageManager {
             }
         };
 
-        if let Some((cache_key, file_name, format)) = cache_match {
-            let path = self.cache_dir.join(&file_name);
-            if let Ok(blob) = std::fs::read(&path) {
-                match decrypt_audio_payload(&self.master_key, PURPOSE_TEMP_CACHE, &cache_key, &blob)
-                {
-                    Ok(bytes) if !bytes.is_empty() => {
-                        return Some(CachedAudioHit {
-                            bytes,
-                            format,
-                            is_offline_download: false,
-                        });
-                    }
-                    Err(err) => {
-                        tracing::warn!("failed to decrypt temp cached track {cache_key}: {err}");
-                        let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
-                        g.temp_index.entries.remove(&cache_key);
-                        let _ = self.save_temp_index_locked(&g.temp_index);
-                        let _ = std::fs::remove_file(&path);
-                    }
-                    _ => {}
+        if let Some((cache_key, dir_name, entry_fmt, kind)) = cache_match {
+            let track_dir = self.cache_dir.join(&dir_name);
+            match load_package_dir(
+                &self.master_key,
+                PURPOSE_TEMP_CACHE,
+                &cache_key,
+                &track_dir,
+                kind,
+            ) {
+                Ok((payload, pkg_fmt)) => {
+                    let format = if pkg_fmt != AudioFormat::Unknown {
+                        pkg_fmt
+                    } else {
+                        entry_fmt
+                    };
+                    return Some(CachedAudioHit {
+                        payload,
+                        format,
+                        is_offline_download: false,
+                    });
+                }
+                Err(err) => {
+                    tracing::warn!("failed to load temp cached track {cache_key}: {err}");
+                    let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+                    g.temp_index.entries.remove(&cache_key);
+                    let _ = self.save_temp_index_locked(&g.temp_index);
+                    let _ = std::fs::remove_dir_all(&track_dir);
                 }
             }
         }
@@ -876,19 +1311,19 @@ impl OfflineStorageManager {
         catalog_id: &str,
         quality: AudioQuality,
     ) -> bool {
-        let removed_file = {
+        let removed_dir = {
             let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
             let found = find_temp_cache_key(&g.temp_index.entries, track_id, catalog_id, quality);
             if let Some(k) = found {
                 let entry = g.temp_index.entries.remove(&k);
                 let _ = self.save_temp_index_locked(&g.temp_index);
-                entry.map(|e| e.file_name)
+                entry.map(|e| e.dir_name)
             } else {
                 None
             }
         };
-        if let Some(fname) = removed_file {
-            let _ = std::fs::remove_file(self.cache_dir.join(fname));
+        if let Some(dname) = removed_dir {
+            let _ = std::fs::remove_dir_all(self.cache_dir.join(dname));
             true
         } else {
             false
@@ -905,16 +1340,25 @@ impl OfflineStorageManager {
             let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
             let key = find_offline_record(&g.offline_index.tracks, track_id, track_id)
                 .map(|(k, _)| k.clone());
+            let removed_pending = g
+                .offline_index
+                .pending_redownloads
+                .remove(track_id)
+                .is_some();
             if let Some(k) = key {
+                g.offline_index.pending_redownloads.remove(&k);
                 let rec = g.offline_index.tracks.remove(&k);
                 let _ = self.save_offline_index_locked(&g.offline_index);
-                rec.map(|r| (r.file_name, r.lyrics_file_name))
+                rec.map(|r| (r.dir_name, r.lyrics_file_name))
             } else {
+                if removed_pending {
+                    let _ = self.save_offline_index_locked(&g.offline_index);
+                }
                 None
             }
         };
-        if let Some((audio_f, lyrics_f)) = removed_files {
-            let _ = std::fs::remove_file(self.offline_dir.join(audio_f));
+        if let Some((audio_dir, lyrics_f)) = removed_files {
+            let _ = std::fs::remove_dir_all(self.offline_dir.join(audio_dir));
             if !lyrics_f.is_empty() {
                 let _ = std::fs::remove_file(self.offline_dir.join(lyrics_f));
             }
@@ -925,38 +1369,43 @@ impl OfflineStorageManager {
     }
 
     pub fn clear_temp_cache(&self) {
-        let files: Vec<String> = {
+        let dirs: Vec<String> = {
             let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            let f = g
+            let d = g
                 .temp_index
                 .entries
                 .values()
-                .map(|e| e.file_name.clone())
+                .map(|e| e.dir_name.clone())
                 .collect();
             g.temp_index.entries.clear();
             let _ = self.save_temp_index_locked(&g.temp_index);
-            f
+            d
         };
-        for fname in files {
-            let _ = std::fs::remove_file(self.cache_dir.join(fname));
+        for dname in dirs {
+            let _ = std::fs::remove_dir_all(self.cache_dir.join(dname));
         }
     }
 
     pub fn clear_all_offline_downloads(&self) {
-        let files: Vec<String> = {
+        let (dirs, lyrics): (Vec<String>, Vec<String>) = {
             let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            let mut f = Vec::with_capacity(g.offline_index.tracks.len() * 2);
+            let mut d = Vec::with_capacity(g.offline_index.tracks.len());
+            let mut l = Vec::new();
             for r in g.offline_index.tracks.values() {
-                f.push(r.file_name.clone());
+                d.push(r.dir_name.clone());
                 if !r.lyrics_file_name.is_empty() {
-                    f.push(r.lyrics_file_name.clone());
+                    l.push(r.lyrics_file_name.clone());
                 }
             }
             g.offline_index.tracks.clear();
+            g.offline_index.pending_redownloads.clear();
             let _ = self.save_offline_index_locked(&g.offline_index);
-            f
+            (d, l)
         };
-        for fname in files {
+        for dname in dirs {
+            let _ = std::fs::remove_dir_all(self.offline_dir.join(dname));
+        }
+        for fname in lyrics {
             let _ = std::fs::remove_file(self.offline_dir.join(fname));
         }
     }
@@ -992,7 +1441,7 @@ impl OfflineStorageManager {
             &canonical_key,
             &plain,
         )?;
-        let file_name = format!("{}.amlyr", sha256_hex_prefix(&canonical_key, 16));
+        let file_name = format!("{}.amlyr2", sha256_hex_prefix(&canonical_key, 16));
         let dest = self.offline_dir.join(&file_name);
         atomic_write(&dest, &encrypted)?;
 
@@ -1080,13 +1529,18 @@ impl OfflineStorageManager {
                 downloaded_ids.push(rec.track.catalog_id.clone());
             }
         }
-        let downloading_ids: Vec<String> = g.active_downloads.keys().cloned().collect();
+        downloaded_ids.sort();
+        downloaded_ids.dedup();
+
+        let mut downloading_ids: Vec<String> = g.active_downloads.keys().cloned().collect();
+        downloading_ids.sort();
+
         let mut active_downloads: Vec<DownloadTaskInfo> =
             g.active_downloads.values().cloned().collect();
-        active_downloads.sort_by(|a, b| a.title.cmp(&b.title));
+        active_downloads.sort_by(|a, b| a.id.cmp(&b.id));
 
         OfflineStorageStats {
-            save_dir: self.save_dir.to_string_lossy().into_owned(),
+            save_dir: self.save_dir.display().to_string(),
             cache_enabled: g.cache_enabled,
             cache_max_bytes: g.cache_max_bytes,
             cache_used_bytes,
@@ -1105,13 +1559,20 @@ impl OfflineStorageManager {
     }
 
     fn save_temp_index_locked(&self, index: &TempCacheIndex) -> Result<(), String> {
-        let raw = serde_json::to_vec_pretty(index).map_err(|e| e.to_string())?;
-        atomic_write(&self.cache_dir.join("index.json"), &raw)
+        let raw = serde_json::to_vec(index).map_err(|e| e.to_string())?;
+        let enc = encrypt_audio_payload(&self.master_key, PURPOSE_TEMP_INDEX, "temp_index", &raw)?;
+        atomic_write(&self.cache_dir.join(TEMP_INDEX_FILE), &enc)
     }
 
     fn save_offline_index_locked(&self, index: &OfflineDownloadIndex) -> Result<(), String> {
-        let raw = serde_json::to_vec_pretty(index).map_err(|e| e.to_string())?;
-        atomic_write(&self.offline_dir.join("index.json"), &raw)
+        let raw = serde_json::to_vec(index).map_err(|e| e.to_string())?;
+        let enc = encrypt_audio_payload(
+            &self.master_key,
+            PURPOSE_OFFLINE_INDEX,
+            "offline_index",
+            &raw,
+        )?;
+        atomic_write(&self.offline_dir.join(OFFLINE_INDEX_FILE), &enc)
     }
 }
 
@@ -1192,22 +1653,24 @@ fn evict_temp_cache_lru(index: &mut TempCacheIndex, max_bytes: u64) -> Vec<Strin
         .collect();
     order.sort_by_key(|(_, ts)| *ts);
 
-    let mut removed_files = Vec::new();
+    let mut removed_dirs = Vec::new();
     for (k, _) in order {
         if total <= max_bytes {
             break;
         }
         if let Some(entry) = index.entries.remove(&k) {
             total = total.saturating_sub(entry.size_bytes);
-            removed_files.push(entry.file_name);
+            removed_dirs.push(entry.dir_name);
         }
     }
-    removed_files
+    removed_dirs
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use amuseic_playback::RawHlsSegment;
+    use amuseic_playback::cenc::{EncryptionScheme, TrackEncryptionDefaults};
 
     fn sample_track(id: &str) -> TrackItem {
         TrackItem {
@@ -1246,21 +1709,99 @@ mod tests {
     }
 
     #[test]
+    fn segmented_raw_drm_roundtrip_preserves_segments_and_encrypts_index() {
+        let tmp = std::env::temp_dir().join(format!("amuseic_v2_seg_test_{}", unix_now_secs()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let mgr = OfflineStorageManager::new_in_dir(tmp.clone(), false);
+
+        let kid = [0x11u8; 16];
+        let key = [0x22u8; 16];
+        let pkg = RawAudioPackage::SegmentedHls {
+            init_plain: b"ftyp_init_segment".to_vec(),
+            segments: vec![
+                RawHlsSegment {
+                    bytes: b"cbcs_encrypted_seg_0".to_vec(),
+                    start_ms: 0,
+                    duration_ms: 6_000,
+                },
+                RawHlsSegment {
+                    bytes: b"cbcs_encrypted_seg_1".to_vec(),
+                    start_ms: 6_000,
+                    duration_ms: 6_000,
+                },
+            ],
+            total_duration_ms: 12_000,
+            format: AudioFormat::Alac,
+            encryption: Some(SerializableHlsEncryption {
+                defaults: Some(TrackEncryptionDefaults {
+                    scheme: EncryptionScheme::Cbcs,
+                    original_format: *b"alac",
+                    crypt_byte_block: 1,
+                    skip_byte_block: 9,
+                    is_protected: true,
+                    per_sample_iv_size: 16,
+                    default_kid: kid,
+                    default_constant_iv: Some(vec![0x33u8; 16]),
+                    default_sample_description_index: 1,
+                    default_sample_size: 0,
+                    extra_descriptions: Vec::new(),
+                }),
+                keys: vec![(kid, key)],
+            }),
+        };
+
+        let rec = mgr
+            .store_offline_download(sample_track("song-seg"), AudioQuality::Lossless, &pkg)
+            .expect("store segmented offline");
+
+        // Plaintext index.json must NOT exist; encrypted index.amidx must exist.
+        assert!(!tmp.join("offline_downloads").join("index.json").exists());
+        assert!(
+            tmp.join("offline_downloads")
+                .join(OFFLINE_INDEX_FILE)
+                .exists()
+        );
+        assert!(tmp.join("offline_downloads").join(&rec.dir_name).is_dir());
+
+        let hit = mgr
+            .load_local_audio("song-seg", "song-seg", AudioQuality::Lossless)
+            .expect("load offline segmented");
+        assert!(hit.is_offline_download);
+        assert_eq!(hit.format, AudioFormat::Alac);
+
+        let CachedAudioPayload::Segmented(seg_src) = hit.payload else {
+            panic!("expected segmented payload");
+        };
+        assert_eq!(seg_src.init_plain(), b"ftyp_init_segment");
+        assert_eq!(seg_src.segments().len(), 2);
+        assert_eq!(
+            seg_src.read_raw_segment(0).unwrap(),
+            b"cbcs_encrypted_seg_0"
+        );
+        assert_eq!(
+            seg_src.read_raw_segment(1).unwrap(),
+            b"cbcs_encrypted_seg_1"
+        );
+        assert_eq!(seg_src.encryption().unwrap().keys.get(&kid), Some(&key));
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn offline_lease_purges_after_30_days() {
         let tmp = std::env::temp_dir().join(format!("amuseic_offline_test_{}", unix_now_secs()));
         let _ = std::fs::remove_dir_all(&tmp);
         let mgr = OfflineStorageManager::new_in_dir(tmp.clone(), false);
 
         let track = sample_track("song-1");
+        let pkg = RawAudioPackage::Progressive {
+            bytes: b"audio-data".to_vec(),
+            format: AudioFormat::Alac,
+        };
         let rec = mgr
-            .store_offline_download(
-                track,
-                AudioQuality::Lossless,
-                AudioFormat::Alac,
-                b"audio-data",
-            )
+            .store_offline_download(track, AudioQuality::Lossless, &pkg)
             .expect("store offline");
-        assert!(tmp.join("offline_downloads").join(&rec.file_name).exists());
+        assert!(tmp.join("offline_downloads").join(&rec.dir_name).is_dir());
 
         let purged_29d = mgr.enforce_offline_lease_at(rec.downloaded_at + 29 * 86_400);
         assert_eq!(purged_29d, 0);
@@ -1269,7 +1810,65 @@ mod tests {
         let purged_30d = mgr.enforce_offline_lease_at(rec.downloaded_at + OFFLINE_LEASE_SECS);
         assert_eq!(purged_30d, 1);
         assert!(!mgr.is_track_downloaded("song-1", "song-1"));
-        assert!(!tmp.join("offline_downloads").join(&rec.file_name).exists());
+        assert!(!tmp.join("offline_downloads").join(&rec.dir_name).is_dir());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn legacy_v1_index_is_migrated_to_pending_redownloads_and_cleared_on_store() {
+        let tmp = std::env::temp_dir().join(format!("amuseic_v1_migrate_{}", unix_now_secs()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let offline_dir = tmp.join("offline_downloads");
+        std::fs::create_dir_all(&offline_dir).unwrap();
+
+        let legacy_json = serde_json::json!({
+            "version": 1,
+            "last_online_verified_at": 1000,
+            "lease_days": 30,
+            "tracks": {
+                "song-legacy-1": {
+                    "track": sample_track("song-legacy-1"),
+                    "audio_quality": "Lossless",
+                    "audio_format": "Alac",
+                    "file_name": "abc.amoff",
+                    "lyrics_file_name": "",
+                    "size_bytes": 1234,
+                    "downloaded_at": 1000,
+                    "last_verified_at": 1000
+                }
+            }
+        });
+        std::fs::write(
+            offline_dir.join("index.json"),
+            serde_json::to_vec(&legacy_json).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(offline_dir.join("abc.amoff"), b"legacy-blob").unwrap();
+
+        let mgr = OfflineStorageManager::new_in_dir(tmp.clone(), false);
+        assert!(!offline_dir.join("index.json").exists());
+        assert!(!offline_dir.join("abc.amoff").exists());
+        assert!(mgr.has_pending_redownloads());
+        let pending = mgr.pending_redownloads();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].0.id, "song-legacy-1");
+        assert_eq!(pending[0].1, AudioQuality::Lossless);
+
+        // Re-opening manager before re-download finishes preserves pending queue.
+        drop(mgr);
+        let mgr2 = OfflineStorageManager::new_in_dir(tmp.clone(), false);
+        assert_eq!(mgr2.pending_redownloads().len(), 1);
+
+        // Storing the re-downloaded v2 package clears it from pending_redownloads.
+        let pkg = RawAudioPackage::Progressive {
+            bytes: b"v2-audio".to_vec(),
+            format: AudioFormat::Alac,
+        };
+        mgr2.store_offline_download(sample_track("song-legacy-1"), AudioQuality::Lossless, &pkg)
+            .expect("store v2");
+        assert!(!mgr2.has_pending_redownloads());
+        assert!(mgr2.is_track_downloaded("song-legacy-1", "song-legacy-1"));
 
         let _ = std::fs::remove_dir_all(&tmp);
     }

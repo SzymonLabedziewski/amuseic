@@ -1990,6 +1990,31 @@ pub async fn refresh_live_hls_segments(
     }
 }
 
+pub async fn fetch_raw_hls_segment(
+    client: &Client,
+    seg: &PreparedSegment,
+    bearer_token: Option<&str>,
+    user_token: Option<&str>,
+) -> Result<Vec<u8>, PlaybackError> {
+    fetch_url_bytes_with_range(client, &seg.uri, seg.byterange, bearer_token, user_token).await
+}
+
+pub fn decrypt_raw_hls_segment(
+    raw: &[u8],
+    encryption: Option<&HlsStreamEncryption>,
+) -> Result<Vec<u8>, PlaybackError> {
+    if let Some(enc) = encryption {
+        cenc::decrypt_fragment_buffer_with_temari(
+            raw,
+            enc.defaults.as_ref(),
+            &enc.keys,
+            &enc.fairplay_templates,
+        )
+    } else {
+        Ok(raw.to_vec())
+    }
+}
+
 pub async fn fetch_and_decrypt_hls_segment(
     client: &Client,
     seg: &PreparedSegment,
@@ -1997,18 +2022,8 @@ pub async fn fetch_and_decrypt_hls_segment(
     bearer_token: Option<&str>,
     user_token: Option<&str>,
 ) -> Result<Vec<u8>, PlaybackError> {
-    let raw = fetch_url_bytes_with_range(client, &seg.uri, seg.byterange, bearer_token, user_token)
-        .await?;
-    if let Some(enc) = encryption {
-        cenc::decrypt_fragment_buffer_with_temari(
-            &raw,
-            enc.defaults.as_ref(),
-            &enc.keys,
-            &enc.fairplay_templates,
-        )
-    } else {
-        Ok(raw)
-    }
+    let raw = fetch_raw_hls_segment(client, seg, bearer_token, user_token).await?;
+    decrypt_raw_hls_segment(&raw, encryption)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

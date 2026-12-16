@@ -36,8 +36,9 @@ pub use sing::{SharedSingEngine, SingBackendMode, SingModeEngine, SingModelKind}
 pub use sound_check::{SOUND_CHECK_TARGET_LUFS, SoundCheckMeter, loudness_db_to_gain};
 pub use traits::{
     AudioFormat, AudioQuality, BackendState, BoxFuture, CrossfadeConfig, CrossfadeCurve,
-    CrossfadeMode, CrossfadePlan, LoadSource, MediaMetadata, PlaybackBackend, PlaybackError,
-    PlaybackEvent, TimedMetadata,
+    CrossfadeMode, CrossfadePlan, LoadSource, MediaMetadata, OfflineSegmentMeta,
+    OfflineSegmentSource, PlaybackBackend, PlaybackError, PlaybackEvent, RawAudioPackage,
+    RawHlsSegment, SerializableHlsEncryption, TimedMetadata,
 };
 pub use video_server::{LocalHlsServerHandle, SubtitleCue, SubtitleTrack};
 pub use widevine_cdm::{WidevineCdmManager, WvdDeviceInfo};

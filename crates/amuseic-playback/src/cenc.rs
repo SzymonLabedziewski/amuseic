@@ -13,7 +13,9 @@ pub const ENHANCED_HLS_PREFETCH_KEY: [u8; 16] = [
     0x32, 0xb8, 0xad, 0xe1, 0x76, 0x9e, 0x26, 0xb1, 0xff, 0xb8, 0x98, 0x63, 0x52, 0x79, 0x3f, 0xc6,
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EncryptionScheme {
     Cbcs,
     Cenc,
@@ -21,7 +23,7 @@ pub enum EncryptionScheme {
     Cens,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TrackEncryptionDefaults {
     pub scheme: EncryptionScheme,
     pub original_format: [u8; 4],

@@ -11,13 +11,15 @@ use super::sing_worker::spawn_sing_worker;
 use crate::eq::{MuseicEqConfig, SharedEqEngine};
 use crate::fairplay::{FairPlayCdmManager, FairPlayKeyProvider};
 use crate::hls::{
-    PreparedAudioStream, ResolvedVideoPlayback, fetch_playable_audio_with_drm,
-    fetch_playable_video_with_cdm, prepare_audio_stream_with_drm,
+    PreparedAudioStream, ResolvedVideoPlayback, decrypt_raw_hls_segment,
+    fetch_playable_audio_with_drm, fetch_playable_video_with_cdm, fetch_raw_hls_segment,
+    prepare_audio_stream_with_drm,
 };
 use crate::sing::{DEMUCS_SAMPLE_RATE, SharedSingEngine, SingModeEngine};
 use crate::traits::{
     AudioFormat, AudioQuality, BackendState, BoxFuture, CrossfadeConfig, CrossfadeMode,
     CrossfadePlan, LoadSource, MediaMetadata, PlaybackBackend, PlaybackError, PlaybackEvent,
+    RawAudioPackage, RawHlsSegment, SerializableHlsEncryption,
 };
 use crate::widevine_cdm::{WidevineCdmManager, default_wvd_config_path};
 use amuseic_apple_auth::AppleMusicStore;
@@ -655,7 +657,10 @@ impl NativeHlsBackend {
 impl PlaybackBackend for NativeHlsBackend {
     fn load(&self, source: LoadSource) -> BoxFuture<'_, Result<(), PlaybackError>> {
         Box::pin(async move {
-            if source.preloaded_bytes.is_none() && source.url.trim().is_empty() {
+            if source.offline_segments.is_none()
+                && source.preloaded_bytes.is_none()
+                && source.url.trim().is_empty()
+            {
                 return Err(PlaybackError::MissingSource);
             }
             let rt_handle = tokio::runtime::Handle::current();
@@ -696,71 +701,107 @@ impl PlaybackBackend for NativeHlsBackend {
             }
             self.shared.set_state(BackendState::Loading);
 
-            let prepared_res = if let Some(bytes) = source.preloaded_bytes {
-                Ok(PreparedAudioStream::Progressive {
-                    bytes,
-                    format: source.metadata.audio_format,
-                })
-            } else {
-                let effective_source = self.resolve_store_playback_source(source.clone()).await;
-                self.prepared_stream_or_prepare(&effective_source).await
-            };
-            let prepared = match prepared_res {
-                Ok(v) => v,
-                Err(e) => {
-                    if self.shared.generation.load(Ordering::SeqCst) == load_gen {
-                        self.shared.set_state(BackendState::Error);
-                    }
-                    return Err(e);
-                }
-            };
-            if self.shared.generation.load(Ordering::SeqCst) != load_gen {
-                return Err(PlaybackError::Io("playback load preempted".into()));
-            }
-
-            let (active_source, hls_fmt, summary, total_dur_ms) = match prepared {
-                PreparedAudioStream::Progressive { bytes, format } => {
-                    let arc_bytes = Arc::new(bytes);
-                    let probe_bytes = Arc::clone(&arc_bytes);
-                    let summary = match tokio::task::spawn_blocking(move || {
-                        decode_audio_bytes_internal(&probe_bytes, true)
-                    })
-                    .await
-                    .map_err(|e| PlaybackError::Decode(e.to_string()))?
-                    {
-                        Ok(v) => v,
-                        Err(e) => {
-                            if self.shared.generation.load(Ordering::SeqCst) == load_gen {
-                                self.shared.set_state(BackendState::Error);
-                            }
-                            return Err(e);
+            let offline_segments = source.offline_segments.clone();
+            let (active_source, hls_fmt, summary, total_dur_ms) = if let Some(offline) =
+                offline_segments
+            {
+                let total_duration_ms = offline.total_duration_ms();
+                let format = offline.format();
+                let seg_state = SegmentedStreamState::new_offline(offline);
+                let seg0 = match seg_state.get_segment(0).await {
+                    Ok(s) => s,
+                    Err(e) => {
+                        if self.shared.generation.load(Ordering::SeqCst) == load_gen {
+                            self.shared.set_state(BackendState::Error);
                         }
-                    };
-                    let dur = summary.duration_ms;
-                    (
-                        ActiveDecodeSource::Progressive(arc_bytes),
-                        format,
-                        summary,
-                        dur,
-                    )
+                        return Err(e);
+                    }
+                };
+                if self.shared.generation.load(Ordering::SeqCst) != load_gen {
+                    return Err(PlaybackError::Io("playback load preempted".into()));
                 }
-                PreparedAudioStream::SegmentedHls {
-                    init_plain,
-                    segments,
-                    total_duration_ms,
+                let mut probe_buf = Vec::with_capacity(seg_state.init_plain.len() + seg0.len());
+                probe_buf.extend_from_slice(&seg_state.init_plain);
+                probe_buf.extend_from_slice(&seg0);
+                let summary = match tokio::task::spawn_blocking(move || {
+                    decode_audio_bytes_internal(&probe_buf, true)
+                })
+                .await
+                .map_err(|e| PlaybackError::Decode(e.to_string()))?
+                {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if self.shared.generation.load(Ordering::SeqCst) == load_gen {
+                            self.shared.set_state(BackendState::Error);
+                        }
+                        return Err(e);
+                    }
+                };
+                let dur = if total_duration_ms > 0 {
+                    total_duration_ms
+                } else {
+                    summary.duration_ms
+                };
+                (
+                    ActiveDecodeSource::Segmented(seg_state),
                     format,
-                    encryption,
-                    bearer_token,
-                    user_token,
-                    media_playlist_url,
-                    is_live,
-                    prefetched_seg0,
-                    fallback,
-                } => {
-                    let seg_state = SegmentedStreamState::new(
-                        self.http.clone(),
+                    summary,
+                    dur,
+                )
+            } else {
+                let prepared_res = if let Some(bytes) = source.preloaded_bytes {
+                    Ok(PreparedAudioStream::Progressive {
+                        bytes,
+                        format: source.metadata.audio_format,
+                    })
+                } else {
+                    let effective_source = self.resolve_store_playback_source(source.clone()).await;
+                    self.prepared_stream_or_prepare(&effective_source).await
+                };
+                let prepared = match prepared_res {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if self.shared.generation.load(Ordering::SeqCst) == load_gen {
+                            self.shared.set_state(BackendState::Error);
+                        }
+                        return Err(e);
+                    }
+                };
+                if self.shared.generation.load(Ordering::SeqCst) != load_gen {
+                    return Err(PlaybackError::Io("playback load preempted".into()));
+                }
+
+                match prepared {
+                    PreparedAudioStream::Progressive { bytes, format } => {
+                        let arc_bytes = Arc::new(bytes);
+                        let probe_bytes = Arc::clone(&arc_bytes);
+                        let summary = match tokio::task::spawn_blocking(move || {
+                            decode_audio_bytes_internal(&probe_bytes, true)
+                        })
+                        .await
+                        .map_err(|e| PlaybackError::Decode(e.to_string()))?
+                        {
+                            Ok(v) => v,
+                            Err(e) => {
+                                if self.shared.generation.load(Ordering::SeqCst) == load_gen {
+                                    self.shared.set_state(BackendState::Error);
+                                }
+                                return Err(e);
+                            }
+                        };
+                        let dur = summary.duration_ms;
+                        (
+                            ActiveDecodeSource::Progressive(arc_bytes),
+                            format,
+                            summary,
+                            dur,
+                        )
+                    }
+                    PreparedAudioStream::SegmentedHls {
                         init_plain,
                         segments,
+                        total_duration_ms,
+                        format,
                         encryption,
                         bearer_token,
                         user_token,
@@ -768,73 +809,87 @@ impl PlaybackBackend for NativeHlsBackend {
                         is_live,
                         prefetched_seg0,
                         fallback,
-                    );
-                    let seg0 = match seg_state.get_segment(0).await {
-                        Ok(s) => s,
-                        Err(e) => {
-                            if self.shared.generation.load(Ordering::SeqCst) == load_gen {
-                                self.shared.set_state(BackendState::Error);
+                    } => {
+                        let seg_state = SegmentedStreamState::new(
+                            self.http.clone(),
+                            init_plain,
+                            segments,
+                            encryption,
+                            bearer_token,
+                            user_token,
+                            media_playlist_url,
+                            is_live,
+                            prefetched_seg0,
+                            fallback,
+                        );
+                        let seg0 = match seg_state.get_segment(0).await {
+                            Ok(s) => s,
+                            Err(e) => {
+                                if self.shared.generation.load(Ordering::SeqCst) == load_gen {
+                                    self.shared.set_state(BackendState::Error);
+                                }
+                                return Err(e);
                             }
-                            return Err(e);
+                        };
+                        if self.shared.generation.load(Ordering::SeqCst) != load_gen {
+                            return Err(PlaybackError::Io("playback load preempted".into()));
                         }
-                    };
-                    if self.shared.generation.load(Ordering::SeqCst) != load_gen {
-                        return Err(PlaybackError::Io("playback load preempted".into()));
+                        let mut probe_buf =
+                            Vec::with_capacity(seg_state.init_plain.len() + seg0.len());
+                        probe_buf.extend_from_slice(&seg_state.init_plain);
+                        probe_buf.extend_from_slice(&seg0);
+                        let summary = match tokio::task::spawn_blocking(move || {
+                            decode_audio_bytes_internal(&probe_buf, true)
+                        })
+                        .await
+                        .map_err(|e| PlaybackError::Decode(e.to_string()))?
+                        {
+                            Ok(v) => v,
+                            Err(e) => {
+                                if self.shared.generation.load(Ordering::SeqCst) == load_gen {
+                                    self.shared.set_state(BackendState::Error);
+                                }
+                                return Err(e);
+                            }
+                        };
+                        let dur = if is_live {
+                            0
+                        } else if total_duration_ms > 0 {
+                            total_duration_ms
+                        } else {
+                            summary.duration_ms
+                        };
+                        (
+                            ActiveDecodeSource::Segmented(seg_state),
+                            format,
+                            summary,
+                            dur,
+                        )
                     }
-                    let mut probe_buf = Vec::with_capacity(seg_state.init_plain.len() + seg0.len());
-                    probe_buf.extend_from_slice(&seg_state.init_plain);
-                    probe_buf.extend_from_slice(&seg0);
-                    let summary = match tokio::task::spawn_blocking(move || {
-                        decode_audio_bytes_internal(&probe_buf, true)
-                    })
-                    .await
-                    .map_err(|e| PlaybackError::Decode(e.to_string()))?
-                    {
-                        Ok(v) => v,
-                        Err(e) => {
-                            if self.shared.generation.load(Ordering::SeqCst) == load_gen {
-                                self.shared.set_state(BackendState::Error);
-                            }
-                            return Err(e);
-                        }
-                    };
-                    let dur = if is_live {
-                        0
-                    } else if total_duration_ms > 0 {
-                        total_duration_ms
-                    } else {
-                        summary.duration_ms
-                    };
-                    (
-                        ActiveDecodeSource::Segmented(seg_state),
+                    PreparedAudioStream::LiveIcy {
+                        stream_url,
+                        content_type,
                         format,
-                        summary,
-                        dur,
-                    )
-                }
-                PreparedAudioStream::LiveIcy {
-                    stream_url,
-                    content_type,
-                    format,
-                } => {
-                    let summary = DecodedAudioSummary {
-                        sample_rate: 44_100,
-                        bit_depth: 0,
-                        channels: 2,
-                        decoded_frames: 0,
-                        duration_ms: 0,
-                        format,
-                    };
-                    (
-                        ActiveDecodeSource::LiveIcy {
-                            url: stream_url,
-                            content_type,
-                            http: self.http.clone(),
-                        },
-                        format,
-                        summary,
-                        0,
-                    )
+                    } => {
+                        let summary = DecodedAudioSummary {
+                            sample_rate: 44_100,
+                            bit_depth: 0,
+                            channels: 2,
+                            decoded_frames: 0,
+                            duration_ms: 0,
+                            format,
+                        };
+                        (
+                            ActiveDecodeSource::LiveIcy {
+                                url: stream_url,
+                                content_type,
+                                http: self.http.clone(),
+                            },
+                            format,
+                            summary,
+                            0,
+                        )
+                    }
                 }
             };
 
@@ -1151,50 +1206,42 @@ impl PlaybackBackend for NativeHlsBackend {
         })
     }
 
-    fn prepare_next(
+    fn fetch_raw_offline_package(
         &self,
         source: LoadSource,
-        plan: CrossfadePlan,
-    ) -> BoxFuture<'_, Result<(), PlaybackError>> {
+    ) -> BoxFuture<'_, Result<RawAudioPackage, PlaybackError>> {
         Box::pin(async move {
-            if source.preloaded_bytes.is_none() && source.url.trim().is_empty() {
-                return Err(PlaybackError::MissingSource);
-            }
-            let rt_handle = tokio::runtime::Handle::current();
-            let active_gen = self.shared.generation.load(Ordering::SeqCst);
-            self.shared.clear_next_sync();
-            let my_next_gen = self.shared.next_gen.load(Ordering::SeqCst);
+            let effective_source = self.resolve_store_playback_source(source).await;
+            let prepared = prepare_audio_stream_with_drm(
+                &self.http,
+                &effective_source,
+                &self.cdm,
+                &self.fairplay,
+            )
+            .await?;
 
-            let prepared = if let Some(bytes) = source.preloaded_bytes {
-                PreparedAudioStream::Progressive {
-                    bytes,
-                    format: source.metadata.audio_format,
-                }
-            } else {
-                self.prepared_stream_or_prepare(&source).await?
-            };
-            if self.shared.generation.load(Ordering::SeqCst) != active_gen
-                || self.shared.next_gen.load(Ordering::SeqCst) != my_next_gen
-            {
-                return Ok(());
-            }
-
-            let (active_source, hls_fmt, summary, total_dur_ms) = match prepared {
+            match prepared {
                 PreparedAudioStream::Progressive { bytes, format } => {
-                    let arc_bytes = Arc::new(bytes);
-                    let probe_bytes = Arc::clone(&arc_bytes);
+                    let verify_bytes = bytes.clone();
                     let summary = tokio::task::spawn_blocking(move || {
-                        decode_audio_bytes_internal(&probe_bytes, true)
+                        decode_audio_bytes_internal(&verify_bytes, true)
                     })
                     .await
                     .map_err(|e| PlaybackError::Decode(e.to_string()))??;
-                    let dur = summary.duration_ms;
-                    (
-                        ActiveDecodeSource::Progressive(arc_bytes),
-                        format,
-                        summary,
-                        dur,
-                    )
+                    if summary.decoded_frames == 0 {
+                        return Err(PlaybackError::Decode(
+                            "fetched audio payload produced no decodable frames".into(),
+                        ));
+                    }
+                    let eff_format = if format != AudioFormat::Unknown {
+                        format
+                    } else {
+                        summary.format
+                    };
+                    Ok(RawAudioPackage::Progressive {
+                        bytes,
+                        format: eff_format,
+                    })
                 }
                 PreparedAudioStream::SegmentedHls {
                     init_plain,
@@ -1204,23 +1251,146 @@ impl PlaybackBackend for NativeHlsBackend {
                     encryption,
                     bearer_token,
                     user_token,
-                    media_playlist_url,
                     is_live,
-                    prefetched_seg0,
-                    fallback,
+                    ..
                 } => {
-                    let seg_state = SegmentedStreamState::new(
-                        self.http.clone(),
+                    if is_live || segments.is_empty() {
+                        return Err(PlaybackError::Io(
+                            "live or empty HLS streams cannot be saved offline".into(),
+                        ));
+                    }
+                    let opaque_fairplay = encryption
+                        .as_ref()
+                        .is_some_and(|e| !e.fairplay_templates.is_empty() && e.keys.is_empty());
+                    if opaque_fairplay {
+                        let (bytes, fetched_fmt) = fetch_playable_audio_with_drm(
+                            &self.http,
+                            &effective_source,
+                            &self.cdm,
+                            &self.fairplay,
+                        )
+                        .await?;
+                        let verify_bytes = bytes.clone();
+                        let summary = tokio::task::spawn_blocking(move || {
+                            decode_audio_bytes_internal(&verify_bytes, true)
+                        })
+                        .await
+                        .map_err(|e| PlaybackError::Decode(e.to_string()))??;
+                        if summary.decoded_frames == 0 {
+                            return Err(PlaybackError::Decode(
+                                "fetched audio payload produced no decodable frames".into(),
+                            ));
+                        }
+                        let eff_format = if fetched_fmt != AudioFormat::Unknown {
+                            fetched_fmt
+                        } else if format != AudioFormat::Unknown {
+                            format
+                        } else {
+                            summary.format
+                        };
+                        return Ok(RawAudioPackage::Progressive {
+                            bytes,
+                            format: eff_format,
+                        });
+                    }
+
+                    let sem = Arc::new(tokio::sync::Semaphore::new(4));
+                    let mut handles = Vec::with_capacity(segments.len());
+                    for (idx, seg) in segments.into_iter().enumerate() {
+                        let http = self.http.clone();
+                        let sem = Arc::clone(&sem);
+                        let bt = bearer_token.clone();
+                        let ut = user_token.clone();
+                        handles.push(tokio::spawn(async move {
+                            let _permit = sem
+                                .acquire_owned()
+                                .await
+                                .map_err(|_| PlaybackError::Io("download cancelled".into()))?;
+                            let bytes =
+                                fetch_raw_hls_segment(&http, &seg, bt.as_deref(), ut.as_deref())
+                                    .await?;
+                            Ok::<(usize, RawHlsSegment), PlaybackError>((
+                                idx,
+                                RawHlsSegment {
+                                    bytes,
+                                    start_ms: seg.start_ms,
+                                    duration_ms: seg.duration_ms,
+                                },
+                            ))
+                        }));
+                    }
+
+                    let mut ordered: Vec<Option<RawHlsSegment>> = vec![None; handles.len()];
+                    for h in handles {
+                        let (idx, seg) =
+                            h.await.map_err(|e| PlaybackError::Io(e.to_string()))??;
+                        ordered[idx] = Some(seg);
+                    }
+                    let raw_segments: Vec<RawHlsSegment> = ordered.into_iter().flatten().collect();
+
+                    let first_dec =
+                        decrypt_raw_hls_segment(&raw_segments[0].bytes, encryption.as_ref())?;
+                    let mut probe_buf = Vec::with_capacity(init_plain.len() + first_dec.len());
+                    probe_buf.extend_from_slice(&init_plain);
+                    probe_buf.extend_from_slice(&first_dec);
+                    let summary = tokio::task::spawn_blocking(move || {
+                        decode_audio_bytes_internal(&probe_buf, true)
+                    })
+                    .await
+                    .map_err(|e| PlaybackError::Decode(e.to_string()))??;
+                    if summary.decoded_frames == 0 {
+                        return Err(PlaybackError::Decode(
+                            "fetched audio segment produced no decodable frames".into(),
+                        ));
+                    }
+                    let eff_format = if format != AudioFormat::Unknown {
+                        format
+                    } else {
+                        summary.format
+                    };
+                    let ser_enc = encryption.map(|e| SerializableHlsEncryption {
+                        defaults: e.defaults,
+                        keys: e.keys.into_iter().collect(),
+                    });
+
+                    Ok(RawAudioPackage::SegmentedHls {
                         init_plain,
-                        segments,
-                        encryption,
-                        bearer_token,
-                        user_token,
-                        media_playlist_url,
-                        is_live,
-                        prefetched_seg0,
-                        fallback,
-                    );
+                        segments: raw_segments,
+                        total_duration_ms,
+                        format: eff_format,
+                        encryption: ser_enc,
+                    })
+                }
+                PreparedAudioStream::LiveIcy { .. } => Err(PlaybackError::Io(
+                    "live streams cannot be saved offline".into(),
+                )),
+            }
+        })
+    }
+
+    fn prepare_next(
+        &self,
+        source: LoadSource,
+        plan: CrossfadePlan,
+    ) -> BoxFuture<'_, Result<(), PlaybackError>> {
+        Box::pin(async move {
+            if source.offline_segments.is_none()
+                && source.preloaded_bytes.is_none()
+                && source.url.trim().is_empty()
+            {
+                return Err(PlaybackError::MissingSource);
+            }
+            let rt_handle = tokio::runtime::Handle::current();
+            let active_gen = self.shared.generation.load(Ordering::SeqCst);
+            self.shared.clear_next_sync();
+            let my_next_gen = self.shared.next_gen.load(Ordering::SeqCst);
+
+            let offline_segments = source.offline_segments.clone();
+            let (active_source, hls_fmt, summary, total_dur_ms) =
+                if let Some(offline) = offline_segments {
+                    let total_duration_ms = offline.total_duration_ms();
+                    let format = offline.format();
+                    let seg_state = SegmentedStreamState::new_offline(offline);
                     let seg0 = seg_state.get_segment(0).await?;
                     if self.shared.generation.load(Ordering::SeqCst) != active_gen
                         || self.shared.next_gen.load(Ordering::SeqCst) != my_next_gen
@@ -1235,9 +1405,7 @@ impl PlaybackBackend for NativeHlsBackend {
                     })
                     .await
                     .map_err(|e| PlaybackError::Decode(e.to_string()))??;
-                    let dur = if is_live {
-                        0
-                    } else if total_duration_ms > 0 {
+                    let dur = if total_duration_ms > 0 {
                         total_duration_ms
                     } else {
                         summary.duration_ms
@@ -1248,32 +1416,118 @@ impl PlaybackBackend for NativeHlsBackend {
                         summary,
                         dur,
                     )
-                }
-                PreparedAudioStream::LiveIcy {
-                    stream_url,
-                    content_type,
-                    format,
-                } => {
-                    let summary = DecodedAudioSummary {
-                        sample_rate: 44_100,
-                        bit_depth: 0,
-                        channels: 2,
-                        decoded_frames: 0,
-                        duration_ms: 0,
-                        format,
+                } else {
+                    let prepared = if let Some(bytes) = source.preloaded_bytes {
+                        PreparedAudioStream::Progressive {
+                            bytes,
+                            format: source.metadata.audio_format,
+                        }
+                    } else {
+                        self.prepared_stream_or_prepare(&source).await?
                     };
-                    (
-                        ActiveDecodeSource::LiveIcy {
-                            url: stream_url,
+                    if self.shared.generation.load(Ordering::SeqCst) != active_gen
+                        || self.shared.next_gen.load(Ordering::SeqCst) != my_next_gen
+                    {
+                        return Ok(());
+                    }
+
+                    match prepared {
+                        PreparedAudioStream::Progressive { bytes, format } => {
+                            let arc_bytes = Arc::new(bytes);
+                            let probe_bytes = Arc::clone(&arc_bytes);
+                            let summary = tokio::task::spawn_blocking(move || {
+                                decode_audio_bytes_internal(&probe_bytes, true)
+                            })
+                            .await
+                            .map_err(|e| PlaybackError::Decode(e.to_string()))??;
+                            let dur = summary.duration_ms;
+                            (
+                                ActiveDecodeSource::Progressive(arc_bytes),
+                                format,
+                                summary,
+                                dur,
+                            )
+                        }
+                        PreparedAudioStream::SegmentedHls {
+                            init_plain,
+                            segments,
+                            total_duration_ms,
+                            format,
+                            encryption,
+                            bearer_token,
+                            user_token,
+                            media_playlist_url,
+                            is_live,
+                            prefetched_seg0,
+                            fallback,
+                        } => {
+                            let seg_state = SegmentedStreamState::new(
+                                self.http.clone(),
+                                init_plain,
+                                segments,
+                                encryption,
+                                bearer_token,
+                                user_token,
+                                media_playlist_url,
+                                is_live,
+                                prefetched_seg0,
+                                fallback,
+                            );
+                            let seg0 = seg_state.get_segment(0).await?;
+                            if self.shared.generation.load(Ordering::SeqCst) != active_gen
+                                || self.shared.next_gen.load(Ordering::SeqCst) != my_next_gen
+                            {
+                                return Ok(());
+                            }
+                            let mut probe_buf =
+                                Vec::with_capacity(seg_state.init_plain.len() + seg0.len());
+                            probe_buf.extend_from_slice(&seg_state.init_plain);
+                            probe_buf.extend_from_slice(&seg0);
+                            let summary = tokio::task::spawn_blocking(move || {
+                                decode_audio_bytes_internal(&probe_buf, true)
+                            })
+                            .await
+                            .map_err(|e| PlaybackError::Decode(e.to_string()))??;
+                            let dur = if is_live {
+                                0
+                            } else if total_duration_ms > 0 {
+                                total_duration_ms
+                            } else {
+                                summary.duration_ms
+                            };
+                            (
+                                ActiveDecodeSource::Segmented(seg_state),
+                                format,
+                                summary,
+                                dur,
+                            )
+                        }
+                        PreparedAudioStream::LiveIcy {
+                            stream_url,
                             content_type,
-                            http: self.http.clone(),
-                        },
-                        format,
-                        summary,
-                        0,
-                    )
-                }
-            };
+                            format,
+                        } => {
+                            let summary = DecodedAudioSummary {
+                                sample_rate: 44_100,
+                                bit_depth: 0,
+                                channels: 2,
+                                decoded_frames: 0,
+                                duration_ms: 0,
+                                format,
+                            };
+                            (
+                                ActiveDecodeSource::LiveIcy {
+                                    url: stream_url,
+                                    content_type,
+                                    http: self.http.clone(),
+                                },
+                                format,
+                                summary,
+                                0,
+                            )
+                        }
+                    }
+                };
 
             if self.shared.generation.load(Ordering::SeqCst) != active_gen
                 || self.shared.next_gen.load(Ordering::SeqCst) != my_next_gen
@@ -1436,7 +1690,7 @@ impl PlaybackBackend for NativeHlsBackend {
 
     fn prefetch_next_stream(&self, source: LoadSource) -> BoxFuture<'_, ()> {
         Box::pin(async move {
-            if source.preloaded_bytes.is_some() {
+            if source.offline_segments.is_some() || source.preloaded_bytes.is_some() {
                 return;
             }
             if source.audio_quality == AudioQuality::Aac {

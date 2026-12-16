@@ -2219,6 +2219,7 @@ impl qobject::PlayerBridge {
             let msg = match client.developer_token(true).await {
                 Ok(_) => {
                     ctrl.record_online_checkin();
+                    ctrl.resume_pending_offline_redownloads();
                     "Online check-in verified (30-day offline lease renewed)".to_owned()
                 }
                 Err(_) => {

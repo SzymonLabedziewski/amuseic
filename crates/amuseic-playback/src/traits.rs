@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 use thiserror::Error;
 use tokio::sync::broadcast;
 
@@ -136,6 +137,49 @@ pub struct TimedMetadata {
     pub artwork_url: String,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct OfflineSegmentMeta {
+    pub start_ms: u64,
+    pub duration_ms: u64,
+}
+
+pub trait OfflineSegmentSource: Send + Sync + std::fmt::Debug {
+    fn init_plain(&self) -> &[u8];
+    fn segments(&self) -> &[OfflineSegmentMeta];
+    fn total_duration_ms(&self) -> u64;
+    fn format(&self) -> AudioFormat;
+    fn encryption(&self) -> Option<&crate::hls::HlsStreamEncryption>;
+    fn read_raw_segment(&self, idx: usize) -> Result<Vec<u8>, PlaybackError>;
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RawHlsSegment {
+    pub bytes: Vec<u8>,
+    pub start_ms: u64,
+    pub duration_ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SerializableHlsEncryption {
+    pub defaults: Option<crate::cenc::TrackEncryptionDefaults>,
+    pub keys: Vec<([u8; 16], [u8; 16])>,
+}
+
+#[derive(Debug, Clone)]
+pub enum RawAudioPackage {
+    SegmentedHls {
+        init_plain: Vec<u8>,
+        segments: Vec<RawHlsSegment>,
+        total_duration_ms: u64,
+        format: AudioFormat,
+        encryption: Option<SerializableHlsEncryption>,
+    },
+    Progressive {
+        bytes: Vec<u8>,
+        format: AudioFormat,
+    },
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct LoadSource {
     pub url: String,
@@ -151,6 +195,7 @@ pub struct LoadSource {
     pub is_library: bool,
     pub loudness_db: Option<f64>,
     pub preloaded_bytes: Option<Vec<u8>>,
+    pub offline_segments: Option<Arc<dyn OfflineSegmentSource>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -398,6 +443,16 @@ pub trait PlaybackBackend: Send + Sync {
         Box::pin(async {
             Err(PlaybackError::Io(
                 "full audio download is not supported by this backend".into(),
+            ))
+        })
+    }
+    fn fetch_raw_offline_package(
+        &self,
+        _source: LoadSource,
+    ) -> BoxFuture<'_, Result<RawAudioPackage, PlaybackError>> {
+        Box::pin(async {
+            Err(PlaybackError::Io(
+                "raw offline package download is not supported by this backend".into(),
             ))
         })
     }

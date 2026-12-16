@@ -1,8 +1,8 @@
 use crate::hls::{
-    HlsFallbackStream, HlsStreamEncryption, PreparedSegment, fetch_and_decrypt_hls_segment,
-    refresh_live_hls_segments,
+    HlsFallbackStream, HlsStreamEncryption, PreparedSegment, decrypt_raw_hls_segment,
+    fetch_and_decrypt_hls_segment, refresh_live_hls_segments,
 };
-use crate::traits::{AudioFormat, PlaybackError};
+use crate::traits::{AudioFormat, OfflineSegmentSource, PlaybackError};
 use reqwest::Client;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -37,6 +37,7 @@ pub(super) struct SegmentedStreamState {
     pub(super) cache: Mutex<HashMap<usize, Arc<Vec<u8>>>>,
     pub(super) fallback: Option<SegmentedFallbackState>,
     pub(super) drm_cutoff_ms: AtomicU64,
+    pub(super) offline_source: Option<Arc<dyn OfflineSegmentSource>>,
 }
 
 fn segment_index_for_slice(segs: &[PreparedSegment], target_ms: u64) -> (usize, u64) {
@@ -88,6 +89,36 @@ impl SegmentedStreamState {
             cache: Mutex::new(init_cache),
             fallback: fb_state,
             drm_cutoff_ms: AtomicU64::new(u64::MAX),
+            offline_source: None,
+        })
+    }
+
+    pub(super) fn new_offline(source: Arc<dyn OfflineSegmentSource>) -> Arc<Self> {
+        let init_plain = Arc::new(source.init_plain().to_vec());
+        let segments: Vec<PreparedSegment> = source
+            .segments()
+            .iter()
+            .map(|m| PreparedSegment {
+                uri: String::new(),
+                byterange: None,
+                start_ms: m.start_ms,
+                duration_ms: m.duration_ms,
+            })
+            .collect();
+        let encryption = source.encryption().cloned();
+        Arc::new(Self {
+            http: Client::new(),
+            init_plain,
+            segments: Mutex::new(segments),
+            encryption,
+            bearer_token: None,
+            user_token: None,
+            media_playlist_url: String::new(),
+            is_live: AtomicBool::new(false),
+            cache: Mutex::new(HashMap::new()),
+            fallback: None,
+            drm_cutoff_ms: AtomicU64::new(u64::MAX),
+            offline_source: Some(source),
         })
     }
 
@@ -165,20 +196,31 @@ impl SegmentedStreamState {
         {
             return Ok(Arc::clone(hit));
         }
-        let seg = self
-            .segments
-            .lock()
-            .ok()
-            .and_then(|s| s.get(idx).cloned())
-            .ok_or_else(|| PlaybackError::Io(format!("segment index {idx} out of bounds")))?;
-        let decrypted = fetch_and_decrypt_hls_segment(
-            &self.http,
-            &seg,
-            self.encryption.as_ref(),
-            self.bearer_token.as_deref(),
-            self.user_token.as_deref(),
-        )
-        .await?;
+        let decrypted = if let Some(ref offline) = self.offline_source {
+            let offline = Arc::clone(offline);
+            let encryption = self.encryption.clone();
+            tokio::task::spawn_blocking(move || {
+                let raw = offline.read_raw_segment(idx)?;
+                decrypt_raw_hls_segment(&raw, encryption.as_ref())
+            })
+            .await
+            .map_err(|e| PlaybackError::Decode(e.to_string()))??
+        } else {
+            let seg = self
+                .segments
+                .lock()
+                .ok()
+                .and_then(|s| s.get(idx).cloned())
+                .ok_or_else(|| PlaybackError::Io(format!("segment index {idx} out of bounds")))?;
+            fetch_and_decrypt_hls_segment(
+                &self.http,
+                &seg,
+                self.encryption.as_ref(),
+                self.bearer_token.as_deref(),
+                self.user_token.as_deref(),
+            )
+            .await?
+        };
         let arc = Arc::new(decrypted);
         if let Ok(mut cache) = self.cache.lock() {
             if cache.len() >= 24

@@ -160,6 +160,7 @@ impl qobject::AuthBridge {
                 let (eff_sf, eff_lang) = current_locale();
                 shared_controller().set_locale(&eff_sf, &eff_lang).await;
                 mark_session_boot_ready();
+                shared_controller().resume_pending_offline_redownloads();
                 let cached_playlists_json = super::state::shared_library_store()
                     .playlists_items()
                     .and_then(|items| serde_json::to_string(&items).ok());
