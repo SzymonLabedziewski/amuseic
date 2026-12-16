@@ -1792,7 +1792,7 @@ Item {
                         if (didDrag) {
                             var h = Math.max(1, height);
                             var rawLevel = 1.0 - (mouse.y / h);
-                            var lvl = Math.max(0.10, Math.min(1.0, rawLevel));
+                            var lvl = Math.max(0.0, Math.min(1.0, rawLevel));
                             pendingDisable = (lvl >= 0.98);
                             root.playerBridge.adjust_vocal_level(lvl);
 
@@ -1837,12 +1837,12 @@ Item {
                     if (fsSingPlatter.singEnabled && root.playerBridge) {
                         var step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
                         var rawNext = fsSingPlatter.vocLevel + step;
-                        var next = Math.max(0.10, Math.min(1.0, rawNext));
+                        var next = Math.max(0.0, Math.min(1.0, rawNext));
                         root.playerBridge.adjust_vocal_level(next);
                         if (rawNext > 1.0) {
                             fsSingPlatter.overscrollPx = Math.min(16.0, fsSingPlatter.overscrollPx + 8.0);
                             singWheelBounceTimer.restart();
-                        } else if (rawNext < 0.10) {
+                        } else if (rawNext < 0.0) {
                             fsSingPlatter.overscrollPx = Math.max(-16.0, fsSingPlatter.overscrollPx - 8.0);
                             singWheelBounceTimer.restart();
                         }

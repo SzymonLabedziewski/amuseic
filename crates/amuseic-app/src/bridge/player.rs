@@ -1698,7 +1698,7 @@ impl qobject::PlayerBridge {
     }
 
     pub fn adjust_vocal_level(mut self: Pin<&mut Self>, level: f64) {
-        let clamped = level.clamp(0.10, 1.0);
+        let clamped = level.clamp(0.0, 1.0);
         let eng = shared_hls_backend().sing_engine();
         eng.set_vocal_level(clamped as f32);
         self.as_mut().set_vocal_level(clamped);
