@@ -1012,6 +1012,7 @@ pub mod qobject {
 mod app;
 mod auth;
 pub(crate) mod debug_server;
+pub(crate) mod library_sync;
 mod lyrics;
 mod page;
 mod player;

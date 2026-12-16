@@ -164,7 +164,7 @@ impl qobject::AuthBridge {
                 let cached_playlists_json = super::state::shared_library_store()
                     .playlists_items()
                     .and_then(|items| serde_json::to_string(&items).ok());
-                super::state::spawn_library_sync(false);
+                super::library_sync::spawn_library_sync(false);
 
                 let sf_imm = sf.clone();
                 let _ = qt_thread.queue(move |mut qobj| {
@@ -459,7 +459,7 @@ impl qobject::AuthBridge {
             sk.revoke_user_token().await;
             client.set_user_token(None).await;
             // Invalidate a running sync first so it cannot save after the clear.
-            super::state::reset_library_sync();
+            super::library_sync::reset_library_sync();
             crate::library_cache::clear_library_snapshots();
             let _ = qt_thread.queue(move |mut qobj| {
                 qobj.as_mut().set_auth_busy(false);
@@ -674,7 +674,7 @@ impl qobject::AuthBridge {
             match endpoints::add_to_library(&client, &lang, &kind_s, &id_s).await {
                 Ok(()) => {
                     queue_library_mutated(qt_thread, "Added to Library".into());
-                    super::state::spawn_library_sync_after_add();
+                    super::library_sync::spawn_library_sync_after_add();
                 }
                 Err(e) => log_error("library", &format!("Could not add to Library: {e}")),
             }
@@ -697,7 +697,7 @@ impl qobject::AuthBridge {
                         store.invalidate_details_of_kind(LibraryDetailKind::Album);
                     }
                     queue_library_mutated(qt_thread, "Removed from Library".into());
-                    super::state::spawn_library_sync(false);
+                    super::library_sync::spawn_library_sync(false);
                 }
                 Err(e) => log_error("library", &format!("Could not remove: {e}")),
             }
@@ -2068,7 +2068,7 @@ impl qobject::AuthBridge {
 
     pub fn sync_library_now(self: Pin<&mut Self>) {
         super::state::register_auth_bridge_thread(self.qt_thread());
-        super::state::spawn_library_sync(true);
+        super::library_sync::spawn_library_sync(true);
     }
 }
 
@@ -2087,9 +2087,9 @@ async fn hydrate_after_auth(
     set_shared_locale(&sf, &lang);
     // A fresh sign-in may be a different account: drop the cached library and
     // build this account's snapshot from scratch.
-    super::state::reset_library_sync();
+    super::library_sync::reset_library_sync();
     crate::library_cache::clear_library_snapshots();
-    super::state::spawn_library_sync(true);
+    super::library_sync::spawn_library_sync(true);
     sync_storefront_supported_languages(&client).await;
     let (sf, lang) = current_locale();
     shared_controller().set_locale(&sf, &lang).await;

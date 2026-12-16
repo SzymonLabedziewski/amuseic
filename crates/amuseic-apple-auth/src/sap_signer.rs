@@ -4,7 +4,7 @@ use crate::ffi::{
     aauth_sap_session_finish, aauth_sap_session_free, aauth_sap_session_request,
     aauth_sap_session_sign, last_sap_error_message,
 };
-use crate::playlist_artwork::STORE_BAG_URL;
+use crate::cloud_bag::STORE_BAG_URL;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 use std::sync::Mutex;

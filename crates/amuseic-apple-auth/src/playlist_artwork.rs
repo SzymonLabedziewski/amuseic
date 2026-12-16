@@ -1,21 +1,17 @@
 use crate::client::{AppleStoreError, collect_store_headers, store_request_raw};
+use crate::cloud_bag::{
+    CloudBagUrls, extract_profile_image_uploader_url, fetch_store_bag_plist, resolve_cloud_bag_urls,
+};
+use crate::daap::dmap;
+use crate::daap::session::DaapSession;
 use crate::ffi::{aauth_client, aauth_store_session};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::Duration;
 
-pub(crate) const STORE_BAG_URL: &str = "https://init.itunes.apple.com/bag.xml?ix=5";
-const DAAP_SUPPORTED_FEATURES: &str = "1643";
 const MAX_ARTWORK_BYTES: usize = 25 * 1024 * 1024;
 const MAX_WORK_ORDER_ATTEMPTS: usize = 5;
 const MAX_UPLOAD_RESPONSE_ATTEMPTS: usize = 6;
-
-#[derive(Debug, Clone)]
-pub(crate) struct CloudBagUrls {
-    pub cloud_add_computer: String,
-    pub daap_base_url: String,
-    pub cloud_assets_update: String,
-}
 
 #[derive(Debug, Clone)]
 struct WorkOrder {
@@ -24,9 +20,8 @@ struct WorkOrder {
     response_data: Option<plist::Value>,
 }
 
-#[derive(Debug, Clone, Copy)]
 struct PlaylistDaapContext {
-    session_id: u32,
+    daap: DaapSession,
     db_id: u32,
     revision: u32,
     item_id: u32,
@@ -66,14 +61,11 @@ pub(crate) fn upload_playlist_artwork_inner(
 
     // Clearing an active cover recipe with version "0.0" is required before uploading custom artwork.
     if daap_ctx.has_active_cover_recipe {
-        send_cover_artwork_recipe_edit(
-            client,
-            session,
-            &bag.daap_base_url,
-            daap_ctx,
-            COVER_RECIPE_CUSTOM_ARTWORK_JSON,
-        )?;
+        send_cover_artwork_recipe_edit(&daap_ctx, COVER_RECIPE_CUSTOM_ARTWORK_JSON)?;
     }
+
+    let cloud_id = daap_ctx.cloud_id;
+    drop(daap_ctx);
 
     upload_artwork_bytes_with_ctx(
         client,
@@ -82,7 +74,7 @@ pub(crate) fn upload_playlist_artwork_inner(
         &cuid,
         &troveid,
         dsid,
-        daap_ctx.cloud_id,
+        cloud_id,
         &image_bytes,
     )
 }
@@ -107,7 +99,7 @@ pub(crate) fn set_playlist_cover_recipe_inner(
     )?;
 
     // Prebuilt recipes only send ajAR; calling cloud-assets-update would mark the playlist as custom artwork.
-    send_cover_artwork_recipe_edit(client, session, &bag.daap_base_url, ctx, &recipe_json)
+    send_cover_artwork_recipe_edit(&ctx, &recipe_json)
 }
 
 pub(crate) fn upload_profile_artwork_inner(
@@ -141,7 +133,7 @@ pub(crate) fn upload_profile_artwork_inner(
     if !(200..300).contains(&status) {
         return Err(AppleStoreError::Store(format!(
             "Profile photo upload returned HTTP {status}{}",
-            format_body_snippet(&body)
+            dmap::format_body_snippet(&body)
         )));
     }
     parse_profile_image_upload_token(&body)
@@ -294,10 +286,7 @@ fn upload_artwork_bytes_with_ctx(
 }
 
 fn send_cover_artwork_recipe_edit(
-    client: *mut aauth_client,
-    session: *mut aauth_store_session,
-    daap_base_url: &str,
-    ctx: PlaylistDaapContext,
+    ctx: &PlaylistDaapContext,
     recipe_json: &str,
 ) -> Result<(), AppleStoreError> {
     let now_secs = std::time::SystemTime::now()
@@ -313,25 +302,18 @@ fn send_cover_artwork_recipe_edit(
         build_set_playlist_cover_recipe_dmap(ctx.revision, now_secs, target_item_id, recipe_json);
 
     let edit_url = format!(
-        "{daap_base_url}/databases/{}/containers/edit?session-id={}",
-        ctx.db_id, ctx.session_id
+        "{}/databases/{}/containers/edit?session-id={}",
+        ctx.daap.base_url(),
+        ctx.db_id,
+        ctx.daap.session_id()
     );
-    let headers = [
-        ("Client-DAAP-Version", "3.9"),
-        ("Client-Cloud-DAAP-Version", "1.6/UnknownAndroid"),
-        ("X-DAAP-Supported-Features", DAAP_SUPPORTED_FEATURES),
-        ("X-Apple-Private-Listening", "false"),
-        ("Accept-Encoding", "identity"),
-        ("Content-Type", "application/x-dmap-tagged"),
-    ];
     eprintln!(
         "[amuseic-artwork] Sending ajAR (item_id={target_item_id}, rev={}): {recipe_json}",
         ctx.revision
     );
-    let (status, body) =
-        store_request_raw(client, session, &edit_url, "POST", &headers, &dmap_body)?;
-    let mstt = parse_dmap_u32_recursive(&body, *b"mstt");
-    let musr = parse_dmap_u32_recursive(&body, *b"musr");
+    let (status, body) = ctx.daap.post_dmap_raw(&edit_url, &dmap_body)?;
+    let mstt = dmap::parse_u32_recursive(&body, *b"mstt");
+    let musr = dmap::parse_u32_recursive(&body, *b"musr");
     let root_tag = body
         .get(0..4)
         .and_then(|b| std::str::from_utf8(b).ok())
@@ -339,80 +321,28 @@ fn send_cover_artwork_recipe_edit(
     eprintln!(
         "[amuseic-artwork] DAAP containers/edit HTTP {status} (root={root_tag}, mstt={mstt:?}, musr={musr:?}, bytes={}){}",
         body.len(),
-        format_body_snippet(&body)
+        dmap::format_body_snippet(&body)
     );
     if !(200..300).contains(&status) {
         return Err(AppleStoreError::Store(format!(
             "DAAP containers/edit returned HTTP {status}{}",
-            format_body_snippet(&body)
+            dmap::format_body_snippet(&body)
         )));
     }
     if mstt != Some(200) {
         return Err(AppleStoreError::Store(format!(
             "DAAP containers/edit returned DMAP status {mstt:?}{}",
-            format_body_snippet(&body)
+            dmap::format_body_snippet(&body)
         )));
     }
     Ok(())
-}
-
-fn fetch_store_bag_plist(
-    client: *mut aauth_client,
-    session: *mut aauth_store_session,
-) -> Result<plist::Value, AppleStoreError> {
-    let (status, body) = store_request_raw(
-        client,
-        session,
-        STORE_BAG_URL,
-        "GET",
-        &[("Accept", "*/*"), ("Accept-Encoding", "identity")],
-        &[],
-    )?;
-    if !(200..300).contains(&status) {
-        return Err(AppleStoreError::Store(format!(
-            "Store bag returned HTTP {status}"
-        )));
-    }
-    plist::from_bytes(&body)
-        .map_err(|e| AppleStoreError::Store(format!("Invalid Store bag plist: {e}")))
-}
-
-fn unwrap_store_bag_dict(val: &plist::Value) -> Result<plist::Dictionary, AppleStoreError> {
-    let root = val
-        .as_dictionary()
-        .ok_or_else(|| AppleStoreError::Store("Store bag plist root is not a dictionary".into()))?;
-
-    // Apple's bag.xml?ix=5 wraps the actual plist as raw XML/binary bytes inside the `bag` <data> key.
-    match root.get("bag").or_else(|| root.get("urlBag")) {
-        Some(plist::Value::Data(bytes)) => {
-            let inner: plist::Value = plist::from_bytes(bytes).map_err(|e| {
-                AppleStoreError::Store(format!("Invalid inner Store bag plist data: {e}"))
-            })?;
-            inner.into_dictionary().ok_or_else(|| {
-                AppleStoreError::Store("Inner Store bag plist is not a dictionary".into())
-            })
-        }
-        Some(plist::Value::Dictionary(dict)) => Ok(dict.clone()),
-        _ => Ok(root.clone()),
-    }
-}
-
-fn extract_profile_image_uploader_url(val: &plist::Value) -> Result<String, AppleStoreError> {
-    let bag = unwrap_store_bag_dict(val)?;
-    bag.get("directUploaderRichPostImage")
-        .and_then(|v| v.as_string())
-        .filter(|s| !s.trim().is_empty())
-        .map(|s| s.trim().to_owned())
-        .ok_or_else(|| {
-            AppleStoreError::Store("Store bag missing directUploaderRichPostImage".into())
-        })
 }
 
 fn parse_profile_image_upload_token(body: &[u8]) -> Result<String, AppleStoreError> {
     let val: serde_json::Value = serde_json::from_slice(body).map_err(|e| {
         AppleStoreError::Store(format!(
             "Invalid profile image upload response JSON: {e}{}",
-            format_body_snippet(body)
+            dmap::format_body_snippet(body)
         ))
     })?;
     if let Some(token) = val
@@ -427,63 +357,6 @@ fn parse_profile_image_upload_token(body: &[u8]) -> Result<String, AppleStoreErr
     Err(AppleStoreError::Store(format!(
         "Profile image upload response missing token (status={status_val:?})"
     )))
-}
-
-fn resolve_cloud_bag_urls(
-    client: *mut aauth_client,
-    session: *mut aauth_store_session,
-) -> Result<CloudBagUrls, AppleStoreError> {
-    let val = fetch_store_bag_plist(client, session)?;
-    parse_cloud_bag_plist(&val)
-}
-
-fn parse_cloud_bag_plist(val: &plist::Value) -> Result<CloudBagUrls, AppleStoreError> {
-    let bag = unwrap_store_bag_dict(val)?;
-
-    let cloud_add_computer = bag
-        .get("cloud-add-computer")
-        .and_then(|v| v.as_string())
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            let sample: Vec<&str> = bag
-                .keys()
-                .filter(|k| k.contains("cloud") || k.contains("daap") || k.contains("library"))
-                .map(String::as_str)
-                .take(12)
-                .collect();
-            AppleStoreError::Store(format!(
-                "Store bag missing cloud-add-computer (found: {})",
-                sample.join(", ")
-            ))
-        })?
-        .to_owned();
-
-    let daap_base_url = bag
-        .get("library-daap/base-url")
-        .and_then(|v| v.as_string())
-        .or_else(|| {
-            bag.get("library-daap")
-                .and_then(|v| v.as_dictionary())
-                .and_then(|d| d.get("base-url"))
-                .and_then(|v| v.as_string())
-        })
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| AppleStoreError::Store("Store bag missing library-daap/base-url".into()))?
-        .trim_end_matches('/')
-        .to_owned();
-
-    let cloud_assets_update = bag
-        .get("cloud-assets-update")
-        .and_then(|v| v.as_string())
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| AppleStoreError::Store("Store bag missing cloud-assets-update".into()))?
-        .to_owned();
-
-    Ok(CloudBagUrls {
-        cloud_add_computer,
-        daap_base_url,
-        cloud_assets_update,
-    })
 }
 
 fn ensure_cloud_client_info(
@@ -542,24 +415,6 @@ fn ensure_cloud_client_info(
     Ok((cuid, troveid))
 }
 
-fn format_body_snippet(body: &[u8]) -> String {
-    if body.is_empty() {
-        return String::new();
-    }
-    let text: String = body
-        .iter()
-        .take(240)
-        .map(|&b| {
-            if b.is_ascii_graphic() || b == b' ' {
-                b as char
-            } else {
-                '.'
-            }
-        })
-        .collect();
-    format!(" (body: {text})")
-}
-
 fn resolve_playlist_daap_context(
     client: *mut aauth_client,
     session: *mut aauth_store_session,
@@ -567,65 +422,16 @@ fn resolve_playlist_daap_context(
     playlist_global_id: &str,
     playlist_name: &str,
 ) -> Result<PlaylistDaapContext, AppleStoreError> {
-    let daap_headers = [
-        ("Client-DAAP-Version", "3.9"),
-        ("Client-Cloud-DAAP-Version", "1.6/UnknownAndroid"),
-        ("X-DAAP-Supported-Features", DAAP_SUPPORTED_FEATURES),
-        ("X-Apple-Private-Listening", "false"),
-        ("Accept-Encoding", "identity"),
-    ];
-
-    let login_url = format!("{daap_base_url}/login");
-    let (st_login, login_body) =
-        store_request_raw(client, session, &login_url, "GET", &daap_headers, &[])?;
-    if !(200..300).contains(&st_login) {
-        return Err(AppleStoreError::Store(format!(
-            "DAAP login returned HTTP {st_login}{}",
-            format_body_snippet(&login_body)
-        )));
-    }
-    let session_id = parse_dmap_u32_recursive(&login_body, *b"mlid").ok_or_else(|| {
-        AppleStoreError::Store("DAAP login response missing session-id (mlid)".into())
-    })?;
-
-    let update_url = format!("{daap_base_url}/update?session-id={session_id}&revision-number=1");
-    let (st_up, up_body) =
-        store_request_raw(client, session, &update_url, "GET", &daap_headers, &[])?;
-    if !(200..300).contains(&st_up) {
-        return Err(AppleStoreError::Store(format!(
-            "DAAP update returned HTTP {st_up}{}",
-            format_body_snippet(&up_body)
-        )));
-    }
-    let revision = parse_dmap_u32_recursive(&up_body, *b"musr").ok_or_else(|| {
-        AppleStoreError::Store("DAAP update response missing revision (musr)".into())
-    })?;
-
-    let db_url = format!(
-        "{daap_base_url}/databases?session-id={session_id}&revision-number={revision}&delta=0"
-    );
-    let (st_db, db_body) = store_request_raw(client, session, &db_url, "GET", &daap_headers, &[])?;
-    if !(200..300).contains(&st_db) {
-        return Err(AppleStoreError::Store(format!(
-            "DAAP databases returned HTTP {st_db}{}",
-            format_body_snippet(&db_body)
-        )));
-    }
-    let db_id = parse_dmap_u32_recursive(&db_body, *b"miid").ok_or_else(|| {
-        AppleStoreError::Store("DAAP databases response missing database id (miid)".into())
-    })?;
+    let daap = DaapSession::open(client, session, daap_base_url)?;
+    let revision = daap.update_revision()?;
+    let db_id = daap.database_id(revision)?;
 
     let containers_url = format!(
-        "{daap_base_url}/databases/{db_id}/containers?session-id={session_id}&revision-number={revision}&delta=0&meta=dmap.itemid,dmap.itemname,com.apple.itunes.cloud-id,com.apple.itunes.store.playlist-global-id,com.apple.itunes.store.cover-artwork-recipe"
+        "{}/databases/{db_id}/containers?session-id={}&revision-number={revision}&delta=0&meta=dmap.itemid,dmap.itemname,com.apple.itunes.cloud-id,com.apple.itunes.store.playlist-global-id,com.apple.itunes.store.cover-artwork-recipe",
+        daap.base_url(),
+        daap.session_id()
     );
-    let (st_pl, pl_body) =
-        store_request_raw(client, session, &containers_url, "GET", &daap_headers, &[])?;
-    if !(200..300).contains(&st_pl) {
-        return Err(AppleStoreError::Store(format!(
-            "DAAP containers returned HTTP {st_pl}{}",
-            format_body_snippet(&pl_body)
-        )));
-    }
+    let pl_body = daap.get(&containers_url, "DAAP containers")?;
 
     let (item_id, cloud_id, has_active_cover_recipe) =
         find_container_ids(&pl_body, playlist_global_id, playlist_name).ok_or_else(|| {
@@ -635,7 +441,7 @@ fn resolve_playlist_daap_context(
         })?;
 
     Ok(PlaylistDaapContext {
-        session_id,
+        daap,
         db_id,
         revision,
         item_id,
@@ -743,12 +549,6 @@ fn build_cover_artwork_recipe_json(
         .map_err(|e| AppleStoreError::Store(format!("Failed to serialize CoverArtworkRecipe: {e}")))
 }
 
-fn push_dmap_atom(out: &mut Vec<u8>, tag: &[u8; 4], payload: &[u8]) {
-    out.extend_from_slice(tag);
-    out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-    out.extend_from_slice(payload);
-}
-
 fn build_set_playlist_cover_recipe_dmap(
     revision: u32,
     timestamp: u32,
@@ -756,20 +556,20 @@ fn build_set_playlist_cover_recipe_dmap(
     recipe_json: &str,
 ) -> Vec<u8> {
     let mut mlit = Vec::new();
-    push_dmap_atom(&mut mlit, b"miid", &item_id.to_be_bytes());
-    push_dmap_atom(&mut mlit, b"ajAR", recipe_json.as_bytes());
+    dmap::push_atom(&mut mlit, b"miid", &item_id.to_be_bytes());
+    dmap::push_atom(&mut mlit, b"ajAR", recipe_json.as_bytes());
 
     let mut mlcl = Vec::with_capacity(8 + mlit.len());
-    push_dmap_atom(&mut mlcl, b"mlit", &mlit);
+    dmap::push_atom(&mut mlcl, b"mlit", &mlit);
 
     let mut mebs = Vec::new();
-    push_dmap_atom(&mut mebs, b"mikd", &[1u8]);
-    push_dmap_atom(&mut mebs, b"musr", &revision.to_be_bytes());
-    push_dmap_atom(&mut mebs, b"mstc", &timestamp.to_be_bytes());
-    push_dmap_atom(&mut mebs, b"mlcl", &mlcl);
+    dmap::push_atom(&mut mebs, b"mikd", &[1u8]);
+    dmap::push_atom(&mut mebs, b"musr", &revision.to_be_bytes());
+    dmap::push_atom(&mut mebs, b"mstc", &timestamp.to_be_bytes());
+    dmap::push_atom(&mut mebs, b"mlcl", &mlcl);
 
     let mut out = Vec::with_capacity(8 + mebs.len());
-    push_dmap_atom(&mut out, b"mebs", &mebs);
+    dmap::push_atom(&mut out, b"mebs", &mebs);
     out
 }
 
@@ -800,7 +600,7 @@ fn send_plist_gzip(
     if !(200..300).contains(&status) {
         return Err(AppleStoreError::Store(format!(
             "Cloud artwork endpoint returned HTTP {status}{}",
-            format_body_snippet(&body)
+            dmap::format_body_snippet(&body)
         )));
     }
     let val: plist::Value = plist::from_bytes(&body).map_err(|e| {
@@ -1092,49 +892,6 @@ fn extract_artwork_token(root: &plist::Dictionary) -> Option<String> {
     None
 }
 
-fn is_dmap_container(tag: [u8; 4]) -> bool {
-    matches!(
-        &tag,
-        b"mlog"
-            | b"mupd"
-            | b"avdb"
-            | b"aply"
-            | b"mlcl"
-            | b"mlit"
-            | b"adbs"
-            | b"apso"
-            | b"msrv"
-            | b"mebs"
-            | b"mebp"
-            | b"merr"
-            | b"mlck"
-    )
-}
-
-fn parse_dmap_u32_recursive(data: &[u8], target_tag: [u8; 4]) -> Option<u32> {
-    let mut pos = 0;
-    while pos + 8 <= data.len() {
-        let tag: [u8; 4] = data[pos..pos + 4].try_into().ok()?;
-        let len = u32::from_be_bytes(data[pos + 4..pos + 8].try_into().ok()?) as usize;
-        let payload_start = pos + 8;
-        let payload_end = payload_start.checked_add(len)?;
-        if payload_end > data.len() {
-            break;
-        }
-        let payload = &data[payload_start..payload_end];
-        if tag == target_tag && payload.len() == 4 {
-            return Some(u32::from_be_bytes(payload.try_into().ok()?));
-        }
-        if is_dmap_container(tag)
-            && let Some(found) = parse_dmap_u32_recursive(payload, target_tag)
-        {
-            return Some(found);
-        }
-        pos = payload_end;
-    }
-    None
-}
-
 fn find_container_ids(
     data: &[u8],
     playlist_global_id: &str,
@@ -1150,26 +907,16 @@ fn find_container_ids(
         target_name: &str,
         name_fallback: &mut Option<(u32, i64, bool)>,
     ) -> Option<(u32, i64, bool)> {
-        let mut pos = 0;
-        while pos + 8 <= buf.len() {
-            let tag: [u8; 4] = buf[pos..pos + 4].try_into().ok()?;
-            let len = u32::from_be_bytes(buf[pos + 4..pos + 8].try_into().ok()?) as usize;
-            let payload_start = pos + 8;
-            let payload_end = payload_start.checked_add(len)?;
-            if payload_end > buf.len() {
-                break;
-            }
-            let payload = &buf[payload_start..payload_end];
+        for (tag, payload) in dmap::iter_atoms(buf) {
             if &tag == b"mlit" {
                 if let Some(exact) = inspect_mlit(payload, target_gid, target_name, name_fallback) {
                     return Some(exact);
                 }
-            } else if is_dmap_container(tag)
+            } else if dmap::is_container(tag)
                 && let Some(exact) = walk(payload, target_gid, target_name, name_fallback)
             {
                 return Some(exact);
             }
-            pos = payload_end;
         }
         None
     }
@@ -1201,26 +948,13 @@ fn inspect_mlit(
     let mut has_active_recipe = false;
     let mut ajar_raw: Option<&str> = None;
 
-    let mut pos = 0;
-    while pos + 8 <= mlit_payload.len() {
-        let tag: [u8; 4] = mlit_payload[pos..pos + 4].try_into().ok()?;
-        let len = u32::from_be_bytes(mlit_payload[pos + 4..pos + 8].try_into().ok()?) as usize;
-        let payload_start = pos + 8;
-        let payload_end = payload_start.checked_add(len)?;
-        if payload_end > mlit_payload.len() {
-            break;
-        }
-        let val = &mlit_payload[payload_start..payload_end];
+    for (tag, val) in dmap::iter_atoms(mlit_payload) {
         match &tag {
             b"miid" if val.len() == 4 => {
-                miid = Some(u32::from_be_bytes(val.try_into().ok()?));
+                miid = dmap::decode_uint(val).map(|v| v as u32);
             }
             b"aeCI" => {
-                if val.len() == 8 {
-                    aeci = Some(u64::from_be_bytes(val.try_into().ok()?) as i64);
-                } else if val.len() == 4 {
-                    aeci = Some(u32::from_be_bytes(val.try_into().ok()?) as i64);
-                }
+                aeci = dmap::decode_uint(val).map(|v| v as i64);
             }
             b"aePG" => {
                 if let Ok(s) = std::str::from_utf8(val) {
@@ -1242,7 +976,6 @@ fn inspect_mlit(
             }
             _ => {}
         }
-        pos = payload_end;
     }
     if let Some(raw) = ajar_raw {
         eprintln!(
@@ -1402,9 +1135,7 @@ mod tests {
 
     fn dmap_atom(tag: &[u8; 4], payload: &[u8]) -> Vec<u8> {
         let mut out = Vec::with_capacity(8 + payload.len());
-        out.extend_from_slice(tag);
-        out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-        out.extend_from_slice(payload);
+        dmap::push_atom(&mut out, tag, payload);
         out
     }
 
@@ -1454,13 +1185,13 @@ mod tests {
     #[test]
     fn dmap_parses_login_and_playlist_cloud_id() {
         let login = dmap_atom(b"mlog", &dmap_atom(b"mlid", &42u32.to_be_bytes()));
-        assert_eq!(parse_dmap_u32_recursive(&login, *b"mlid"), Some(42));
+        assert_eq!(dmap::parse_u32_recursive(&login, *b"mlid"), Some(42));
 
         let mut mupd_inner = Vec::new();
         mupd_inner.extend_from_slice(&dmap_atom(b"mstt", &200u32.to_be_bytes()));
         mupd_inner.extend_from_slice(&dmap_atom(b"musr", &9876u32.to_be_bytes()));
         let mupd = dmap_atom(b"mupd", &mupd_inner);
-        assert_eq!(parse_dmap_u32_recursive(&mupd, *b"musr"), Some(9876));
+        assert_eq!(dmap::parse_u32_recursive(&mupd, *b"musr"), Some(9876));
 
         let mut mlit1 = Vec::new();
         mlit1.extend_from_slice(&dmap_atom(b"miid", &101u32.to_be_bytes()));
@@ -1515,7 +1246,7 @@ mod tests {
             dmap.windows(4).any(|w| w == b"mlcl"),
             "mlcl container present"
         );
-        assert_eq!(parse_dmap_u32_recursive(&dmap, *b"miid"), Some(101));
+        assert_eq!(dmap::parse_u32_recursive(&dmap, *b"miid"), Some(101));
         let ajar_pos = dmap
             .windows(4)
             .position(|w| w == b"ajAR")
@@ -1531,8 +1262,8 @@ mod tests {
         mebp_inner.extend_from_slice(&dmap_atom(b"mstt", &200u32.to_be_bytes()));
         mebp_inner.extend_from_slice(&dmap_atom(b"musr", &13u32.to_be_bytes()));
         let mebp = dmap_atom(b"mebp", &mebp_inner);
-        assert_eq!(parse_dmap_u32_recursive(&mebp, *b"mstt"), Some(200));
-        assert_eq!(parse_dmap_u32_recursive(&mebp, *b"musr"), Some(13));
+        assert_eq!(dmap::parse_u32_recursive(&mebp, *b"mstt"), Some(200));
+        assert_eq!(dmap::parse_u32_recursive(&mebp, *b"musr"), Some(13));
     }
 
     #[test]
@@ -1627,54 +1358,7 @@ mod tests {
     }
 
     #[test]
-    fn bag_parser_unwraps_signed_data_blob() {
-        let mut daap = plist::Dictionary::new();
-        daap.insert(
-            "base-url".into(),
-            plist::Value::String("daap-base-test/".into()),
-        );
-        let mut inner = plist::Dictionary::new();
-        inner.insert(
-            "cloud-add-computer".into(),
-            plist::Value::String("add-computer-test".into()),
-        );
-        inner.insert("library-daap".into(), plist::Value::Dictionary(daap));
-        inner.insert(
-            "cloud-assets-update".into(),
-            plist::Value::String("assets-update-test".into()),
-        );
-        let mut inner_xml = Vec::new();
-        plist::Value::Dictionary(inner)
-            .to_writer_xml(&mut inner_xml)
-            .unwrap();
-
-        let mut outer = plist::Dictionary::new();
-        outer.insert("bag".into(), plist::Value::Data(inner_xml));
-        outer.insert("signature".into(), plist::Value::Data(vec![1, 2, 3]));
-
-        let urls = parse_cloud_bag_plist(&plist::Value::Dictionary(outer)).unwrap();
-        assert_eq!(urls.cloud_add_computer, "add-computer-test");
-        assert_eq!(urls.daap_base_url, "daap-base-test");
-        assert_eq!(urls.cloud_assets_update, "assets-update-test");
-    }
-
-    #[test]
-    fn profile_image_bag_and_response_parsers_work() {
-        let mut inner = plist::Dictionary::new();
-        inner.insert(
-            "directUploaderRichPostImage".into(),
-            plist::Value::String("https://upload.example/profile".into()),
-        );
-        let mut inner_xml = Vec::new();
-        plist::Value::Dictionary(inner)
-            .to_writer_xml(&mut inner_xml)
-            .unwrap();
-        let mut outer = plist::Dictionary::new();
-        outer.insert("bag".into(), plist::Value::Data(inner_xml));
-
-        let url = extract_profile_image_uploader_url(&plist::Value::Dictionary(outer)).unwrap();
-        assert_eq!(url, "https://upload.example/profile");
-
+    fn profile_image_response_parser_works() {
         let token = parse_profile_image_upload_token(
             br#"{"token":"tok-abc-123","tokenType":"image","status":0}"#,
         )

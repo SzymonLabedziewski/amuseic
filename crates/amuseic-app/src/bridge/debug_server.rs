@@ -17,7 +17,7 @@ use std::pin::Pin;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-use super::state;
+use super::{library_sync, state};
 
 unsafe extern "C" {
     fn amuseic_debug_grab(path: *const c_char, out_w: *mut c_int, out_h: *mut c_int) -> c_int;
@@ -274,7 +274,7 @@ fn state_payload() -> Value {
             "shelves": page.shelves,
             "tracks": page.tracks,
         },
-        "library_sync_state": state::library_sync_state(),
+        "library_sync_state": library_sync::library_sync_state(),
         "has_user_token": state::shared_runtime().block_on(client.has_user_token()),
         "snapshot": snapshot.map(|(songs, generation, ttl)| json!({
             "songs": songs,
@@ -335,7 +335,7 @@ fn library_payload() -> Value {
             "age_secs": now_unix.saturating_sub(saved_at_unix),
             "bytes": bytes,
         })),
-        "library_sync_state": state::library_sync_state(),
+        "library_sync_state": library_sync::library_sync_state(),
     })
 }
 

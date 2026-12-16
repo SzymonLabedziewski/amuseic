@@ -657,6 +657,37 @@ impl AppleMusicStore {
         Ok(token)
     }
 
+    pub fn daap_check_revision(&self) -> Result<u32, AppleStoreError> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppleStoreError::Store("store mutex poisoned".into()))?;
+        let state = guard.as_mut().ok_or(AppleStoreError::NotSignedIn)?;
+        if state.session.is_null() {
+            return Err(AppleStoreError::NotSignedIn);
+        }
+        let rev = crate::daap::check_revision(state.client, state.session)?;
+        checkpoint_state(state.client, state.session, &self.state_path)?;
+        Ok(rev)
+    }
+
+    pub fn daap_sync_library(
+        &self,
+        since_revision: u32,
+    ) -> Result<crate::daap::DaapLibrarySyncResult, AppleStoreError> {
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| AppleStoreError::Store("store mutex poisoned".into()))?;
+        let state = guard.as_mut().ok_or(AppleStoreError::NotSignedIn)?;
+        if state.session.is_null() {
+            return Err(AppleStoreError::NotSignedIn);
+        }
+        let res = crate::daap::sync_library(state.client, state.session, since_revision)?;
+        checkpoint_state(state.client, state.session, &self.state_path)?;
+        Ok(res)
+    }
+
     pub fn sign_amp_request(
         &self,
         method: &str,
@@ -930,7 +961,7 @@ fn fetch_store_session_headers(
             .map_err(|e| AppleStoreError::Store(format!("invalid session headers: {e}")))
     };
 
-    try_url(url).or_else(|_| try_url(crate::playlist_artwork::STORE_BAG_URL))
+    try_url(url).or_else(|_| try_url(crate::cloud_bag::STORE_BAG_URL))
 }
 
 fn merge_request_headers(

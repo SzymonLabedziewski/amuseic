@@ -338,7 +338,7 @@ impl qobject::AppBridge {
     }
 
     pub fn library_sync_state(&self) -> QString {
-        QString::from(super::state::library_sync_state())
+        QString::from(super::library_sync::library_sync_state())
     }
 
     pub fn toggle_play(self: Pin<&mut Self>) {
