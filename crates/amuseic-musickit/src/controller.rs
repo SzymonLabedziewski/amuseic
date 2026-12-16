@@ -379,8 +379,13 @@ impl MusicKitController {
                 )
             })
             .unwrap_or_else(|| {
-                cur.map(|c| c.artwork_url_for(500, 500, 2.0))
-                    .unwrap_or_default()
+                cur.map(|c| {
+                    let cid = c.play_params.catalog_id.as_deref().unwrap_or("");
+                    self.offline
+                        .offline_artwork_file_url(&c.id, cid)
+                        .unwrap_or_else(|| c.artwork_url_for(500, 500, 2.0))
+                })
+                .unwrap_or_default()
             });
         let subtitle = if !eff_album.is_empty() && !eff_artist.is_empty() {
             format!("{eff_artist} · {eff_album}")
@@ -1351,11 +1356,15 @@ impl MusicKitController {
                     if !ctrl.prefetch_is_current(cur_seq, prefetch_seq) {
                         return;
                     }
+                    let local_art = ctrl
+                        .offline
+                        .offline_artwork_file_url(&next_item.id, next_cid)
+                        .unwrap_or_else(|| next_item.artwork_url_for(300, 300, 2.0));
                     let meta = MediaMetadata {
                         title: next_item.title.clone(),
                         artist: next_item.artist_name.clone(),
                         album: next_item.album_name.clone(),
-                        artwork_url: next_item.artwork_url_for(300, 300, 2.0),
+                        artwork_url: local_art,
                         duration_ms: next_item.duration_ms,
                         is_preview: false,
                         audio_format: hit.format,
@@ -1701,11 +1710,15 @@ impl MusicKitController {
         let hit = self
             .offline
             .load_local_audio(&media_item.id, cid, audio_quality)?;
+        let local_art = self
+            .offline
+            .offline_artwork_file_url(&media_item.id, cid)
+            .unwrap_or_else(|| media_item.artwork_url_for(300, 300, 2.0));
         let meta = MediaMetadata {
             title: media_item.title.clone(),
             artist: media_item.artist_name.clone(),
             album: media_item.album_name.clone(),
-            artwork_url: media_item.artwork_url_for(300, 300, 2.0),
+            artwork_url: local_art,
             duration_ms: media_item.duration_ms,
             is_preview: false,
             audio_format: hit.format,
@@ -3178,6 +3191,66 @@ impl MusicKitController {
                 .offline
                 .store_offline_lyrics(&tid, &cid, "ttml", "apple", &payload.ttml);
         }
+
+        let art_url = media_item.artwork_url_for(600, 600, 1.0);
+        if (art_url.starts_with("http://") || art_url.starts_with("https://"))
+            && let Ok(resp) = self.client.http().get(&art_url).send().await
+            && resp.status().is_success()
+        {
+            let ext = resp
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .map(|ct| {
+                    let lower = ct.to_ascii_lowercase();
+                    if lower.contains("webp") {
+                        "webp"
+                    } else if lower.contains("png") {
+                        "png"
+                    } else {
+                        "jpg"
+                    }
+                })
+                .unwrap_or("jpg")
+                .to_owned();
+            if let Ok(bytes) = resp.bytes().await
+                && !bytes.is_empty()
+            {
+                let _ = self.offline.store_offline_artwork(&tid, &cid, &bytes, &ext);
+            }
+        }
+
+
+        let art_url = media_item.artwork_url_for(600, 600, 1.0);
+        if (art_url.starts_with("http://") || art_url.starts_with("https://"))
+            && let Ok(resp) = self.client.http().get(&art_url).send().await
+            && resp.status().is_success()
+        {
+            let ext = resp
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .map(|ct| {
+                    let lower = ct.to_ascii_lowercase();
+                    if lower.contains("webp") {
+                        "webp"
+                    } else if lower.contains("png") {
+                        "png"
+                    } else {
+                        "jpg"
+                    }
+                })
+                .unwrap_or("jpg")
+                .to_owned();
+            if let Ok(bytes) = resp.bytes().await
+                && !bytes.is_empty()
+            {
+                let _ = self
+                    .offline
+                    .store_offline_artwork(&tid, &cid, &bytes, &ext);
+            }
+        }
+
         Ok(rec)
     }
 

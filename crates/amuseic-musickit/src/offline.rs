@@ -448,6 +448,8 @@ pub struct OfflineTrackRecord {
     package_kind: StoredPackageKind,
     #[serde(default)]
     pub lyrics_file_name: String,
+    #[serde(default)]
+    pub artwork_file_name: String,
     pub size_bytes: u64,
     pub downloaded_at: u64,
     pub last_verified_at: u64,
@@ -982,6 +984,9 @@ impl OfflineStorageManager {
                         if !rec.lyrics_file_name.is_empty() {
                             offline_lyrics_to_delete.push(rec.lyrics_file_name);
                         }
+                        if !rec.artwork_file_name.is_empty() {
+                            offline_lyrics_to_delete.push(rec.artwork_file_name);
+                        }
                         purged_offline += 1;
                     }
                 }
@@ -1097,6 +1102,7 @@ impl OfflineStorageManager {
             dir_name,
             package_kind,
             lyrics_file_name: String::new(),
+            artwork_file_name: String::new(),
             size_bytes,
             downloaded_at: now,
             last_verified_at: now,
@@ -1349,7 +1355,7 @@ impl OfflineStorageManager {
                 g.offline_index.pending_redownloads.remove(&k);
                 let rec = g.offline_index.tracks.remove(&k);
                 let _ = self.save_offline_index_locked(&g.offline_index);
-                rec.map(|r| (r.dir_name, r.lyrics_file_name))
+                rec.map(|r| (r.dir_name, r.lyrics_file_name, r.artwork_file_name))
             } else {
                 if removed_pending {
                     let _ = self.save_offline_index_locked(&g.offline_index);
@@ -1357,10 +1363,13 @@ impl OfflineStorageManager {
                 None
             }
         };
-        if let Some((audio_dir, lyrics_f)) = removed_files {
+        if let Some((audio_dir, lyrics_f, artwork_f)) = removed_files {
             let _ = std::fs::remove_dir_all(self.offline_dir.join(audio_dir));
             if !lyrics_f.is_empty() {
                 let _ = std::fs::remove_file(self.offline_dir.join(lyrics_f));
+            }
+            if !artwork_f.is_empty() {
+                let _ = std::fs::remove_file(self.offline_dir.join(artwork_f));
             }
             true
         } else {
@@ -1395,6 +1404,9 @@ impl OfflineStorageManager {
                 d.push(r.dir_name.clone());
                 if !r.lyrics_file_name.is_empty() {
                     l.push(r.lyrics_file_name.clone());
+                }
+                if !r.artwork_file_name.is_empty() {
+                    l.push(r.artwork_file_name.clone());
                 }
             }
             g.offline_index.tracks.clear();
@@ -1481,12 +1493,86 @@ impl OfflineStorageManager {
         serde_json::from_slice(&plain).ok()
     }
 
+    pub fn store_offline_artwork(
+        &self,
+        track_id: &str,
+        catalog_id: &str,
+        bytes: &[u8],
+        ext: &str,
+    ) -> Result<String, String> {
+        if bytes.is_empty() {
+            return Ok(String::new());
+        }
+        let key = {
+            let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            find_offline_record(&g.offline_index.tracks, track_id, catalog_id)
+                .map(|(k, _)| k.clone())
+        };
+        let Some(canonical_key) = key else {
+            return Ok(String::new());
+        };
+        let safe_ext = match ext
+            .trim()
+            .trim_start_matches('.')
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "webp" => "webp",
+            "png" => "png",
+            _ => "jpg",
+        };
+        let rel_name = format!(
+            "artwork/{}.{}",
+            sha256_hex_prefix(&canonical_key, 16),
+            safe_ext
+        );
+        let dest = self.offline_dir.join(&rel_name);
+        atomic_write(&dest, bytes)?;
+
+        let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(rec) = g.offline_index.tracks.get_mut(&canonical_key) {
+            rec.artwork_file_name = rel_name.clone();
+            let _ = self.save_offline_index_locked(&g.offline_index);
+        }
+        Ok(rel_name)
+    }
+
+    pub fn offline_artwork_file_url(&self, track_id: &str, catalog_id: &str) -> Option<String> {
+        let rel_name = {
+            let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            find_offline_record(&g.offline_index.tracks, track_id, catalog_id)
+                .map(|(_, r)| r.artwork_file_name.clone())
+        }?;
+        if rel_name.is_empty() {
+            return None;
+        }
+        let path = self.offline_dir.join(&rel_name);
+        if !path.is_file() {
+            return None;
+        }
+        url::Url::from_file_path(&path).ok().map(|u| u.to_string())
+    }
+
     pub fn list_downloaded_tracks(&self) -> Vec<TrackItem> {
         let _ = self.enforce_offline_lease();
         let g = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let mut records: Vec<&OfflineTrackRecord> = g.offline_index.tracks.values().collect();
         records.sort_by_key(|r| std::cmp::Reverse(r.downloaded_at));
-        records.into_iter().map(|r| r.track.clone()).collect()
+        records
+            .into_iter()
+            .map(|r| {
+                let mut t = r.track.clone();
+                if !r.artwork_file_name.is_empty() {
+                    let path = self.offline_dir.join(&r.artwork_file_name);
+                    if path.is_file()
+                        && let Ok(file_url) = url::Url::from_file_path(&path)
+                    {
+                        t.artwork_url = file_url.to_string();
+                    }
+                }
+                t
+            })
+            .collect()
     }
 
     pub fn stats(&self) -> OfflineStorageStats {
@@ -1869,6 +1955,41 @@ mod tests {
             .expect("store v2");
         assert!(!mgr2.has_pending_redownloads());
         assert!(mgr2.is_track_downloaded("song-legacy-1", "song-legacy-1"));
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn offline_artwork_is_stored_served_as_file_url_and_cleaned_up() {
+        let tmp = std::env::temp_dir().join(format!("amuseic_art_test_{}", unix_now_secs()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let mgr = OfflineStorageManager::new_in_dir(tmp.clone(), false);
+
+        let track = sample_track("song-art");
+        let pkg = RawAudioPackage::Progressive {
+            bytes: b"audio-bytes".to_vec(),
+            format: AudioFormat::Aac,
+        };
+        mgr.store_offline_download(track, AudioQuality::Aac, &pkg)
+            .expect("store");
+        let rel = mgr
+            .store_offline_artwork("song-art", "song-art", b"fake-webp-bytes", "webp")
+            .expect("store artwork");
+        assert!(rel.starts_with("artwork/"));
+        let art_path = tmp.join("offline_downloads").join(&rel);
+        assert!(art_path.is_file());
+
+        let file_url = mgr
+            .offline_artwork_file_url("song-art", "song-art")
+            .expect("file url");
+        assert!(file_url.starts_with("file://"));
+
+        let tracks = mgr.list_downloaded_tracks();
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].artwork_url, file_url);
+
+        assert!(mgr.remove_offline_download("song-art"));
+        assert!(!art_path.exists());
 
         let _ = std::fs::remove_dir_all(&tmp);
     }
