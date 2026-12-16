@@ -18,8 +18,29 @@ mod youly_bkg_ffi;
 
 unsafe extern "C" {
     fn youly_register_rhi_qml_types();
+    fn amuseic_ensure_quick_controls_style();
+    fn amuseic_begin_startup_qt_log_capture();
+    fn amuseic_end_startup_qt_log_capture(out_buf: *mut *mut std::ffi::c_char, out_len: *mut usize);
+    fn amuseic_free_buffer(buf: *mut std::ffi::c_char);
     fn amuseic_install_image_disk_cache(qml_engine: *mut std::ffi::c_void);
     fn amuseic_qml_has_root_objects() -> i32;
+}
+
+fn take_startup_qt_logs() -> String {
+    let mut buf: *mut std::ffi::c_char = std::ptr::null_mut();
+    let mut len: usize = 0;
+    unsafe {
+        amuseic_end_startup_qt_log_capture(&mut buf, &mut len);
+    }
+    if buf.is_null() || len == 0 {
+        return String::new();
+    }
+    let slice = unsafe { std::slice::from_raw_parts(buf.cast::<u8>(), len) };
+    let text = String::from_utf8_lossy(slice).into_owned();
+    unsafe {
+        amuseic_free_buffer(buf);
+    }
+    text
 }
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
@@ -95,6 +116,10 @@ fn main() {
             std::env::set_var("QT_QUICK_CONTROLS_STYLE", "Basic");
         }
     }
+    unsafe {
+        amuseic_ensure_quick_controls_style();
+        amuseic_begin_startup_qt_log_capture();
+    }
 
     let mut app = QGuiApplication::new();
     let mut engine = QQmlApplicationEngine::new();
@@ -122,13 +147,20 @@ fn main() {
             theme_manager::reset_active_theme_to_default();
             engine.as_mut().load(&main_qml);
             if unsafe { amuseic_qml_has_root_objects() } == 0 {
-                let msg =
+                let qt_logs = take_startup_qt_logs();
+                let base =
                     "[amuseic] Main.qml failed to create any root objects after fallback; exiting.";
+                let msg = if qt_logs.trim().is_empty() {
+                    base.to_string()
+                } else {
+                    format!("{base}\n{qt_logs}")
+                };
                 eprintln!("{msg}");
-                panic_log::record_fatal(msg);
+                panic_log::record_fatal(&msg);
                 std::process::exit(1);
             }
         }
+        let _ = take_startup_qt_logs();
     }
 
     // Opt-in loopback channel for agent-driven navigation and state reads.

@@ -3600,6 +3600,82 @@ extern "C" int amuseic_validate_theme_qml_overrides() {
     return 1;
 }
 
+extern "C" void amuseic_ensure_quick_controls_style() {
+    // Rust's std::env::set_var on Windows only updates Win32 env, not MSVC CRT
+    // _dupenv_s used by Qt's qgetenv; qputenv updates both before QGuiApplication.
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+    }
+}
+
+namespace {
+std::mutex &startupQtLogMutex() {
+    static std::mutex m;
+    return m;
+}
+bool &startupQtLogActive() {
+    static bool active = false;
+    return active;
+}
+QByteArray &startupQtLogBuffer() {
+    static QByteArray buf;
+    return buf;
+}
+QtMessageHandler &prevQtMessageHandler() {
+    static QtMessageHandler prev = nullptr;
+    return prev;
+}
+
+void startupQtMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg) {
+    if (type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg) {
+        std::lock_guard<std::mutex> lock(startupQtLogMutex());
+        if (startupQtLogActive() && startupQtLogBuffer().size() < 8192) {
+            startupQtLogBuffer().append(msg.toUtf8());
+            startupQtLogBuffer().append('\n');
+        }
+    }
+    if (auto prev = prevQtMessageHandler()) {
+        prev(type, context, msg);
+    }
+}
+} // namespace
+
+extern "C" void amuseic_begin_startup_qt_log_capture() {
+    std::lock_guard<std::mutex> lock(startupQtLogMutex());
+    startupQtLogBuffer().clear();
+    startupQtLogActive() = true;
+    static std::once_flag once;
+    std::call_once(once, []() {
+        prevQtMessageHandler() = qInstallMessageHandler(startupQtMessageHandler);
+    });
+}
+
+extern "C" void amuseic_end_startup_qt_log_capture(char **out_buf, size_t *out_len) {
+    QByteArray captured;
+    {
+        std::lock_guard<std::mutex> lock(startupQtLogMutex());
+        startupQtLogActive() = false;
+        captured = std::move(startupQtLogBuffer());
+        startupQtLogBuffer().clear();
+    }
+    if (!out_buf || !out_len) {
+        return;
+    }
+    *out_buf = nullptr;
+    *out_len = 0;
+    if (captured.isEmpty()) {
+        return;
+    }
+    char *buf = static_cast<char *>(std::malloc(static_cast<size_t>(captured.size()) + 1));
+    if (!buf) {
+        return;
+    }
+    std::memcpy(buf, captured.constData(), static_cast<size_t>(captured.size()));
+    buf[captured.size()] = '\0';
+    *out_buf = buf;
+    *out_len = static_cast<size_t>(captured.size());
+}
+
 extern "C" int amuseic_qml_has_root_objects() {
     return (g_amuseicQmlEngine && !g_amuseicQmlEngine->rootObjects().isEmpty()) ? 1 : 0;
 }
