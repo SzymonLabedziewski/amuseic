@@ -1,4 +1,5 @@
 use super::probe::{audio_decoder_options, codec_to_audio_format, source_sample_rate};
+use super::ring::RING_REFILL_MS;
 use super::segmented::{ActiveDecodeSource, SegmentedStreamState};
 use super::shared::SharedAudio;
 use crate::eac3::{Eac3Decoder, extract_fmp4_audio_samples};
@@ -114,6 +115,14 @@ pub(super) fn run_next_track_decoder(
         }
     };
     let max_staged_frames = (out_rate as usize) * 14;
+    let staged_full = || {
+        let buffered = if is_promoted() {
+            shared.ring_frames.load(Ordering::Acquire)
+        } else {
+            shared.next_ring_frames.load(Ordering::Acquire)
+        };
+        buffered >= max_staged_frames
+    };
 
     match source {
         ActiveDecodeSource::Progressive(bytes) => {
@@ -144,13 +153,11 @@ pub(super) fn run_next_track_decoder(
             let mut sample_buf: Vec<f32> = Vec::new();
             let mut stereo_scratch = Vec::new();
             while still_valid() {
-                let buffered = if is_promoted() {
-                    shared.ring_frames.load(Ordering::Acquire)
-                } else {
-                    shared.next_ring_frames.load(Ordering::Acquire)
-                };
-                if buffered >= max_staged_frames {
-                    std::thread::sleep(Duration::from_millis(25));
+                if staged_full() {
+                    shared.ring_space.park_while(
+                        || staged_full() && still_valid(),
+                        || Duration::from_millis(RING_REFILL_MS),
+                    );
                     continue;
                 }
                 match format.next_packet() {
@@ -212,15 +219,13 @@ pub(super) fn run_next_track_decoder(
                     if !still_valid() {
                         return;
                     }
-                    let buffered = if is_promoted() {
-                        shared.ring_frames.load(Ordering::Acquire)
-                    } else {
-                        shared.next_ring_frames.load(Ordering::Acquire)
-                    };
-                    if buffered < max_staged_frames {
+                    if !staged_full() {
                         break;
                     }
-                    std::thread::sleep(Duration::from_millis(25));
+                    shared.ring_space.park_while(
+                        || staged_full() && still_valid(),
+                        || Duration::from_millis(RING_REFILL_MS),
+                    );
                 }
                 let Ok(fetched) = rt_handle.block_on(stream.get_segment_with_fallback(
                     use_fallback,

@@ -1,11 +1,14 @@
 use crate::sing::{DEMUCS_SAMPLE_RATE, DEMUCS_SEGMENT_SAMPLES};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Condvar, Mutex, PoisonError};
+use std::time::Duration;
 
 pub(super) const SING_OVERLAP_FRAMES: usize = (DEMUCS_SAMPLE_RATE as usize) / 2;
 pub(super) const SING_MAX_QUEUE_SAMPLES: usize = DEMUCS_SEGMENT_SAMPLES * 2 * 4;
 pub(super) const RING_CAPACITY_FRAMES: usize = 1_048_576;
 pub(super) const RING_PUSH_BATCH_FRAMES: usize = 2048;
+pub(super) const RING_REFILL_MS: u64 = 250;
+pub(super) const RING_PAUSED_RECHECK_MS: u64 = 1000;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct StereoFrame {
@@ -67,6 +70,13 @@ impl SpscFrameRing {
     #[inline]
     pub(super) fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    #[inline]
+    pub(super) fn is_full(&self) -> bool {
+        let w = self.write_pos.0.load(Ordering::Acquire);
+        let r = self.read_pos.0.load(Ordering::Acquire);
+        w.wrapping_sub(r) >= self.capacity()
     }
 
     pub(super) fn clear(&self) {
@@ -247,5 +257,110 @@ impl SpscFrameRing {
             sum += l * l + r * r;
         }
         (sum / ((n * 2) as f64)).sqrt() as f32
+    }
+}
+
+/// Callers change the state their `keep_waiting` closure reads, then call `wake()`; the lock makes
+/// that wake impossible to miss. The CPAL consumer does not call `wake()`, so the timeout bounds
+/// how late a parked decoder notices a drain.
+pub(super) struct RingSpaceGate {
+    lock: Mutex<()>,
+    cv: Condvar,
+}
+
+impl RingSpaceGate {
+    pub(super) fn new() -> Self {
+        Self {
+            lock: Mutex::new(()),
+            cv: Condvar::new(),
+        }
+    }
+
+    pub(super) fn wake(&self) {
+        let guard = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
+        self.cv.notify_all();
+        drop(guard);
+    }
+
+    pub(super) fn park_while(
+        &self,
+        mut keep_waiting: impl FnMut() -> bool,
+        timeout: impl Fn() -> Duration,
+    ) {
+        let mut guard = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
+        while keep_waiting() {
+            guard = match self.cv.wait_timeout(guard, timeout()) {
+                Ok((g, _)) => g,
+                Err(e) => e.into_inner().0,
+            };
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    #[test]
+    fn gate_blocks_while_full() {
+        let ring = SpscFrameRing::with_capacity(8192);
+        assert_eq!(ring.push_stereo_interleaved(&vec![0.0f32; 12000]), 6000);
+        let gate = RingSpaceGate::new();
+        let (tx, rx) = mpsc::channel();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                gate.park_while(|| ring.len() > 4000, || Duration::from_secs(10));
+                let _ = tx.send(());
+            });
+            assert!(rx.recv_timeout(Duration::from_millis(100)).is_err());
+            let mut buf = vec![StereoFrame::default(); 2000];
+            let mut epoch = 0u64;
+            ring.pop_into(&mut buf, &mut epoch);
+            gate.wake();
+        });
+    }
+
+    #[test]
+    fn gate_rechecks_after_drain() {
+        let ring = SpscFrameRing::with_capacity(8192);
+        assert_eq!(ring.push_stereo_interleaved(&vec![0.0f32; 12000]), 6000);
+        let gate = RingSpaceGate::new();
+        let (tx, rx) = mpsc::channel();
+        let mut buf = vec![StereoFrame::default(); 2000];
+        let mut epoch = 0u64;
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                gate.park_while(|| ring.len() > 4000, || Duration::from_millis(250));
+                let _ = tx.send(());
+            });
+            ring.pop_into(&mut buf, &mut epoch);
+            rx.recv_timeout(Duration::from_secs(1))
+                .expect("waiter returns within 1 s");
+        });
+    }
+
+    #[test]
+    fn gate_wakes_on_cancel() {
+        let ring = SpscFrameRing::with_capacity(8192);
+        assert_eq!(ring.push_stereo_interleaved(&vec![0.0f32; 12000]), 6000);
+        let gate = RingSpaceGate::new();
+        let cancel = AtomicBool::new(false);
+        let (tx, rx) = mpsc::channel();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                gate.park_while(
+                    || !cancel.load(Ordering::SeqCst) && ring.len() > 4000,
+                    || Duration::from_secs(10),
+                );
+                let _ = tx.send(());
+            });
+            cancel.store(true, Ordering::SeqCst);
+            gate.wake();
+            rx.recv_timeout(Duration::from_millis(500))
+                .expect("waiter returns within 500 ms");
+        });
     }
 }

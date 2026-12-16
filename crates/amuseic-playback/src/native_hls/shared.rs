@@ -1,6 +1,6 @@
 use super::ring::{
-    RING_CAPACITY_FRAMES, RING_PUSH_BATCH_FRAMES, SING_MAX_QUEUE_SAMPLES, SpscFrameRing,
-    StereoFrame,
+    RING_CAPACITY_FRAMES, RING_PAUSED_RECHECK_MS, RING_PUSH_BATCH_FRAMES, RING_REFILL_MS,
+    RingSpaceGate, SING_MAX_QUEUE_SAMPLES, SpscFrameRing, StereoFrame,
 };
 use super::segmented::ActiveDecodeSource;
 use crate::eq::SharedEqEngine;
@@ -79,6 +79,8 @@ pub(super) struct SharedAudio {
     pub(super) sing_pipe: Mutex<SingPipeState>,
     pub(super) sing_pipe_cv: Condvar,
     pub(super) sing_pipe_space_cv: Condvar,
+    pub(super) ring_space: RingSpaceGate,
+    pub(super) resume: tokio::sync::Notify,
     pub(super) sing_epoch: AtomicU64,
     pub(super) sing: SharedSingEngine,
     pub(super) eq: Arc<SharedEqEngine>,
@@ -180,6 +182,7 @@ impl SharedAudio {
         }
         self.sing_pipe_cv.notify_all();
         self.sing_pipe_space_cv.notify_all();
+        self.ring_space.wake();
     }
 
     pub(super) fn clear_next_sync(&self) {
@@ -235,6 +238,7 @@ impl SharedAudio {
         if let Ok(mut ns) = self.next_source.lock() {
             *ns = None;
         }
+        self.ring_space.wake();
     }
 
     pub(super) fn effective_crossfade_ms(&self) -> u64 {
@@ -277,6 +281,13 @@ impl SharedAudio {
     pub(super) fn push_stereo_blocking(&self, stereo: &[f32], to_next: bool) {
         let start_epoch = self.ring_epoch.load(Ordering::Acquire);
         let start_ring_idx = self.active_ring_idx.load(Ordering::Acquire);
+        let cancelled = || {
+            self.shutdown.load(Ordering::Relaxed)
+                || (!to_next
+                    && (self.sing.is_enabled()
+                        || self.ring_epoch.load(Ordering::Acquire) != start_epoch
+                        || self.active_ring_idx.load(Ordering::Acquire) != start_ring_idx))
+        };
         let mut offset_frames = 0usize;
         let total_frames = stereo.len() / 2;
         while offset_frames < total_frames {
@@ -304,7 +315,10 @@ impl SharedAudio {
                     self.ring_frames.store(ring.len(), Ordering::Release);
                 }
             } else {
-                std::thread::sleep(Duration::from_millis(5));
+                self.ring_space.park_while(
+                    || ring.is_full() && !cancelled(),
+                    || Duration::from_millis(RING_REFILL_MS),
+                );
             }
         }
     }
@@ -388,18 +402,28 @@ impl SharedAudio {
             return true;
         }
 
-        while self.active_ring().len() >= self.max_buffer_frames(out_rate)
-            && !self.sing.is_enabled()
-        {
-            if !self.is_primary_gen_active(gen_id) || self.shutdown.load(Ordering::Relaxed) {
-                return false;
-            }
-            if self.seek_seq.load(Ordering::SeqCst) != local_seek_seq {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(5));
+        let high = self.max_buffer_frames(out_rate);
+        if self.active_ring().len() < high {
+            return true;
         }
-        true
+        let low = high.saturating_sub((out_rate as usize * RING_REFILL_MS as usize) / 1000);
+        self.ring_space.park_while(
+            || {
+                self.active_ring().len() > low
+                    && !self.sing.is_enabled()
+                    && self.is_primary_gen_active(gen_id)
+                    && !self.shutdown.load(Ordering::Relaxed)
+                    && self.seek_seq.load(Ordering::SeqCst) == local_seek_seq
+            },
+            || {
+                Duration::from_millis(if self.paused.load(Ordering::Relaxed) {
+                    RING_PAUSED_RECHECK_MS
+                } else {
+                    RING_REFILL_MS
+                })
+            },
+        );
+        self.is_primary_gen_active(gen_id) && !self.shutdown.load(Ordering::Relaxed)
     }
 
     pub(super) fn reset_clock(&self, pos_ms: u64) {

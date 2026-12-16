@@ -4,7 +4,7 @@ use super::decoders::{
 };
 use super::device::AudioDeviceThread;
 use super::probe::{DecodedAudioSummary, decode_audio_bytes_internal};
-use super::ring::{RING_CAPACITY_FRAMES, SpscFrameRing};
+use super::ring::{RING_CAPACITY_FRAMES, RingSpaceGate, SpscFrameRing};
 use super::segmented::{ActiveDecodeSource, SegmentedStreamState};
 use super::shared::{SharedAudio, SingPipeState, state_to_u8, u8_to_state};
 use super::sing_worker::spawn_sing_worker;
@@ -68,6 +68,8 @@ impl Drop for NativeHlsBackend {
         self.shared.shutdown.store(true, Ordering::SeqCst);
         self.shared.sing_pipe_cv.notify_all();
         self.shared.sing_pipe_space_cv.notify_all();
+        self.shared.ring_space.wake();
+        self.shared.resume.notify_one();
     }
 }
 
@@ -113,6 +115,8 @@ impl NativeHlsBackend {
             }),
             sing_pipe_cv: Condvar::new(),
             sing_pipe_space_cv: Condvar::new(),
+            ring_space: RingSpaceGate::new(),
+            resume: tokio::sync::Notify::new(),
             sing_epoch: AtomicU64::new(1),
             sing: Arc::clone(&sing),
             eq: SharedEqEngine::new(),
@@ -192,6 +196,14 @@ impl NativeHlsBackend {
             let mut last_tick = Instant::now();
             let mut last_logged_underruns = 0u64;
             loop {
+                if ticker_shared.paused.load(Ordering::Relaxed) {
+                    ticker_shared.resume.notified().await;
+                    last_tick = Instant::now();
+                    if ticker_shared.shutdown.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    continue;
+                }
                 tokio::time::sleep(Duration::from_millis(50)).await;
                 if ticker_shared.shutdown.load(Ordering::Relaxed) {
                     return;
@@ -224,6 +236,7 @@ impl NativeHlsBackend {
                     .transition_pending
                     .swap(false, Ordering::SeqCst)
                 {
+                    ticker_shared.ring_space.wake();
                     if let (Ok(mut cf), Ok(nf)) = (
                         ticker_shared.current_format.lock(),
                         ticker_shared.next_format.lock(),
@@ -474,6 +487,7 @@ impl NativeHlsBackend {
             return;
         }
         self.shared.sing.set_enabled(enabled);
+        self.shared.ring_space.wake();
         if enabled && !self.shared.sing.is_enabled() {
             return;
         }
@@ -990,6 +1004,8 @@ impl PlaybackBackend for NativeHlsBackend {
         Box::pin(async move {
             self.ensure_device_for_rate(0);
             self.shared.paused.store(false, Ordering::SeqCst);
+            self.shared.ring_space.wake();
+            self.shared.resume.notify_one();
             self.shared.set_state(BackendState::Playing);
             Ok(())
         })
