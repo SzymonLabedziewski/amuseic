@@ -619,6 +619,7 @@ pub mod qobject {
         #[qproperty(QString, video_subtitles_json)]
         #[qproperty(QString, discord_rpc_status)]
         #[qproperty(QString, lastfm_status)]
+        #[qproperty(QString, listenbrainz_status)]
         #[qproperty(QString, wrapper_status)]
         #[qproperty(bool, apple_store_signed_in)]
         #[qproperty(QString, apple_store_status)]
@@ -630,6 +631,7 @@ pub mod qobject {
         #[qproperty(QString, lastfm_auth_url)]
         #[qproperty(QString, lastfm_session_key)]
         #[qproperty(QString, lastfm_username)]
+        #[qproperty(QString, listenbrainz_username)]
         #[qproperty(QString, offline_stats_json)]
         #[qproperty(QString, offline_status_message)]
         #[qproperty(i32, offline_revision)]
@@ -837,6 +839,12 @@ pub mod qobject {
 
         #[qinvokable]
         fn disconnect_lastfm(self: Pin<&mut PlayerBridge>);
+
+        #[qinvokable]
+        fn validate_listenbrainz_token(self: Pin<&mut PlayerBridge>, token: &QString);
+
+        #[qinvokable]
+        fn disconnect_listenbrainz(self: Pin<&mut PlayerBridge>);
         #[qinvokable]
         fn set_dolby_passthrough(self: &PlayerBridge, enabled: bool);
 

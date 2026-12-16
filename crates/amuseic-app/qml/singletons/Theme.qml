@@ -155,6 +155,10 @@ QtObject {
     property string lastfmSessionKey: ""
     property string lastfmUsername: ""
     property int lastfmScrobblePercent: 50
+    property bool listenbrainzEnabled: false
+    property string listenbrainzToken: ""
+    property string listenbrainzUsername: ""
+    property int listenbrainzScrobblePercent: 50
     property bool wrapperEnabled: false
     property string wrapperUrl: ""
     property string appLanguage: "auto"
@@ -190,6 +194,10 @@ QtObject {
             lastfmSessionKey: lastfmSessionKey,
             lastfmUsername: lastfmUsername,
             lastfmScrobblePercent: lastfmScrobblePercent,
+            listenbrainzEnabled: listenbrainzEnabled,
+            listenbrainzToken: listenbrainzToken,
+            listenbrainzUsername: listenbrainzUsername,
+            listenbrainzScrobblePercent: listenbrainzScrobblePercent,
             wrapperUrl: wrapperEnabled ? wrapperUrl : ""
         })
     }
@@ -805,6 +813,10 @@ QtObject {
             if (typeof s.lastfmSessionKey === "string") lastfmSessionKey = s.lastfmSessionKey
             if (typeof s.lastfmUsername === "string") lastfmUsername = s.lastfmUsername
             if (typeof s.lastfmScrobblePercent === "number") lastfmScrobblePercent = Math.max(25, Math.min(95, Math.round(s.lastfmScrobblePercent)))
+            if (typeof s.listenbrainzEnabled === "boolean") listenbrainzEnabled = s.listenbrainzEnabled
+            if (typeof s.listenbrainzToken === "string") listenbrainzToken = s.listenbrainzToken
+            if (typeof s.listenbrainzUsername === "string") listenbrainzUsername = s.listenbrainzUsername
+            if (typeof s.listenbrainzScrobblePercent === "number") listenbrainzScrobblePercent = Math.max(25, Math.min(95, Math.round(s.listenbrainzScrobblePercent)))
             if (typeof s.wrapperUrl === "string") wrapperUrl = s.wrapperUrl
             else if (typeof s.temariServerUrl === "string") wrapperUrl = s.temariServerUrl
             if (typeof s.wrapperEnabled === "boolean") wrapperEnabled = s.wrapperEnabled
@@ -948,6 +960,10 @@ QtObject {
             lastfmSessionKey: lastfmSessionKey,
             lastfmUsername: lastfmUsername,
             lastfmScrobblePercent: lastfmScrobblePercent,
+            listenbrainzEnabled: listenbrainzEnabled,
+            listenbrainzToken: listenbrainzToken,
+            listenbrainzUsername: listenbrainzUsername,
+            listenbrainzScrobblePercent: listenbrainzScrobblePercent,
             wrapperEnabled: wrapperEnabled,
             wrapperUrl: wrapperUrl,
             appLanguage: appLanguage,
@@ -1150,6 +1166,10 @@ QtObject {
     onLastfmSessionKeyChanged: saveSettings()
     onLastfmUsernameChanged: saveSettings()
     onLastfmScrobblePercentChanged: saveSettings()
+    onListenbrainzEnabledChanged: saveSettings()
+    onListenbrainzTokenChanged: saveSettings()
+    onListenbrainzUsernameChanged: saveSettings()
+    onListenbrainzScrobblePercentChanged: saveSettings()
     onWrapperEnabledChanged: saveSettings()
     onWrapperUrlChanged: saveSettings()
     onLyricsLargerTextModeChanged: saveSettings()

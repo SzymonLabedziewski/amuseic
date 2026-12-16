@@ -651,6 +651,12 @@ ApplicationWindow {
                 playerBridge.update_integrations_config(Theme.integrationsConfigJson())
             }
         }
+        function onListenbrainz_usernameChanged() {
+            if (playerBridge.listenbrainz_username && playerBridge.listenbrainz_username.length > 0) {
+                Theme.listenbrainzUsername = playerBridge.listenbrainz_username
+                playerBridge.update_integrations_config(Theme.integrationsConfigJson())
+            }
+        }
     }
     Connections {
         target: Router
@@ -3023,6 +3029,7 @@ ApplicationWindow {
             singModel: playerBridge.sing_model
             discordRpcStatus: playerBridge.discord_rpc_status
             lastfmStatus: playerBridge.lastfm_status
+            listenbrainzStatus: playerBridge.listenbrainz_status
             wrapperStatus: playerBridge.wrapper_status
             appleStoreSignedIn: playerBridge.apple_store_signed_in
             appleStoreStatus: playerBridge.apple_store_status
@@ -3047,6 +3054,13 @@ ApplicationWindow {
                 Theme.lastfmSessionKey = ""
                 Theme.lastfmUsername = ""
                 playerBridge.disconnect_lastfm()
+                playerBridge.update_integrations_config(Theme.integrationsConfigJson())
+            }
+            onValidateListenbrainzTokenRequested: (tok) => playerBridge.validate_listenbrainz_token(tok)
+            onDisconnectListenbrainzRequested: {
+                Theme.listenbrainzToken = ""
+                Theme.listenbrainzUsername = ""
+                playerBridge.disconnect_listenbrainz()
                 playerBridge.update_integrations_config(Theme.integrationsConfigJson())
             }
             onOpenLocaleRequested: localeModal.open()

@@ -15,7 +15,7 @@ Settings include appearance (active theme, per-theme `@config` options, and
 custom QML slot opt-in), lyrics (renderer, external sources, translation and
 romanization providers), audio quality, Dolby passthrough, Sing Mode model and
 backend, equalizer, transitions, language, accessibility preferences, cache
-limits and integration settings (Discord, Last.fm, Wrapper). They are updated
+limits and integration settings (Discord, Last.fm, ListenBrainz, Wrapper). They are updated
 automatically by the app. You normally do not need to edit this file by hand.
 Back it up before manual changes.
 

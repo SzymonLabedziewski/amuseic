@@ -70,6 +70,7 @@ pub struct PlayerBridgeRust {
     pub(super) video_subtitles_json: QString,
     pub(super) discord_rpc_status: QString,
     pub(super) lastfm_status: QString,
+    pub(super) listenbrainz_status: QString,
     pub(super) wrapper_status: QString,
     pub(super) apple_store_signed_in: bool,
     pub(super) apple_store_status: QString,
@@ -81,6 +82,7 @@ pub struct PlayerBridgeRust {
     pub(super) lastfm_auth_url: QString,
     pub(super) lastfm_session_key: QString,
     pub(super) lastfm_username: QString,
+    pub(super) listenbrainz_username: QString,
     pub(super) offline_stats_json: QString,
     pub(super) offline_status_message: QString,
     pub(super) offline_revision: i32,
@@ -154,6 +156,7 @@ impl Default for PlayerBridgeRust {
             video_subtitles_json: QString::from("[]"),
             discord_rpc_status: QString::from("Disabled"),
             lastfm_status: QString::from("Disabled"),
+            listenbrainz_status: QString::from("Disabled"),
             wrapper_status: QString::from("Not configured"),
             apple_store_signed_in: false,
             apple_store_status: QString::from("Not signed in"),
@@ -165,6 +168,7 @@ impl Default for PlayerBridgeRust {
             lastfm_auth_url: QString::default(),
             lastfm_session_key: QString::default(),
             lastfm_username: QString::default(),
+            listenbrainz_username: QString::default(),
             offline_stats_json: QString::from("{}"),
             offline_status_message: QString::default(),
             offline_revision: 0,
@@ -321,10 +325,10 @@ fn push_snapshot_to_qt(
         };
         let qt_int = qt_thread.clone();
         shared_runtime().spawn(async move {
-            let (d_st, l_st) = crate::integrations::shared_integrations()
+            let (d_st, l_st, lb_st) = crate::integrations::shared_integrations()
                 .on_playback_tick(track_snap)
                 .await;
-            if d_st.is_some() || l_st.is_some() {
+            if d_st.is_some() || l_st.is_some() || lb_st.is_some() {
                 let _ = qt_int.queue(move |mut qobj| {
                     if let Some(ds) = d_st {
                         let q = QString::from(&ds);
@@ -336,6 +340,12 @@ fn push_snapshot_to_qt(
                         let q = QString::from(&ls);
                         if qobj.lastfm_status() != &q {
                             qobj.as_mut().set_lastfm_status(q);
+                        }
+                    }
+                    if let Some(lbs) = lb_st {
+                        let q = QString::from(&lbs);
+                        if qobj.listenbrainz_status() != &q {
+                            qobj.as_mut().set_listenbrainz_status(q);
                         }
                     }
                 });
@@ -896,20 +906,28 @@ impl qobject::PlayerBridge {
                             }
                             qobj.as_mut().set_progress(synced_prog);
                         });
-                        let qt_thread_lastfm = qt_thread_pos.clone();
+                        let qt_thread_scrobble = qt_thread_pos.clone();
                         shared_runtime().spawn(async move {
-                            if let Some(status) = crate::integrations::shared_integrations()
+                            let (l_st, lb_st) = crate::integrations::shared_integrations()
                                 .on_position_tick(
                                     &tick.track_id,
                                     tick.position_ms,
                                     tick.duration_ms,
                                 )
-                                .await
-                            {
-                                let _ = qt_thread_lastfm.queue(move |mut qobj| {
-                                    let q = QString::from(&status);
-                                    if qobj.lastfm_status() != &q {
-                                        qobj.as_mut().set_lastfm_status(q);
+                                .await;
+                            if l_st.is_some() || lb_st.is_some() {
+                                let _ = qt_thread_scrobble.queue(move |mut qobj| {
+                                    if let Some(status) = l_st {
+                                        let q = QString::from(&status);
+                                        if qobj.lastfm_status() != &q {
+                                            qobj.as_mut().set_lastfm_status(q);
+                                        }
+                                    }
+                                    if let Some(status) = lb_st {
+                                        let q = QString::from(&status);
+                                        if qobj.listenbrainz_status() != &q {
+                                            qobj.as_mut().set_listenbrainz_status(q);
+                                        }
                                     }
                                 });
                             }
@@ -1676,10 +1694,11 @@ impl qobject::PlayerBridge {
                 Ok(()) => "Configured".to_owned(),
                 Err(err) => format!("Configuration error: {err}"),
             };
-            let (d_st, l_st) = crate::integrations::shared_integrations().update_config(cfg);
+            let (d_st, l_st, lb_st) = crate::integrations::shared_integrations().update_config(cfg);
             let _ = qt_thread.queue(move |mut qobj| {
                 qobj.as_mut().set_discord_rpc_status(QString::from(&d_st));
                 qobj.as_mut().set_lastfm_status(QString::from(&l_st));
+                qobj.as_mut().set_listenbrainz_status(QString::from(&lb_st));
                 qobj.as_mut()
                     .set_wrapper_status(QString::from(&wrapper_status));
             });
@@ -1943,6 +1962,42 @@ impl qobject::PlayerBridge {
         self.as_mut().set_lastfm_auth_url(QString::default());
         self.as_mut()
             .set_lastfm_status(QString::from("Disconnected"));
+    }
+
+    pub fn validate_listenbrainz_token(mut self: Pin<&mut Self>, token: &QString) {
+        let tok = token.to_string();
+        self.as_mut()
+            .set_listenbrainz_status(QString::from("Validating ListenBrainz token..."));
+        let qt_thread = self.qt_thread();
+        shared_runtime().spawn(async move {
+            match crate::integrations::shared_integrations()
+                .validate_listenbrainz_token(&tok)
+                .await
+            {
+                Ok(user) => {
+                    let _ = qt_thread.queue(move |mut qobj| {
+                        qobj.as_mut()
+                            .set_listenbrainz_username(QString::from(&user));
+                        qobj.as_mut()
+                            .set_listenbrainz_status(QString::from(&format!(
+                                "Connected as {user}"
+                            )));
+                    });
+                }
+                Err(e) => {
+                    let _ = qt_thread.queue(move |mut qobj| {
+                        qobj.as_mut()
+                            .set_listenbrainz_status(QString::from(&format!("Auth error: {e}")));
+                    });
+                }
+            }
+        });
+    }
+
+    pub fn disconnect_listenbrainz(mut self: Pin<&mut Self>) {
+        self.as_mut().set_listenbrainz_username(QString::default());
+        self.as_mut()
+            .set_listenbrainz_status(QString::from("Disconnected"));
     }
 
     pub fn set_playback_transitions(

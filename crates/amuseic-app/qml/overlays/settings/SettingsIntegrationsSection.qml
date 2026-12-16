@@ -513,6 +513,151 @@ ColumnLayout {
         }
     }
 
+    SettingsSectionTitle { text: Strings.t("Amuseic.Settings.Integrations.ListenbrainzSection"); topGap: 6 }
+
+    SettingsInsetGroup {
+        SettingsSwitchRow {
+            title: Strings.t("Amuseic.Settings.Integrations.ListenbrainzEnable")
+            subtitle: Strings.t("Amuseic.Settings.Integrations.StatusLabel", { status: modal.listenbrainzStatus })
+            checked: Theme.listenbrainzEnabled
+            onToggled: (v) => {
+                Theme.listenbrainzEnabled = v
+                modal.integrationsChanged()
+            }
+        }
+
+        SettingsRowSep { visible: Theme.listenbrainzEnabled }
+
+        ColumnLayout {
+            visible: Theme.listenbrainzEnabled
+            Layout.fillWidth: true
+            Layout.margins: 14
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                Text {
+                    text: Strings.t("Amuseic.Settings.Integrations.ListenbrainzToken")
+                    font.family: Typography.fontFamily
+                    font.pixelSize: Typography.subheadSize
+                    font.weight: Font.Medium
+                    color: Theme.systemSecondary
+                }
+                Basic.TextField {
+                    Layout.fillWidth: true
+                    text: Theme.listenbrainzToken
+                    echoMode: TextInput.Password
+                    placeholderText: Strings.t("Amuseic.Settings.Integrations.ListenbrainzTokenPlaceholder")
+                    font.family: Typography.fontFamily
+                    font.pixelSize: Typography.calloutSize
+                    color: Theme.systemPrimary
+                    onTextEdited: {
+                        Theme.listenbrainzToken = text
+                        Theme.listenbrainzUsername = ""
+                        modal.integrationsChanged()
+                    }
+                    background: Rectangle {
+                        radius: 7
+                        color: Theme.systemQuinary
+                        border.width: 1
+                        border.color: parent.activeFocus ? Theme.accentColor : Theme.glassMaterialInnerStroke
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    visible: Theme.listenbrainzToken.trim().length > 0
+                    width: lbVerifyTxt.implicitWidth + 24
+                    height: 30
+                    radius: 15
+                    color: Theme.accentColor
+                    Text {
+                        id: lbVerifyTxt
+                        anchors.centerIn: parent
+                        text: Strings.t("Amuseic.Settings.Integrations.ListenbrainzVerify")
+                        font.family: Typography.fontFamily
+                        font.pixelSize: Typography.subheadSize
+                        font.weight: Font.DemiBold
+                        color: "#ffffff"
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: modal.validateListenbrainzTokenRequested(Theme.listenbrainzToken)
+                    }
+                }
+
+                Rectangle {
+                    visible: Theme.listenbrainzToken.length > 0 || Theme.listenbrainzUsername.length > 0
+                    width: lbDiscTxt.implicitWidth + 24
+                    height: 30
+                    radius: 15
+                    color: Theme.systemQuinary
+                    Text {
+                        id: lbDiscTxt
+                        anchors.centerIn: parent
+                        text: Strings.t("Amuseic.Settings.Integrations.LastfmDisconnect") + (Theme.listenbrainzUsername.length > 0 ? (" (" + Theme.listenbrainzUsername + ")") : "")
+                        font.family: Typography.fontFamily
+                        font.pixelSize: Typography.subheadSize
+                        font.weight: Font.Medium
+                        color: Theme.destructiveColor
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: modal.disconnectListenbrainzRequested()
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Text {
+                    Layout.fillWidth: true
+                    text: Strings.t("Amuseic.Settings.Integrations.LastfmThreshold")
+                    font.family: Typography.fontFamily
+                    font.pixelSize: Typography.bodySize
+                    color: Theme.systemPrimary
+                }
+                Repeater {
+                    model: [50, 75, 90]
+                    delegate: Rectangle {
+                        required property int modelData
+                        readonly property bool sel: Theme.listenbrainzScrobblePercent === modelData
+                        width: 48
+                        height: 26
+                        radius: 13
+                        color: sel ? Theme.accentColor : Theme.systemQuinary
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData + "%"
+                            font.family: Typography.fontFamily
+                            font.pixelSize: Typography.subheadSize
+                            font.weight: sel ? Font.DemiBold : Font.Medium
+                            color: sel ? "#ffffff" : Theme.systemPrimary
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Theme.listenbrainzScrobblePercent = modelData
+                                modal.integrationsChanged()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     SettingsSectionTitle { text: Strings.t("Amuseic.Settings.Integrations.WrapperSection"); topGap: 6 }
 
     SettingsInsetGroup {

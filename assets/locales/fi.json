@@ -1943,6 +1943,26 @@
     "description": "Selector label for choosing what percentage of a song must play before scrobbling to Last.fm.",
     "value": "Scrobblausraja"
   },
+  "Amuseic.Settings.Integrations.ListenbrainzEnable": {
+    "description": "Master toggle title in Integrations settings to enable ListenBrainz scrobbling.",
+    "value": "Ota ListenBrainz-skrobblaus käyttöön"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzSection": {
+    "description": "Section heading in Integrations settings for ListenBrainz Scrobbling.",
+    "value": "ListenBrainz-skrobblaus"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzToken": {
+    "description": "Password field label for entering the user's ListenBrainz user token.",
+    "value": "ListenBrainz-käyttäjätunnus"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzTokenPlaceholder": {
+    "description": "Placeholder text inside the ListenBrainz user token input field.",
+    "value": "Liitä ListenBrainz-käyttäjätunnuksesi"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzVerify": {
+    "description": "Button label to verify the entered ListenBrainz user token.",
+    "value": "Vahvista tunnus"
+  },
   "Amuseic.Settings.Integrations.StatusLabel": {
     "description": "Subtitle under integration toggles showing the live connection status; keep @@status@@ untranslated.",
     "value": "Tila: @@status@@"

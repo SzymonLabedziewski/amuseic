@@ -8,6 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const DEFAULT_DISCORD_CLIENT_ID: &str = "1576925873909665802";
 const LASTFM_API_ROOT: &str = "https://ws.audioscrobbler.com/2.0/";
+const LISTENBRAINZ_API_ROOT: &str = "https://api.listenbrainz.org/1";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +46,14 @@ pub struct IntegrationConfig {
     pub lastfm_username: String,
     #[serde(default = "default_scrobble_percent")]
     pub lastfm_scrobble_percent: u32,
+    #[serde(default)]
+    pub listenbrainz_enabled: bool,
+    #[serde(default)]
+    pub listenbrainz_token: String,
+    #[serde(default)]
+    pub listenbrainz_username: String,
+    #[serde(default = "default_scrobble_percent")]
+    pub listenbrainz_scrobble_percent: u32,
     #[serde(default, alias = "temariServerUrl")]
     pub wrapper_url: String,
 }
@@ -87,6 +96,10 @@ impl Default for IntegrationConfig {
             lastfm_session_key: String::new(),
             lastfm_username: String::new(),
             lastfm_scrobble_percent: 50,
+            listenbrainz_enabled: false,
+            listenbrainz_token: String::new(),
+            listenbrainz_username: String::new(),
+            listenbrainz_scrobble_percent: 50,
             wrapper_url: String::new(),
         }
     }
@@ -121,7 +134,7 @@ struct DiscordState {
 }
 
 #[derive(Default)]
-struct LastFmTrackState {
+struct ScrobbleTrackState {
     track_key: String,
     started_unix: u64,
     now_playing_sent: bool,
@@ -131,9 +144,9 @@ struct LastFmTrackState {
     listened_ms: u64,
 }
 
-/// Result of one Last.fm observation: what to send, and any track left unscrobbled.
+/// Result of one scrobble observation: what to send, and any track left unscrobbled.
 #[derive(Debug, PartialEq, Eq)]
-struct LastFmAction {
+struct ScrobbleAction {
     now_playing: bool,
     scrobble: bool,
     started_unix: u64,
@@ -145,7 +158,7 @@ struct LastFmAction {
     track_started: bool,
 }
 
-fn lastfm_threshold_ms(duration_ms: u64, scrobble_percent: u32) -> u64 {
+fn scrobble_threshold_ms(duration_ms: u64, scrobble_percent: u32) -> u64 {
     let pct = scrobble_percent.clamp(25, 95) as u64;
     if duration_ms >= 30_000 {
         ((duration_ms * pct) / 100).min(240_000)
@@ -154,15 +167,15 @@ fn lastfm_threshold_ms(duration_ms: u64, scrobble_percent: u32) -> u64 {
     }
 }
 
-/// Pure Last.fm decision for one observation: updates track state and says what to send.
-fn lastfm_decide(
-    st: &mut LastFmTrackState,
+/// Pure scrobble decision for one observation: updates track state and says what to send.
+fn scrobble_decide(
+    st: &mut ScrobbleTrackState,
     track: &TrackSnapshot,
     scrobble_percent: u32,
     now_unix: u64,
-) -> LastFmAction {
+) -> ScrobbleAction {
     let track_key = format!("{}::{}::{}", track.track_id, track.title, track.artist);
-    let threshold_ms = lastfm_threshold_ms(track.duration_ms, scrobble_percent);
+    let threshold_ms = scrobble_threshold_ms(track.duration_ms, scrobble_percent);
 
     let mut left_unscrobbled = None;
     let mut track_started = false;
@@ -198,7 +211,7 @@ fn lastfm_decide(
     st.last_position_ms = track.position_ms;
     st.threshold_ms = threshold_ms;
 
-    LastFmAction {
+    ScrobbleAction {
         now_playing,
         scrobble,
         started_unix: st.started_unix,
@@ -212,7 +225,8 @@ pub struct IntegrationManager {
     config: Mutex<IntegrationConfig>,
     last_track: Mutex<TrackSnapshot>,
     discord: Mutex<DiscordState>,
-    lastfm_track: Mutex<LastFmTrackState>,
+    lastfm_track: Mutex<ScrobbleTrackState>,
+    listenbrainz_track: Mutex<ScrobbleTrackState>,
     http: reqwest::Client,
 }
 
@@ -229,7 +243,8 @@ pub fn shared_integrations() -> &'static Arc<IntegrationManager> {
             config: Mutex::new(IntegrationConfig::default()),
             last_track: Mutex::new(TrackSnapshot::default()),
             discord: Mutex::new(DiscordState::default()),
-            lastfm_track: Mutex::new(LastFmTrackState::default()),
+            lastfm_track: Mutex::new(ScrobbleTrackState::default()),
+            listenbrainz_track: Mutex::new(ScrobbleTrackState::default()),
             http,
         })
     })
@@ -265,6 +280,14 @@ fn lastfm_ready(cfg: &IntegrationConfig, track: &TrackSnapshot) -> bool {
         && !cfg.lastfm_api_key.trim().is_empty()
         && !cfg.lastfm_api_secret.trim().is_empty()
         && !cfg.lastfm_session_key.trim().is_empty()
+        && track.has_track
+        && !track.title.trim().is_empty()
+        && !track.artist.trim().is_empty()
+}
+
+fn listenbrainz_ready(cfg: &IntegrationConfig, track: &TrackSnapshot) -> bool {
+    cfg.listenbrainz_enabled
+        && !cfg.listenbrainz_token.trim().is_empty()
         && track.has_track
         && !track.title.trim().is_empty()
         && !track.artist.trim().is_empty()
@@ -457,7 +480,7 @@ impl DiscordState {
 }
 
 impl IntegrationManager {
-    pub fn update_config(&self, cfg: IntegrationConfig) -> (String, String) {
+    pub fn update_config(&self, cfg: IntegrationConfig) -> (String, String, String) {
         let prev_discord_enabled = self
             .config
             .lock()
@@ -488,7 +511,16 @@ impl IntegrationManager {
         } else {
             "Connected".to_owned()
         };
-        (discord_status, lastfm_status)
+        let listenbrainz_status = if !cfg.listenbrainz_enabled {
+            "Disabled".to_owned()
+        } else if cfg.listenbrainz_token.trim().is_empty() {
+            "Token required".to_owned()
+        } else if !cfg.listenbrainz_username.trim().is_empty() {
+            format!("Connected as {}", cfg.listenbrainz_username.trim())
+        } else {
+            "Ready".to_owned()
+        };
+        (discord_status, lastfm_status, listenbrainz_status)
     }
 
     fn clear_discord_activity(&self) {
@@ -659,7 +691,10 @@ impl IntegrationManager {
         "Connected".to_owned()
     }
 
-    pub async fn on_playback_tick(&self, track: TrackSnapshot) -> (Option<String>, Option<String>) {
+    pub async fn on_playback_tick(
+        &self,
+        track: TrackSnapshot,
+    ) -> (Option<String>, Option<String>, Option<String>) {
         if let Ok(mut guard) = self.last_track.lock() {
             *guard = track.clone();
         }
@@ -682,7 +717,13 @@ impl IntegrationManager {
             None
         };
 
-        (discord_status, lastfm_status)
+        let listenbrainz_status = if listenbrainz_ready(&cfg, &track) {
+            self.process_listenbrainz_tick(&cfg, &track).await
+        } else {
+            None
+        };
+
+        (discord_status, lastfm_status, listenbrainz_status)
     }
 
     /// Called for every playback position tick so scrobbles fire mid-track; snapshots alone fire too rarely.
@@ -691,30 +732,39 @@ impl IntegrationManager {
         track_id: &str,
         position_ms: u64,
         duration_ms: u64,
-    ) -> Option<String> {
+    ) -> (Option<String>, Option<String>) {
         let track = {
             let Ok(mut guard) = self.last_track.lock() else {
-                return None;
+                return (None, None);
             };
             if !apply_position_tick(&mut guard, track_id, position_ms, duration_ms) {
-                return None;
+                return (None, None);
             }
             guard.clone()
         };
         let cfg = self.config.lock().map(|c| c.clone()).unwrap_or_default();
-        if !lastfm_ready(&cfg, &track) {
-            return None;
-        }
-        self.process_lastfm_tick(&cfg, &track).await
+        let lastfm_status = if lastfm_ready(&cfg, &track) {
+            self.process_lastfm_tick(&cfg, &track).await
+        } else {
+            None
+        };
+        let listenbrainz_status = if listenbrainz_ready(&cfg, &track) {
+            self.process_listenbrainz_tick(&cfg, &track).await
+        } else {
+            None
+        };
+        (lastfm_status, listenbrainz_status)
     }
 
-    async fn process_lastfm_tick(
+    fn take_scrobble_action(
         &self,
-        cfg: &IntegrationConfig,
+        state_lock: &Mutex<ScrobbleTrackState>,
         track: &TrackSnapshot,
-    ) -> Option<String> {
+        scrobble_percent: u32,
+        service: &str,
+    ) -> Option<ScrobbleAction> {
         let action = {
-            let Ok(mut st) = self.lastfm_track.lock() else {
+            let Ok(mut st) = state_lock.lock() else {
                 return None;
             };
             let Ok(last) = self.last_track.lock() else {
@@ -723,25 +773,25 @@ impl IntegrationManager {
             if last.track_id != track.track_id {
                 return None;
             }
-            lastfm_decide(&mut st, track, cfg.lastfm_scrobble_percent, unix_now_secs())
+            scrobble_decide(&mut st, track, scrobble_percent, unix_now_secs())
         };
 
         if let Some((key, listened, threshold)) = &action.left_unscrobbled {
             log_info(
-                "lastfm",
+                service,
                 &format!("Not scrobbled: {key} listened {listened} ms of {threshold} ms"),
             );
         }
 
         if action.track_started {
-            let threshold = lastfm_threshold_ms(track.duration_ms, cfg.lastfm_scrobble_percent);
+            let threshold = scrobble_threshold_ms(track.duration_ms, scrobble_percent);
             let at = if threshold == u64::MAX {
                 "never (under 30s)".to_owned()
             } else {
                 format!("{threshold} ms")
             };
             log_info(
-                "lastfm",
+                service,
                 &format!(
                     "Track started: \"{}\" by {}, duration {} ms, scrobble at {}",
                     track.title.trim(),
@@ -751,6 +801,21 @@ impl IntegrationManager {
                 ),
             );
         }
+
+        Some(action)
+    }
+
+    async fn process_lastfm_tick(
+        &self,
+        cfg: &IntegrationConfig,
+        track: &TrackSnapshot,
+    ) -> Option<String> {
+        let action = self.take_scrobble_action(
+            &self.lastfm_track,
+            track,
+            cfg.lastfm_scrobble_percent,
+            "lastfm",
+        )?;
 
         let mut status_out = None;
 
@@ -812,6 +877,105 @@ impl IntegrationManager {
         }
 
         status_out
+    }
+
+    async fn process_listenbrainz_tick(
+        &self,
+        cfg: &IntegrationConfig,
+        track: &TrackSnapshot,
+    ) -> Option<String> {
+        let action = self.take_scrobble_action(
+            &self.listenbrainz_track,
+            track,
+            cfg.listenbrainz_scrobble_percent,
+            "listenbrainz",
+        )?;
+
+        let mut status_out = None;
+        let token = cfg.listenbrainz_token.trim();
+
+        if action.now_playing {
+            let body = listenbrainz_payload(track, None);
+            if let Err(e) = self.listenbrainz_submit(token, body).await {
+                log_error("listenbrainz", &format!("Now playing failed: {e}"));
+            }
+        }
+
+        if action.scrobble {
+            let body = listenbrainz_payload(track, Some(action.started_unix));
+            match self.listenbrainz_submit(token, body).await {
+                Ok(()) => {
+                    log_info(
+                        "listenbrainz",
+                        &format!(
+                            "Scrobbled \"{}\" after listening {} ms",
+                            track.title.trim(),
+                            action.listened_ms
+                        ),
+                    );
+                    status_out = Some(format!("Scrobbled \"{}\"", track.title.trim()));
+                }
+                Err(e) => {
+                    log_error("listenbrainz", &format!("Scrobble failed: {e}"));
+                    status_out = Some(format!("Scrobble error: {e}"));
+                }
+            }
+        }
+
+        status_out
+    }
+
+    async fn listenbrainz_submit(&self, token: &str, body: Value) -> Result<(), String> {
+        let resp = self
+            .http
+            .post(format!("{LISTENBRAINZ_API_ROOT}/submit-listens"))
+            .header("Authorization", format!("Token {token}"))
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| e.to_string())?;
+        if !status.is_success() {
+            let msg = serde_json::from_str::<Value>(&text)
+                .ok()
+                .and_then(|v| v.get("error").and_then(Value::as_str).map(str::to_owned))
+                .unwrap_or_else(|| format!("HTTP {status}"));
+            return Err(msg);
+        }
+        Ok(())
+    }
+
+    pub async fn validate_listenbrainz_token(&self, token: &str) -> Result<String, String> {
+        let trimmed = token.trim();
+        if trimmed.is_empty() {
+            return Err("Enter your ListenBrainz user token first".to_owned());
+        }
+        let resp = self
+            .http
+            .get(format!("{LISTENBRAINZ_API_ROOT}/validate-token"))
+            .header("Authorization", format!("Token {trimmed}"))
+            .send()
+            .await
+            .map_err(|e| e.to_string())?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| e.to_string())?;
+        let val: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        if !status.is_success() || !val.get("valid").and_then(Value::as_bool).unwrap_or(false) {
+            let msg = val
+                .get("message")
+                .or_else(|| val.get("error"))
+                .and_then(Value::as_str)
+                .unwrap_or("Invalid ListenBrainz token");
+            return Err(msg.to_owned());
+        }
+        let user = val
+            .get("user_name")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| "ListenBrainz response missing user_name".to_owned())?;
+        Ok(user.to_owned())
     }
 
     pub async fn start_lastfm_auth(
@@ -912,6 +1076,46 @@ impl IntegrationManager {
         }
         Ok(val)
     }
+}
+
+fn listenbrainz_payload(track: &TrackSnapshot, listened_at: Option<u64>) -> Value {
+    let mut additional_info = json!({
+        "media_player": "AMuseic",
+        "submission_client": "AMuseic",
+        "submission_client_version": env!("CARGO_PKG_VERSION"),
+    });
+    if track.duration_ms > 0
+        && let Some(obj) = additional_info.as_object_mut()
+    {
+        obj.insert("duration_ms".to_owned(), json!(track.duration_ms));
+    }
+
+    let mut metadata = json!({
+        "artist_name": track.artist.trim(),
+        "track_name": track.title.trim(),
+        "additional_info": additional_info,
+    });
+    if !track.album.trim().is_empty()
+        && let Some(obj) = metadata.as_object_mut()
+    {
+        obj.insert("release_name".to_owned(), json!(track.album.trim()));
+    }
+
+    let mut item = json!({ "track_metadata": metadata });
+    let listen_type = match listened_at {
+        Some(ts) => {
+            if let Some(obj) = item.as_object_mut() {
+                obj.insert("listened_at".to_owned(), json!(ts));
+            }
+            "single"
+        }
+        None => "playing_now",
+    };
+
+    json!({
+        "listen_type": listen_type,
+        "payload": [item],
+    })
 }
 
 fn lastfm_api_sig(params: &BTreeMap<String, String>, secret: &str) -> String {
@@ -1050,26 +1254,26 @@ mod tests {
 
     #[test]
     fn scrobbles_after_listening_past_threshold() {
-        let mut st = super::LastFmTrackState::default();
+        let mut st = super::ScrobbleTrackState::default();
         let mut pos = 0;
         while pos <= 99_000 {
-            assert!(!super::lastfm_decide(&mut st, &snap("t", pos, true), 50, 1000).scrobble);
+            assert!(!super::scrobble_decide(&mut st, &snap("t", pos, true), 50, 1000).scrobble);
             pos += 1_000;
         }
-        assert!(super::lastfm_decide(&mut st, &snap("t", 100_000, true), 50, 1000).scrobble);
-        assert!(!super::lastfm_decide(&mut st, &snap("t", 101_000, true), 50, 1000).scrobble);
+        assert!(super::scrobble_decide(&mut st, &snap("t", 100_000, true), 50, 1000).scrobble);
+        assert!(!super::scrobble_decide(&mut st, &snap("t", 101_000, true), 50, 1000).scrobble);
     }
 
     #[test]
     fn paused_time_and_seeks_do_not_count() {
-        let mut st = super::LastFmTrackState::default();
-        super::lastfm_decide(&mut st, &snap("t", 0, true), 50, 1000);
-        super::lastfm_decide(&mut st, &snap("t", 4_000, true), 50, 1000);
-        super::lastfm_decide(&mut st, &snap("t", 8_000, false), 50, 1000);
-        super::lastfm_decide(&mut st, &snap("t", 150_000, true), 50, 1000);
-        assert!(!super::lastfm_decide(&mut st, &snap("t", 151_000, true), 50, 1000).scrobble);
+        let mut st = super::ScrobbleTrackState::default();
+        super::scrobble_decide(&mut st, &snap("t", 0, true), 50, 1000);
+        super::scrobble_decide(&mut st, &snap("t", 4_000, true), 50, 1000);
+        super::scrobble_decide(&mut st, &snap("t", 8_000, false), 50, 1000);
+        super::scrobble_decide(&mut st, &snap("t", 150_000, true), 50, 1000);
+        assert!(!super::scrobble_decide(&mut st, &snap("t", 151_000, true), 50, 1000).scrobble);
 
-        let switched = super::lastfm_decide(&mut st, &snap("b", 0, true), 50, 1000);
+        let switched = super::scrobble_decide(&mut st, &snap("b", 0, true), 50, 1000);
         assert_eq!(
             switched.left_unscrobbled,
             Some(("t::Title::Artist".to_owned(), 5_000, 100_000))
@@ -1078,10 +1282,10 @@ mod tests {
 
     #[test]
     fn new_track_resets_state() {
-        let mut st = super::LastFmTrackState::default();
-        super::lastfm_decide(&mut st, &snap("a", 0, true), 50, 1000);
-        super::lastfm_decide(&mut st, &snap("a", 4_000, true), 50, 1000);
-        let switched = super::lastfm_decide(&mut st, &snap("b", 0, true), 50, 2000);
+        let mut st = super::ScrobbleTrackState::default();
+        super::scrobble_decide(&mut st, &snap("a", 0, true), 50, 1000);
+        super::scrobble_decide(&mut st, &snap("a", 4_000, true), 50, 1000);
+        let switched = super::scrobble_decide(&mut st, &snap("b", 0, true), 50, 2000);
         assert!(switched.track_started);
         assert!(switched.now_playing);
         assert!(!switched.scrobble);
@@ -1100,22 +1304,52 @@ mod tests {
 
     #[test]
     fn repeat_of_same_track_scrobbles_again() {
-        let mut st = super::LastFmTrackState::default();
+        let mut st = super::ScrobbleTrackState::default();
         let mut pos = 0;
         while pos <= 200_000 {
-            super::lastfm_decide(&mut st, &snap("t", pos, true), 50, 1000);
+            super::scrobble_decide(&mut st, &snap("t", pos, true), 50, 1000);
             pos += 1_000;
         }
-        let replay = super::lastfm_decide(&mut st, &snap("t", 0, true), 50, 2000);
+        let replay = super::scrobble_decide(&mut st, &snap("t", 0, true), 50, 2000);
         assert!(replay.track_started);
         assert!(replay.now_playing);
         assert_eq!(replay.started_unix, 2000);
 
         let mut pos = 1_000;
         while pos < 100_000 {
-            assert!(!super::lastfm_decide(&mut st, &snap("t", pos, true), 50, 2000).scrobble);
+            assert!(!super::scrobble_decide(&mut st, &snap("t", pos, true), 50, 2000).scrobble);
             pos += 1_000;
         }
-        assert!(super::lastfm_decide(&mut st, &snap("t", 100_000, true), 50, 2000).scrobble);
+        assert!(super::scrobble_decide(&mut st, &snap("t", 100_000, true), 50, 2000).scrobble);
+    }
+
+    #[test]
+    fn listenbrainz_payload_formats_now_playing_and_single() {
+        let mut track = snap("t1", 10_000, true);
+        track.album = "Album".into();
+
+        let now_playing = super::listenbrainz_payload(&track, None);
+        assert_eq!(now_playing["listen_type"], "playing_now");
+        assert!(now_playing["payload"][0].get("listened_at").is_none());
+        assert_eq!(
+            now_playing["payload"][0]["track_metadata"]["track_name"],
+            "Title"
+        );
+        assert_eq!(
+            now_playing["payload"][0]["track_metadata"]["artist_name"],
+            "Artist"
+        );
+        assert_eq!(
+            now_playing["payload"][0]["track_metadata"]["release_name"],
+            "Album"
+        );
+        assert_eq!(
+            now_playing["payload"][0]["track_metadata"]["additional_info"]["duration_ms"],
+            200_000
+        );
+
+        let single = super::listenbrainz_payload(&track, Some(1_700_000_000));
+        assert_eq!(single["listen_type"], "single");
+        assert_eq!(single["payload"][0]["listened_at"], 1_700_000_000);
     }
 }

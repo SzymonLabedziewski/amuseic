@@ -33,6 +33,7 @@ Item {
     property string singModel: "htdemucs"
     property string discordRpcStatus: "Disabled"
     property string lastfmStatus: "Disabled"
+    property string listenbrainzStatus: "Disabled"
     property string wrapperStatus: "Not configured"
     property bool appleStoreSignedIn: false
     property string appleStoreStatus: "Not signed in"
@@ -70,6 +71,8 @@ Item {
     signal startLastfmAuthRequested(string apiKey, string apiSecret)
     signal completeLastfmAuthRequested(string apiKey, string apiSecret, string token)
     signal disconnectLastfmRequested()
+    signal validateListenbrainzTokenRequested(string token)
+    signal disconnectListenbrainzRequested()
     signal audioQualitySelected(string quality)
     signal enableSingRequested()
     signal disableSingRequested(bool deleteCache)

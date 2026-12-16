@@ -1943,6 +1943,26 @@
     "description": "Selector label for choosing what percentage of a song must play before scrobbling to Last.fm.",
     "value": "스크로블 기준"
   },
+  "Amuseic.Settings.Integrations.ListenbrainzEnable": {
+    "description": "Master toggle title in Integrations settings to enable ListenBrainz scrobbling.",
+    "value": "ListenBrainz 스크로블링 사용"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzSection": {
+    "description": "Section heading in Integrations settings for ListenBrainz Scrobbling.",
+    "value": "ListenBrainz 스크로블링"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzToken": {
+    "description": "Password field label for entering the user's ListenBrainz user token.",
+    "value": "ListenBrainz 사용자 토큰"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzTokenPlaceholder": {
+    "description": "Placeholder text inside the ListenBrainz user token input field.",
+    "value": "ListenBrainz 사용자 토큰 붙여넣기"
+  },
+  "Amuseic.Settings.Integrations.ListenbrainzVerify": {
+    "description": "Button label to verify the entered ListenBrainz user token.",
+    "value": "토큰 확인"
+  },
   "Amuseic.Settings.Integrations.StatusLabel": {
     "description": "Subtitle under integration toggles showing the live connection status; keep @@status@@ untranslated.",
     "value": "상태: @@status@@"

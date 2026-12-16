@@ -107,6 +107,10 @@ pub struct AppSettings {
     pub lastfm_session_key: String,
     pub lastfm_username: String,
     pub lastfm_scrobble_percent: i32,
+    pub listenbrainz_enabled: bool,
+    pub listenbrainz_token: String,
+    pub listenbrainz_username: String,
+    pub listenbrainz_scrobble_percent: i32,
     pub wrapper_enabled: Option<bool>,
     pub wrapper_url: String,
     pub app_language: String,
@@ -230,6 +234,10 @@ impl Default for AppSettings {
             lastfm_session_key: String::new(),
             lastfm_username: String::new(),
             lastfm_scrobble_percent: 50,
+            listenbrainz_enabled: false,
+            listenbrainz_token: String::new(),
+            listenbrainz_username: String::new(),
+            listenbrainz_scrobble_percent: 50,
             wrapper_enabled: None,
             wrapper_url: String::new(),
             app_language: "auto".into(),
@@ -325,6 +333,7 @@ impl AppSettings {
             2
         };
         self.lastfm_scrobble_percent = self.lastfm_scrobble_percent.clamp(25, 95);
+        self.listenbrainz_scrobble_percent = self.listenbrainz_scrobble_percent.clamp(25, 95);
         if self.wrapper_url.is_empty()
             && let Some(legacy) = self.extra.get("temariServerUrl").and_then(Value::as_str)
         {
