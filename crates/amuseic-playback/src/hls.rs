@@ -13,6 +13,7 @@ use reqwest::Client;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
+use std::time::Instant;
 use temari::rounds::Template as TemariTemplate;
 use url::Url;
 
@@ -1906,25 +1907,51 @@ async fn prepare_media_playlist_with_cdm(
         });
     }
 
-    let encryption = if parts.needs_drm {
-        Some(
-            acquire_hls_encryption(
-                cdm,
-                fairplay,
-                client,
-                &parts.keys,
-                parts.key_uri.as_deref(),
-                parts.key_method.as_deref(),
-                parts.init_raw.as_deref(),
-                parts.tenc_defaults,
-                source,
-                bearer_token,
-                user_token,
-            )
-            .await?,
-        )
-    } else {
-        None
+    let (encryption, raw_seg0) = {
+        let keys_future = async {
+            if parts.needs_drm {
+                let started = Instant::now();
+                let encryption = acquire_hls_encryption(
+                    cdm,
+                    fairplay,
+                    client,
+                    &parts.keys,
+                    parts.key_uri.as_deref(),
+                    parts.key_method.as_deref(),
+                    parts.init_raw.as_deref(),
+                    parts.tenc_defaults,
+                    source,
+                    bearer_token,
+                    user_token,
+                )
+                .await?;
+                eprintln!(
+                    "[amuseic-latency] fairplay keys ready in {}ms",
+                    started.elapsed().as_millis()
+                );
+                Ok::<_, PlaybackError>(Some(encryption))
+            } else {
+                Ok(None)
+            }
+        };
+        let seg0_future = async {
+            let Some(seg) = parts.prepared_segments.first() else {
+                return Ok::<_, PlaybackError>(None);
+            };
+            let started = Instant::now();
+            let raw = fetch_raw_hls_segment(client, seg, bearer_token, user_token).await?;
+            eprintln!(
+                "[amuseic-latency] segment 0 fetched in {}ms ({} bytes)",
+                started.elapsed().as_millis(),
+                raw.len()
+            );
+            Ok(Some(raw))
+        };
+        tokio::try_join!(keys_future, seg0_future)?
+    };
+    let prefetched_seg0 = match raw_seg0 {
+        Some(raw) => Some(decrypt_raw_hls_segment(&raw, encryption.as_ref())?),
+        None => None,
     };
 
     Ok(PreparedAudioStream::SegmentedHls {
@@ -1941,7 +1968,7 @@ async fn prepare_media_playlist_with_cdm(
         user_token: source.user_token.clone(),
         media_playlist_url,
         is_live: parts.is_live,
-        prefetched_seg0: None,
+        prefetched_seg0,
         fallback: None,
     })
 }

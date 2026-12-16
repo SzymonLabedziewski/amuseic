@@ -657,6 +657,7 @@ impl NativeHlsBackend {
 impl PlaybackBackend for NativeHlsBackend {
     fn load(&self, source: LoadSource) -> BoxFuture<'_, Result<(), PlaybackError>> {
         Box::pin(async move {
+            let load_started = Instant::now();
             if source.offline_segments.is_none()
                 && source.preloaded_bytes.is_none()
                 && source.url.trim().is_empty()
@@ -838,12 +839,17 @@ impl PlaybackBackend for NativeHlsBackend {
                             Vec::with_capacity(seg_state.init_plain.len() + seg0.len());
                         probe_buf.extend_from_slice(&seg_state.init_plain);
                         probe_buf.extend_from_slice(&seg0);
-                        let summary = match tokio::task::spawn_blocking(move || {
+                        let probe_started = Instant::now();
+                        let probe_result = tokio::task::spawn_blocking(move || {
                             decode_audio_bytes_internal(&probe_buf, true)
                         })
                         .await
-                        .map_err(|e| PlaybackError::Decode(e.to_string()))?
-                        {
+                        .map_err(|e| PlaybackError::Decode(e.to_string()))?;
+                        eprintln!(
+                            "[amuseic-latency] probe decode in {}ms",
+                            probe_started.elapsed().as_millis()
+                        );
+                        let summary = match probe_result {
                             Ok(v) => v,
                             Err(e) => {
                                 if self.shared.generation.load(Ordering::SeqCst) == load_gen {
@@ -967,6 +973,10 @@ impl PlaybackBackend for NativeHlsBackend {
             if self.shared.generation.load(Ordering::SeqCst) != load_gen {
                 return Err(PlaybackError::Io("playback load preempted".into()));
             }
+            eprintln!(
+                "[amuseic-latency] first audio ready in {}ms since load start",
+                load_started.elapsed().as_millis()
+            );
             self.shared.set_state(BackendState::Ready);
             let _ = self
                 .shared
