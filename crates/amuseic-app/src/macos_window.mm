@@ -466,14 +466,10 @@ static bool amuseic_item_can_scroll_left(QQuickItem *item, const QPointF &sceneP
         }
     }
     if (item->contains(local)) {
-        const QVariant cw = item->property("contentWidth");
-        const QVariant cx = item->property("contentX");
-        if (cw.isValid() && cx.isValid()) {
-            const qreal contentW = cw.toReal();
-            const qreal contentX = cx.toReal();
-            if (contentW > item->width() + 2.0 && contentX > 1.0) {
-                return true;
-            }
+        // A Flickable's start is originX - leftMargin, not 0; atXBeginning accounts for both.
+        const QVariant atStart = item->property("atXBeginning");
+        if (atStart.isValid() && !atStart.toBool()) {
+            return true;
         }
     }
     return false;

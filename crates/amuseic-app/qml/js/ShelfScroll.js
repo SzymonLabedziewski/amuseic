@@ -1,10 +1,10 @@
 .pragma library
 
 function smoothScrollBy(listView, anim, delta) {
-    const minX = listView.originX
+    const minX = listView.originX - listView.leftMargin
     const maxX = Math.max(
         minX,
-        listView.originX + listView.contentWidth + listView.leftMargin + listView.rightMargin - listView.width
+        listView.originX + listView.contentWidth + listView.rightMargin - listView.width
     )
     const target = Math.max(minX, Math.min(maxX, listView.contentX + delta))
     anim.stop()
