@@ -17,6 +17,7 @@ pub struct DaapTrack {
     pub daap_id: u32,
     pub cloud_id: i64,
     pub universal_library_id: String,
+    pub artist_adam_id: u64,
     pub adam_id: u64,
     pub subscription_adam_id: u64,
     pub title: String,
@@ -53,10 +54,6 @@ impl DaapTrack {
     pub fn effective_library_id(&self) -> String {
         if !self.universal_library_id.trim().is_empty() {
             self.universal_library_id.trim().to_owned()
-        } else if self.cloud_id > 0 {
-            format!("daap.{}", self.cloud_id)
-        } else if self.daap_id > 0 {
-            format!("daap.{}", self.daap_id)
         } else {
             self.effective_catalog_id()
         }
@@ -308,19 +305,21 @@ fn parse_track_mlit(buf: &[u8]) -> Option<DaapTrack> {
                     track.daap_id = v as u32;
                 }
             }
-            b"aeCI" => {
-                if let Some(v) = dmap::decode_uint(val) {
-                    track.cloud_id = v as i64;
-                }
-            }
             b"aeUL" => {
                 if let Some(s) = dmap::decode_str(val) {
                     track.universal_library_id = s;
                 }
             }
-            b"aeAI" => {
+            // com.apple.itunes.itms-songid
+            b"aeSI" => {
                 if let Some(v) = dmap::decode_uint(val) {
                     track.adam_id = v;
+                }
+            }
+            // com.apple.itunes.itms-artistid
+            b"aeAI" => {
+                if let Some(v) = dmap::decode_uint(val) {
+                    track.artist_adam_id = v;
                 }
             }
             b"aeS2" => {
@@ -363,7 +362,7 @@ fn parse_track_mlit(buf: &[u8]) -> Option<DaapTrack> {
                     track.disc_number = v as u32;
                 }
             }
-            b"ascr" => {
+            b"ascr" | b"aeCR" => {
                 if let Some(v) = dmap::decode_uint(val) {
                     track.is_explicit = v == 1;
                 }
@@ -373,7 +372,7 @@ fn parse_track_mlit(buf: &[u8]) -> Option<DaapTrack> {
                     track.extended_media_kind = v as u32;
                 }
             }
-            b"aeLS" => {
+            b"aels" | b"aeLS" => {
                 if let Some(v) = dmap::decode_uint(val) {
                     track.liked_state = v as u8;
                 }
@@ -386,11 +385,6 @@ fn parse_track_mlit(buf: &[u8]) -> Option<DaapTrack> {
             b"asda" => {
                 if let Some(v) = dmap::decode_uint(val) {
                     track.date_added_unix = v;
-                }
-            }
-            b"aeCR" => {
-                if let Some(s) = dmap::decode_str(val) {
-                    track.cloud_album_id = s;
                 }
             }
             b"aeCA" => {
@@ -489,6 +483,8 @@ mod tests {
         let mut mlit = Vec::new();
         mlit.extend_from_slice(&atom(b"miid", &42u32.to_be_bytes()));
         mlit.extend_from_slice(&atom(b"aeUL", b"i.ABC123"));
+        mlit.extend_from_slice(&atom(b"aeAI", &655714856u64.to_be_bytes()));
+        mlit.extend_from_slice(&atom(b"aeSI", &1440857780u64.to_be_bytes()));
         mlit.extend_from_slice(&atom(b"aeS2", &1440857781u64.to_be_bytes()));
         mlit.extend_from_slice(&atom(b"minm", b"Sayang"));
         mlit.extend_from_slice(&atom(b"asar", b"Via Vallen"));
@@ -496,7 +492,7 @@ mod tests {
         mlit.extend_from_slice(&atom(b"astm", &306_000u32.to_be_bytes()));
         mlit.extend_from_slice(&atom(b"astn", &1u16.to_be_bytes()));
         mlit.extend_from_slice(&atom(b"asdn", &1u16.to_be_bytes()));
-        mlit.extend_from_slice(&atom(b"aeLS", &[2u8]));
+        mlit.extend_from_slice(&atom(b"aels", &[2u8]));
         mlit.extend_from_slice(&atom(b"ascr", &[1u8]));
 
         let mlcl = atom(b"mlcl", &atom(b"mlit", &mlit));
@@ -509,6 +505,8 @@ mod tests {
         let (items, deleted) = parse_items_response(&adbs);
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].daap_id, 42);
+        assert_eq!(items[0].artist_adam_id, 655714856);
+        assert_eq!(items[0].adam_id, 1440857780);
         assert_eq!(items[0].effective_library_id(), "i.ABC123");
         assert_eq!(items[0].effective_catalog_id(), "1440857781");
         assert_eq!(items[0].title, "Sayang");

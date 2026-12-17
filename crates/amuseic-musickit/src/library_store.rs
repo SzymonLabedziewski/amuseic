@@ -418,6 +418,17 @@ impl LibraryStore {
             .daap_revision
     }
 
+    /// Returns true if the cached songs list contains legacy synthetic `daap.*` IDs
+    /// that AMP API endpoints reject and must be re-synced from AMP.
+    pub fn songs_have_synthetic_daap_ids(&self) -> bool {
+        self.inner
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .songs
+            .as_ref()
+            .is_some_and(|songs| songs.iter().any(|t| t.id.starts_with("daap.")))
+    }
+
     pub fn has_all_cached_collections(&self, lang: &str) -> bool {
         let guard = self.inner.read().unwrap_or_else(|e| e.into_inner());
         guard.meta.version == LIBRARY_STORE_VERSION
