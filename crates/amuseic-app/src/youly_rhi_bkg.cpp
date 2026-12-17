@@ -3610,11 +3610,32 @@ extern "C" void amuseic_ensure_quick_controls_style() {
 }
 
 extern "C" void amuseic_apply_early_application_icon() {
+#ifdef __APPLE__
+    // When launched from an .app bundle, let macOS use the native bundle icon
+    // (AppIcon.icns / Assets.car CFBundleIconName) instead of overriding it via
+    // [NSApp setApplicationIconImage:]. Only apply a fallback icon for bare
+    // dev binaries (e.g. `cargo run`).
+    if (QCoreApplication::applicationFilePath().contains(QLatin1String(".app/Contents/MacOS/"))) {
+        return;
+    }
+    QIcon appIcon(QStringLiteral(":/icons/app-icon.png"));
+    if (appIcon.isNull()) {
+        appIcon = QIcon(QStringLiteral(":/icons/app-icon.ico"));
+    }
+#elif defined(_WIN32)
     QIcon appIcon(QStringLiteral(":/icons/app-icon.ico"));
     if (appIcon.isNull()) {
         appIcon = QIcon(QStringLiteral(":/icons/app-icon.png"));
     }
-    QGuiApplication::setWindowIcon(appIcon);
+#else
+    QIcon appIcon(QStringLiteral(":/icons/app-icon.png"));
+    if (appIcon.isNull()) {
+        appIcon = QIcon(QStringLiteral(":/icons/app-icon.ico"));
+    }
+#endif
+    if (!appIcon.isNull()) {
+        QGuiApplication::setWindowIcon(appIcon);
+    }
 }
 
 namespace {
