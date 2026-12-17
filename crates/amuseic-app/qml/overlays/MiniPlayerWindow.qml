@@ -64,9 +64,22 @@ Window {
         const scrY = miniWin.screen ? miniWin.screen.virtualY : 0
         const scrW = miniWin.screen ? miniWin.screen.width : 1920
         const scrH = miniWin.screen ? miniWin.screen.height : 1080
-        miniContextWindow.x = Math.max(scrX, Math.min(Math.round(gx - 20), scrX + scrW - miniContextWindow.width))
-        miniContextWindow.y = Math.max(scrY, Math.min(Math.round(gy - 12), scrY + scrH - miniContextWindow.height))
+        const pad = miniContextMenu.edgeMargin
+        miniContextMenu.targetItem = payload || ({})
+        miniContextMenu.playerBarActions = true
+        const desiredH = Math.ceil(miniContextMenu.contentHeightEstimate) + pad * 2
+        const winH = Math.max(320, Math.min(scrH - 24, desiredH))
+        const winW = 530
+        miniContextWindow.width = winW
+        miniContextWindow.height = winH
+        // Prefer placing the main menu on the left side of the popup window if there is room
+        // on screen for the submenu to open to the right; otherwise place it on the right.
+        const preferRightSub = (gx + winW - pad) <= (scrX + scrW - 8)
+        const targetX = preferRightSub ? Math.round(gx - pad) : Math.round(gx - (winW - 248 - pad))
+        miniContextWindow.x = Math.max(scrX + 4, Math.min(targetX, scrX + scrW - winW - 4))
+        miniContextWindow.y = Math.max(scrY + 4, Math.min(Math.round(gy - pad), scrY + scrH - winH - 4))
         miniContextWindow.visible = true
+        miniWin.syncNativeBackdrop()
         miniContextWindow.raise()
         miniContextWindow.requestActivate()
         miniContextMenu.openAt(payload, gx, gy, true)
@@ -770,12 +783,13 @@ Window {
 
     Window {
         id: miniContextWindow
+        objectName: "amuseicMiniContextWindow"
         visible: false
         transientParent: miniWin
         flags: Qt.Popup | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         color: "transparent"
-        width: 500
-        height: 580
+        width: 530
+        height: 640
 
         onActiveChanged: {
             if (!active && visible) {
@@ -786,6 +800,7 @@ Window {
 
         ContextMenu {
             id: miniContextMenu
+            edgeMargin: 28
             isAuthenticated: miniWin.isAuthenticated
             userPlaylists: miniWin.userPlaylists
             pinsList: miniWin.pinsList

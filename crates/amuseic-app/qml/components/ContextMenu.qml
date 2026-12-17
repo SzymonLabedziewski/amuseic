@@ -22,9 +22,12 @@ Item {
     property var downloadingIds: []
     property real anchorX: 0
     property real anchorY: 0
+    property real edgeMargin: 12
+    property real subMenuAnchorY: 0
     property int highlightedIndex: -1
     property bool subMenuOpen: false
     property string subMenuMode: "playlist"
+    readonly property real contentHeightEstimate: menuCol.implicitHeight + 12
 
     signal actionTriggered(string actionId, var item, var extra)
     signal closed()
@@ -405,10 +408,10 @@ Item {
 
         Rectangle {
             id: menuCard
-            width: 224
-            height: menuCol.implicitHeight + 12
-            x: Math.max(12, Math.min(root.anchorX, root.width - width - 12))
-            y: Math.max(12, Math.min(root.anchorY, root.height - height - 12))
+            width: 244
+            height: Math.min(menuCol.implicitHeight + 12, Math.max(120, root.height - root.edgeMargin * 2))
+            x: Math.max(root.edgeMargin, Math.min(root.anchorX, root.width - width - root.edgeMargin))
+            y: Math.max(root.edgeMargin, Math.min(root.anchorY, root.height - height - root.edgeMargin))
             // @style-prop ContextMenu borderRadius
             radius: 10
             color: "transparent"
@@ -476,97 +479,107 @@ Item {
                 hoverEnabled: true
             }
 
-            ColumnLayout {
-                id: menuCol
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
+            Flickable {
+                id: menuFlick
+                anchors.fill: parent
                 anchors.margins: 6
-                spacing: 2
+                contentWidth: width
+                contentHeight: menuCol.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
 
-                Repeater {
-                    model: root.menuItems
-                    delegate: Item {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: modelData.separator ? 9 : 30
+                ColumnLayout {
+                    id: menuCol
+                    width: parent.width
+                    spacing: 2
 
-                        Rectangle {
-                            visible: !!modelData.separator
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            height: 1
-                            color: Theme.navigationBorderColor
-                        }
+                    Repeater {
+                        model: root.menuItems
+                        delegate: Item {
+                            id: menuRowItem
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: modelData.separator ? 9 : 30
 
-                        // @style "ContextMenu > .item" hover="rowMouse.containsMouse || root.highlightedIndex === index"
-                        Rectangle {
-                            visible: !modelData.separator
-                            anchors.fill: parent
-                            radius: 6
-                            color: (rowMouse.containsMouse || root.highlightedIndex === index)
-                                ? Theme.systemQuinary
-                                : "transparent"
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 10
-
-                                SvgIcon {
-                                    width: 14
-                                    height: 14
-                                    iconWidth: 14
-                                    iconHeight: 14
-                                    source: modelData.icon || ""
-                                    iconColor: Theme.systemPrimary
-                                    visible: (modelData.icon || "").length > 0
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: modelData.label || ""
-                                    elide: Text.ElideRight
-                                    font.family: Typography.fontFamily
-                                    font.pixelSize: Typography.bodySize
-                                    color: Theme.systemPrimary
-                                }
-
-                                SvgIcon {
-                                    visible: !!modelData.hasSubMenu
-                                    width: 9
-                                    height: 9
-                                    iconWidth: 9
-                                    iconHeight: 6
-                                    rotation: -90
-                                    source: "qrc:/icons/chevron.svg"
-                                    iconColor: Theme.systemSecondary
-                                }
+                            Rectangle {
+                                visible: !!modelData.separator
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                height: 1
+                                color: Theme.navigationBorderColor
                             }
 
-                            MouseArea {
-                                id: rowMouse
+                            // @style "ContextMenu > .item" hover="rowMouse.containsMouse || root.highlightedIndex === index"
+                            Rectangle {
+                                visible: !modelData.separator
                                 anchors.fill: parent
-                                hoverEnabled: true
-                                onEntered: {
-                                    root.highlightedIndex = index
-                                    if (modelData.hasSubMenu) {
-                                        root.subMenuMode = modelData.subMenuMode || "playlist"
+                                radius: 6
+                                color: (rowMouse.containsMouse || root.highlightedIndex === index)
+                                    ? Theme.systemQuinary
+                                    : "transparent"
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
+
+                                    SvgIcon {
+                                        width: 14
+                                        height: 14
+                                        iconWidth: 14
+                                        iconHeight: 14
+                                        source: modelData.icon || ""
+                                        iconColor: Theme.systemPrimary
+                                        visible: (modelData.icon || "").length > 0
                                     }
-                                    root.subMenuOpen = !!modelData.hasSubMenu
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.label || ""
+                                        elide: Text.ElideRight
+                                        font.family: Typography.fontFamily
+                                        font.pixelSize: Typography.bodySize
+                                        color: Theme.systemPrimary
+                                    }
+
+                                    SvgIcon {
+                                        visible: !!modelData.hasSubMenu
+                                        width: 9
+                                        height: 9
+                                        iconWidth: 9
+                                        iconHeight: 6
+                                        rotation: -90
+                                        source: "qrc:/icons/chevron.svg"
+                                        iconColor: Theme.systemSecondary
+                                    }
                                 }
-                                onClicked: {
-                                    if (modelData.hasSubMenu) {
-                                        root.subMenuMode = modelData.subMenuMode || "playlist"
-                                        root.subMenuOpen = !root.subMenuOpen
-                                    } else {
-                                        root.actionTriggered(modelData.id, root.targetItem, null)
-                                        root.close()
+
+                                MouseArea {
+                                    id: rowMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onEntered: {
+                                        root.highlightedIndex = index
+                                        if (modelData.hasSubMenu) {
+                                            root.subMenuMode = modelData.subMenuMode || "playlist"
+                                            root.subMenuAnchorY = menuRowItem.mapToItem(root, 0, 0).y
+                                        }
+                                        root.subMenuOpen = !!modelData.hasSubMenu
+                                    }
+                                    onClicked: {
+                                        if (modelData.hasSubMenu) {
+                                            root.subMenuMode = modelData.subMenuMode || "playlist"
+                                            root.subMenuAnchorY = menuRowItem.mapToItem(root, 0, 0).y
+                                            root.subMenuOpen = !root.subMenuOpen
+                                        } else {
+                                            root.actionTriggered(modelData.id, root.targetItem, null)
+                                            root.close()
+                                        }
                                     }
                                 }
                             }
@@ -583,12 +596,12 @@ Item {
             opacity: (root.isOpen && root.subMenuOpen) ? 1.0 : 0.0
             scale: (root.isOpen && root.subMenuOpen) ? 1.0 : 0.96
             transformOrigin: Item.TopLeft
-            width: 210
-            height: Math.min(280, subCol.implicitHeight + 12)
-            x: (menuCard.x + menuCard.width + width + 10 <= root.width)
-                ? (menuCard.x + menuCard.width + 4)
-                : Math.max(12, menuCard.x - width - 4)
-            y: Math.max(12, Math.min(menuCard.y + 88, root.height - height - 12))
+            width: 216
+            height: Math.min(266, Math.min(subCol.implicitHeight + 12, Math.max(120, root.height - root.edgeMargin * 2)))
+            x: (menuCard.x + menuCard.width + width + 6 + root.edgeMargin <= root.width)
+                ? (menuCard.x + menuCard.width + 6)
+                : Math.max(root.edgeMargin, menuCard.x - width - 6)
+            y: Math.max(root.edgeMargin, Math.min((root.subMenuAnchorY > 0 ? root.subMenuAnchorY - 6 : menuCard.y + 88), root.height - height - root.edgeMargin))
             // @style-prop ContextMenu borderRadius
             radius: 10
             color: "transparent"
@@ -655,7 +668,9 @@ Item {
             Flickable {
                 anchors.fill: parent
                 anchors.margins: 6
+                contentWidth: width
                 contentHeight: subCol.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
                 clip: true
 
                 ColumnLayout {

@@ -660,13 +660,34 @@ void amuseic_configure_macos_windows() {
         const bool isAudioMiniPlayer = (win->objectName() == QStringLiteral("amuseicMiniPlayerWindow")
             || win->title() == QStringLiteral("AMuseic MiniPlayer")
             || win->title() == QStringLiteral("Amuseic MiniPlayer"));
-        const bool isFloatingFrameless = !isAudioMiniPlayer
+        const bool isContextPopup = (win->objectName() == QStringLiteral("amuseicMiniContextWindow"))
+            || ((win->flags() & Qt::Popup) == Qt::Popup);
+        const bool isFloatingFrameless = !isAudioMiniPlayer && !isContextPopup
             && (win->flags() & Qt::WindowStaysOnTopHint)
             && (win->flags() & Qt::FramelessWindowHint);
         if (isAudioMiniPlayer) {
             const QVariant darkProp = win->property("amuseicDarkAppearance");
             const bool darkMode = darkProp.isValid() ? darkProp.toBool() : true;
             amuseic_apply_miniplayer_vibrancy(nsWin, view, darkMode);
+            continue;
+        }
+        if (isContextPopup) {
+            // Context menu renders its own soft RectShadow; disable native NSWindow shadow
+            // so WindowServer does not draw a dark contour halo around the alpha shadow edges.
+            nsWin.opaque = NO;
+            nsWin.backgroundColor = [NSColor clearColor];
+            nsWin.hasShadow = NO;
+            nsWin.level = NSPopUpMenuWindowLevel;
+            nsWin.collectionBehavior = (nsWin.collectionBehavior & ~NSWindowCollectionBehaviorMoveToActiveSpace)
+                                     | NSWindowCollectionBehaviorCanJoinAllSpaces
+                                     | NSWindowCollectionBehaviorFullScreenAuxiliary;
+            view.wantsLayer = YES;
+            if (view.layer) {
+                view.layer.opaque = NO;
+                view.layer.backgroundColor = [[NSColor clearColor] CGColor];
+                view.layer.cornerRadius = 0.0;
+                view.layer.masksToBounds = NO;
+            }
             continue;
         }
         if (isFloatingFrameless) {
