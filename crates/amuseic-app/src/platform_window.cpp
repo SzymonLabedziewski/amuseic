@@ -21,10 +21,19 @@
 #ifdef _WIN32
 #include <windows.h>
 #elif defined(__linux__)
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <QtDBus/QDBusConnection>
 #include <QtDBus/QDBusInterface>
 #include <QtDBus/QDBusMessage>
 #include <QtDBus/QDBusUnixFileDescriptor>
+#if __has_include(<qpa/qplatformnativeinterface.h>)
+#include <qpa/qplatformnativeinterface.h>
+#define AMUSEIC_HAS_QPA_NATIVE_INTERFACE 1
+#else
+#define AMUSEIC_HAS_QPA_NATIVE_INTERFACE 0
+#endif
 #endif
 
 using AmuseicMenuActionCallback = void (*)(const char *);
@@ -63,7 +72,87 @@ static void amuseic_apply_app_metadata() {
     }
 }
 
+static bool amuseic_is_miniplayer_window(const QWindow *win) {
+    if (!win) {
+        return false;
+    }
+    return win->objectName() == QStringLiteral("amuseicMiniPlayerWindow")
+        || win->title() == QStringLiteral("AMuseic MiniPlayer")
+        || win->title() == QStringLiteral("Amuseic MiniPlayer");
+}
+
 #ifdef _WIN32
+static void amuseic_apply_windows_miniplayer_blur(HWND hwnd, bool darkMode) {
+    struct AmuseicDwmMargins {
+        int cxLeftWidth;
+        int cxRightWidth;
+        int cyTopHeight;
+        int cyBottomHeight;
+    };
+    using DwmSetWindowAttributeFn = HRESULT(WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
+    using DwmExtendFrameIntoClientAreaFn = HRESULT(WINAPI *)(HWND, const AmuseicDwmMargins *);
+    static DwmSetWindowAttributeFn setAttr = []() -> DwmSetWindowAttributeFn {
+        QLibrary dwm(QStringLiteral("dwmapi"));
+        return reinterpret_cast<DwmSetWindowAttributeFn>(dwm.resolve("DwmSetWindowAttribute"));
+    }();
+    static DwmExtendFrameIntoClientAreaFn extendFrame = []() -> DwmExtendFrameIntoClientAreaFn {
+        QLibrary dwm(QStringLiteral("dwmapi"));
+        return reinterpret_cast<DwmExtendFrameIntoClientAreaFn>(dwm.resolve("DwmExtendFrameIntoClientArea"));
+    }();
+
+    if (extendFrame) {
+        const AmuseicDwmMargins margins{-1, -1, -1, -1};
+        extendFrame(hwnd, &margins);
+    }
+
+    constexpr DWORD kDwmwaWindowCornerPreference = 33;
+    constexpr DWORD kDwmwcpRound = 2;
+    constexpr DWORD kDwmwaSystemBackdropType = 38;
+    constexpr DWORD kDwmsbtTransientWindow = 3; // Acrylic backdrop
+    if (setAttr) {
+        const DWORD cornerPref = kDwmwcpRound;
+        setAttr(hwnd, kDwmwaWindowCornerPreference, &cornerPref, sizeof(cornerPref));
+        const DWORD backdropType = kDwmsbtTransientWindow;
+        if (SUCCEEDED(setAttr(hwnd, kDwmwaSystemBackdropType, &backdropType, sizeof(backdropType)))) {
+            return;
+        }
+    }
+
+    // Fallback for Windows 10 / Windows 11 21H2: SetWindowCompositionAttribute Acrylic/BlurBehind.
+    struct AmuseicAccentPolicy {
+        int AccentState;
+        int AccentFlags;
+        DWORD GradientColor;
+        int AnimationId;
+    };
+    struct AmuseicWindowCompositionAttribData {
+        int Attrib;
+        PVOID pvData;
+        SIZE_T cbData;
+    };
+    using SetWindowCompositionAttributeFn = BOOL(WINAPI *)(HWND, AmuseicWindowCompositionAttribData *);
+    static SetWindowCompositionAttributeFn setCompAttr = []() -> SetWindowCompositionAttributeFn {
+        QLibrary user32(QStringLiteral("user32"));
+        return reinterpret_cast<SetWindowCompositionAttributeFn>(user32.resolve("SetWindowCompositionAttribute"));
+    }();
+    if (!setCompAttr) {
+        return;
+    }
+
+    constexpr int kWcaAccentPolicy = 19;
+    constexpr int kAccentEnableBlurBehind = 3;
+    constexpr int kAccentEnableAcrylicBlurBehind = 4;
+    // AABBGGRR with subtle non-zero alpha required by Win10 Acrylic.
+    const DWORD tintColor = darkMode ? 0x201c1818u : 0x20faf7f7u;
+    AmuseicAccentPolicy policy{kAccentEnableAcrylicBlurBehind, 2, tintColor, 0};
+    AmuseicWindowCompositionAttribData data{kWcaAccentPolicy, &policy, sizeof(policy)};
+    if (!setCompAttr(hwnd, &data)) {
+        policy.AccentState = kAccentEnableBlurBehind;
+        policy.GradientColor = 0;
+        setCompAttr(hwnd, &data);
+    }
+}
+
 static void amuseic_apply_windows_dwm() {
     using DwmSetWindowAttributeFn = HRESULT(WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
     static DwmSetWindowAttributeFn setAttr = []() -> DwmSetWindowAttributeFn {
@@ -129,13 +218,16 @@ static void amuseic_apply_windows_dwm() {
             continue;
         }
         HWND hwnd = reinterpret_cast<HWND>(wid);
-        const BOOL winDarkMode = (darkMode || win->property("amuseicForceDarkChrome").toBool())
-            ? TRUE
-            : FALSE;
+        const QVariant darkProp = win->property("amuseicDarkAppearance");
+        const BOOL winDarkMode = darkProp.isValid()
+            ? (darkProp.toBool() ? TRUE : FALSE)
+            : ((darkMode || win->property("amuseicForceDarkChrome").toBool()) ? TRUE : FALSE);
         if (setAttr && FAILED(setAttr(hwnd, kDwmwaUseImmersiveDarkMode, &winDarkMode, sizeof(winDarkMode)))) {
             setAttr(hwnd, kDwmwaUseImmersiveDarkModeBefore20H1, &winDarkMode, sizeof(winDarkMode));
         }
-        if (setThemeAttr && !(win->flags() & Qt::FramelessWindowHint)) {
+        if (amuseic_is_miniplayer_window(win)) {
+            amuseic_apply_windows_miniplayer_blur(hwnd, winDarkMode == TRUE);
+        } else if (setThemeAttr && !(win->flags() & Qt::FramelessWindowHint)) {
             setThemeAttr(hwnd, kWtaNonClient, &wtaOpts, sizeof(wtaOpts));
         }
         if (bigIcon) {
@@ -145,6 +237,354 @@ static void amuseic_apply_windows_dwm() {
             SendMessageW(hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
         }
     }
+}
+#elif defined(__linux__)
+#if AMUSEIC_HAS_QPA_NATIVE_INTERFACE
+struct AmuseicWlInterface;
+
+struct AmuseicWlMessage {
+    const char *name;
+    const char *signature;
+    const AmuseicWlInterface **types;
+};
+
+struct AmuseicWlInterface {
+    const char *name;
+    int version;
+    int method_count;
+    const AmuseicWlMessage *methods;
+    int event_count;
+    const AmuseicWlMessage *events;
+};
+
+struct AmuseicWlRegistryState {
+    uint32_t blurManagerName = 0;
+    uint32_t blurManagerVersion = 0;
+};
+
+struct AmuseicWlRegistryListener {
+    void (*global)(void *data, void *registry, uint32_t name, const char *interface, uint32_t version);
+    void (*global_remove)(void *data, void *registry, uint32_t name);
+};
+
+static void amuseic_wl_registry_global(
+    void *data,
+    void *registry,
+    uint32_t name,
+    const char *interface,
+    uint32_t version
+) {
+    (void)registry;
+    if (!data || !interface) {
+        return;
+    }
+    if (std::strcmp(interface, "org_kde_kwin_blur_manager") == 0) {
+        auto *state = static_cast<AmuseicWlRegistryState *>(data);
+        state->blurManagerName = name;
+        state->blurManagerVersion = version > 1u ? 1u : version;
+    }
+}
+
+static void amuseic_wl_registry_global_remove(void *data, void *registry, uint32_t name) {
+    (void)data;
+    (void)registry;
+    (void)name;
+}
+
+static void amuseic_apply_linux_wayland_miniplayer_blur() {
+    // On Wayland (KDE Plasma / KWin), bind org_kde_kwin_blur_manager via dynamically
+    // loaded libwayland-client so no build-time Wayland headers or link flags are needed.
+    // Compositors like Hyprland/SwayFX/Wayfire blur transparent surfaces via compositor rules;
+    // GNOME/Mutter has no blur protocol and falls back cleanly to the translucent surface.
+    QPlatformNativeInterface *native = QGuiApplication::platformNativeInterface();
+    if (!native) {
+        return;
+    }
+
+    void *wlDisplay = native->nativeResourceForIntegration(QByteArrayLiteral("wl_display"));
+    if (!wlDisplay) {
+        wlDisplay = native->nativeResourceForIntegration(QByteArrayLiteral("display"));
+    }
+    if (!wlDisplay) {
+        return;
+    }
+
+    using WlDisplayRoundtripFn = int (*)(void *);
+    using WlDisplayFlushFn = int (*)(void *);
+    using WlProxyAddListenerFn = int (*)(void *, void (**)(void), void *);
+    using WlProxyDestroyFn = void (*)(void *);
+    using WlProxyMarshalFn = void (*)(void *, uint32_t, ...);
+    using WlProxyMarshalCtorFn = void *(*)(void *, uint32_t, const AmuseicWlInterface *, ...);
+    using WlProxyMarshalCtorVerFn = void *(*)(void *, uint32_t, const AmuseicWlInterface *, uint32_t, ...);
+
+    static QLibrary wlLib(QStringLiteral("wayland-client"), 0);
+    static bool resolved = false;
+    static WlDisplayRoundtripFn fnRoundtrip = nullptr;
+    static WlDisplayFlushFn fnFlush = nullptr;
+    static WlProxyAddListenerFn fnAddListener = nullptr;
+    static WlProxyDestroyFn fnProxyDestroy = nullptr;
+    static WlProxyMarshalFn fnMarshal = nullptr;
+    static WlProxyMarshalCtorFn fnMarshalCtor = nullptr;
+    static WlProxyMarshalCtorVerFn fnMarshalCtorVer = nullptr;
+    static const AmuseicWlInterface *wlRegistryIface = nullptr;
+    static const AmuseicWlInterface *wlSurfaceIface = nullptr;
+    static const AmuseicWlInterface *wlRegionIface = nullptr;
+
+    if (!resolved) {
+        resolved = true;
+        if (wlLib.load()) {
+            fnRoundtrip = reinterpret_cast<WlDisplayRoundtripFn>(wlLib.resolve("wl_display_roundtrip"));
+            fnFlush = reinterpret_cast<WlDisplayFlushFn>(wlLib.resolve("wl_display_flush"));
+            fnAddListener = reinterpret_cast<WlProxyAddListenerFn>(wlLib.resolve("wl_proxy_add_listener"));
+            fnProxyDestroy = reinterpret_cast<WlProxyDestroyFn>(wlLib.resolve("wl_proxy_destroy"));
+            fnMarshal = reinterpret_cast<WlProxyMarshalFn>(wlLib.resolve("wl_proxy_marshal"));
+            fnMarshalCtor = reinterpret_cast<WlProxyMarshalCtorFn>(wlLib.resolve("wl_proxy_marshal_constructor"));
+            fnMarshalCtorVer = reinterpret_cast<WlProxyMarshalCtorVerFn>(wlLib.resolve("wl_proxy_marshal_constructor_versioned"));
+            wlRegistryIface = reinterpret_cast<const AmuseicWlInterface *>(wlLib.resolve("wl_registry_interface"));
+            wlSurfaceIface = reinterpret_cast<const AmuseicWlInterface *>(wlLib.resolve("wl_surface_interface"));
+            wlRegionIface = reinterpret_cast<const AmuseicWlInterface *>(wlLib.resolve("wl_region_interface"));
+        }
+    }
+    if (!fnRoundtrip || !fnFlush || !fnAddListener || !fnProxyDestroy || !fnMarshal
+        || !fnMarshalCtor || !fnMarshalCtorVer || !wlRegistryIface || !wlSurfaceIface || !wlRegionIface) {
+        return;
+    }
+
+    static const AmuseicWlInterface *kBlurNullTypes[1] = { nullptr };
+    static const AmuseicWlInterface *kBlurSetRegionTypes[1] = { wlRegionIface };
+    static const AmuseicWlMessage kBlurRequests[3] = {
+        { "commit", "", kBlurNullTypes },
+        { "set_region", "?o", kBlurSetRegionTypes },
+        { "release", "", kBlurNullTypes },
+    };
+    static const AmuseicWlInterface kBlurIface = {
+        "org_kde_kwin_blur", 1, 3, kBlurRequests, 0, nullptr
+    };
+
+    static const AmuseicWlInterface *kBlurMgrCreateTypes[2] = { &kBlurIface, wlSurfaceIface };
+    static const AmuseicWlInterface *kBlurMgrUnsetTypes[1] = { wlSurfaceIface };
+    static const AmuseicWlMessage kBlurMgrRequests[2] = {
+        { "create", "no", kBlurMgrCreateTypes },
+        { "unset", "o", kBlurMgrUnsetTypes },
+    };
+    static const AmuseicWlInterface kBlurMgrIface = {
+        "org_kde_kwin_blur_manager", 1, 2, kBlurMgrRequests, 0, nullptr
+    };
+
+    static void *cachedDisplay = nullptr;
+    static void *blurManager = nullptr;
+    static bool registryQueried = false;
+
+    if (cachedDisplay != wlDisplay) {
+        cachedDisplay = wlDisplay;
+        blurManager = nullptr;
+        registryQueried = false;
+    }
+
+    if (!registryQueried) {
+        registryQueried = true;
+        constexpr uint32_t kWlDisplayGetRegistry = 1u;
+        constexpr uint32_t kWlRegistryBind = 0u;
+        void *registry = fnMarshalCtor(wlDisplay, kWlDisplayGetRegistry, wlRegistryIface, nullptr);
+        if (registry) {
+            AmuseicWlRegistryState state;
+            static const AmuseicWlRegistryListener kListener = {
+                &amuseic_wl_registry_global,
+                &amuseic_wl_registry_global_remove
+            };
+            fnAddListener(
+                registry,
+                reinterpret_cast<void (**)(void)>(const_cast<AmuseicWlRegistryListener *>(&kListener)),
+                &state
+            );
+            fnRoundtrip(wlDisplay);
+            if (state.blurManagerName != 0u && state.blurManagerVersion != 0u) {
+                blurManager = fnMarshalCtorVer(
+                    registry,
+                    kWlRegistryBind,
+                    &kBlurMgrIface,
+                    state.blurManagerVersion,
+                    state.blurManagerName,
+                    kBlurMgrIface.name,
+                    state.blurManagerVersion,
+                    nullptr
+                );
+            }
+            fnProxyDestroy(registry);
+        }
+    }
+
+    if (!blurManager) {
+        return;
+    }
+
+    constexpr uint32_t kBlurMgrCreate = 0u;
+    constexpr uint32_t kBlurCommit = 0u;
+    constexpr uint32_t kBlurSetRegion = 1u;
+    constexpr uint32_t kBlurRelease = 2u;
+
+    bool anyApplied = false;
+    for (QWindow *win : QGuiApplication::topLevelWindows()) {
+        if (!amuseic_is_miniplayer_window(win)) {
+            continue;
+        }
+
+        const quintptr prevSurfacePtr = win->property("_amuseicWaylandBlurSurface").value<quintptr>();
+        const quintptr prevBlurPtr = win->property("_amuseicWaylandBlurObj").value<quintptr>();
+
+        if (!win->isVisible()) {
+            if (prevBlurPtr != 0) {
+                void *oldBlur = reinterpret_cast<void *>(prevBlurPtr);
+                fnMarshal(oldBlur, kBlurRelease);
+                fnProxyDestroy(oldBlur);
+                win->setProperty("_amuseicWaylandBlurObj", QVariant::fromValue<quintptr>(0));
+                win->setProperty("_amuseicWaylandBlurSurface", QVariant::fromValue<quintptr>(0));
+                anyApplied = true;
+            }
+            continue;
+        }
+
+        void *wlSurface = native->nativeResourceForWindow(QByteArrayLiteral("surface"), win);
+        if (!wlSurface) {
+            continue;
+        }
+
+        const quintptr surfacePtr = reinterpret_cast<quintptr>(wlSurface);
+        if (prevSurfacePtr == surfacePtr && prevBlurPtr != 0) {
+            continue;
+        }
+        if (prevBlurPtr != 0) {
+            void *oldBlur = reinterpret_cast<void *>(prevBlurPtr);
+            fnMarshal(oldBlur, kBlurRelease);
+            fnProxyDestroy(oldBlur);
+            win->setProperty("_amuseicWaylandBlurObj", QVariant::fromValue<quintptr>(0));
+        }
+
+        void *blurObj = fnMarshalCtor(blurManager, kBlurMgrCreate, &kBlurIface, nullptr, wlSurface);
+        if (!blurObj) {
+            continue;
+        }
+        // Passing nullptr for set_region blurs the entire surface and tracks resizes automatically.
+        fnMarshal(blurObj, kBlurSetRegion, nullptr);
+        fnMarshal(blurObj, kBlurCommit);
+
+        win->setProperty("_amuseicWaylandBlurSurface", QVariant::fromValue<quintptr>(surfacePtr));
+        win->setProperty("_amuseicWaylandBlurObj", QVariant::fromValue<quintptr>(reinterpret_cast<quintptr>(blurObj)));
+
+        if (!win->property("_amuseicWaylandBlurCleanup").toBool()) {
+            win->setProperty("_amuseicWaylandBlurCleanup", true);
+            QObject::connect(win, &QObject::destroyed, [](QObject *destroyedObj) {
+                if (QCoreApplication::closingDown() || !destroyedObj) {
+                    return;
+                }
+                const quintptr ptr = destroyedObj->property("_amuseicWaylandBlurObj").value<quintptr>();
+                if (ptr != 0) {
+                    void *obj = reinterpret_cast<void *>(ptr);
+                    fnMarshal(obj, kBlurRelease);
+                    fnProxyDestroy(obj);
+                }
+            });
+        }
+
+        win->requestUpdate();
+        anyApplied = true;
+    }
+
+    if (anyApplied) {
+        fnFlush(wlDisplay);
+    }
+}
+#endif
+
+static void amuseic_apply_linux_miniplayer_blur() {
+    const QString platform = QGuiApplication::platformName();
+    if (platform.startsWith(QLatin1String("wayland"))) {
+#if AMUSEIC_HAS_QPA_NATIVE_INTERFACE
+        amuseic_apply_linux_wayland_miniplayer_blur();
+#endif
+        return;
+    }
+
+    // On X11 (KDE KWin and compatible compositors), advertise _KDE_NET_WM_BLUR_BEHIND_REGION
+    // via dynamically loaded libxcb so no build-time X11 headers or link flags are needed.
+    if (platform != QLatin1String("xcb")) {
+        return;
+    }
+    struct XcbInternAtomCookie { uint32_t sequence; };
+    struct XcbInternAtomReply {
+        uint8_t response_type;
+        uint8_t pad0;
+        uint16_t sequence;
+        uint32_t length;
+        uint32_t atom;
+    };
+    struct XcbVoidCookie { uint32_t sequence; };
+    using XcbConnectFn = void *(*)(const char *, int *);
+    using XcbDisconnectFn = void (*)(void *);
+    using XcbConnectionHasErrorFn = int (*)(void *);
+    using XcbInternAtomFn = XcbInternAtomCookie (*)(void *, uint8_t, uint16_t, const char *);
+    using XcbInternAtomReplyFn = XcbInternAtomReply *(*)(void *, XcbInternAtomCookie, void **);
+    using XcbChangePropertyFn = XcbVoidCookie (*)(void *, uint8_t, uint32_t, uint32_t, uint32_t, uint8_t, uint32_t, const void *);
+    using XcbFlushFn = int (*)(void *);
+
+    static QLibrary xcbLib(QStringLiteral("xcb"), 1);
+    static bool resolved = false;
+    static XcbConnectFn fnConnect = nullptr;
+    static XcbDisconnectFn fnDisconnect = nullptr;
+    static XcbConnectionHasErrorFn fnHasError = nullptr;
+    static XcbInternAtomFn fnInternAtom = nullptr;
+    static XcbInternAtomReplyFn fnInternAtomReply = nullptr;
+    static XcbChangePropertyFn fnChangeProperty = nullptr;
+    static XcbFlushFn fnFlush = nullptr;
+
+    if (!resolved) {
+        resolved = true;
+        if (xcbLib.load()) {
+            fnConnect = reinterpret_cast<XcbConnectFn>(xcbLib.resolve("xcb_connect"));
+            fnDisconnect = reinterpret_cast<XcbDisconnectFn>(xcbLib.resolve("xcb_disconnect"));
+            fnHasError = reinterpret_cast<XcbConnectionHasErrorFn>(xcbLib.resolve("xcb_connection_has_error"));
+            fnInternAtom = reinterpret_cast<XcbInternAtomFn>(xcbLib.resolve("xcb_intern_atom"));
+            fnInternAtomReply = reinterpret_cast<XcbInternAtomReplyFn>(xcbLib.resolve("xcb_intern_atom_reply"));
+            fnChangeProperty = reinterpret_cast<XcbChangePropertyFn>(xcbLib.resolve("xcb_change_property"));
+            fnFlush = reinterpret_cast<XcbFlushFn>(xcbLib.resolve("xcb_flush"));
+        }
+    }
+    if (!fnConnect || !fnDisconnect || !fnHasError || !fnInternAtom || !fnInternAtomReply || !fnChangeProperty || !fnFlush) {
+        return;
+    }
+
+    void *conn = fnConnect(nullptr, nullptr);
+    if (!conn || fnHasError(conn)) {
+        if (conn) {
+            fnDisconnect(conn);
+        }
+        return;
+    }
+
+    static const char kBlurAtomName[] = "_KDE_NET_WM_BLUR_BEHIND_REGION";
+    const XcbInternAtomCookie cookie = fnInternAtom(conn, 0, static_cast<uint16_t>(std::strlen(kBlurAtomName)), kBlurAtomName);
+    XcbInternAtomReply *reply = fnInternAtomReply(conn, cookie, nullptr);
+    const uint32_t blurAtom = reply ? reply->atom : 0u;
+    if (reply) {
+        std::free(reply);
+    }
+
+    if (blurAtom != 0u) {
+        constexpr uint8_t kXcbPropModeReplace = 0;
+        constexpr uint32_t kXcbAtomCardinal = 6;
+        for (QWindow *win : QGuiApplication::topLevelWindows()) {
+            if (!amuseic_is_miniplayer_window(win)) {
+                continue;
+            }
+            const WId wid = win->winId();
+            if (!wid) {
+                continue;
+            }
+            fnChangeProperty(conn, kXcbPropModeReplace, static_cast<uint32_t>(wid), blurAtom, kXcbAtomCardinal, 32, 0, nullptr);
+        }
+        fnFlush(conn);
+    }
+    fnDisconnect(conn);
 }
 #endif
 
@@ -339,7 +779,7 @@ static void amuseic_install_platform_swipe_filter() {
         if (!qwin) {
             continue;
         }
-        const bool isAudioMiniPlayer = (qwin->title() == QStringLiteral("AMuseic MiniPlayer") || qwin->title() == QStringLiteral("Amuseic MiniPlayer"));
+        const bool isAudioMiniPlayer = amuseic_is_miniplayer_window(qwin);
         const bool isFloatingFrameless = !isAudioMiniPlayer
             && (qwin->flags() & Qt::WindowStaysOnTopHint)
             && (qwin->flags() & Qt::FramelessWindowHint);
@@ -357,6 +797,8 @@ void amuseic_configure_macos_windows() {
     amuseic_apply_app_metadata();
 #ifdef _WIN32
     amuseic_apply_windows_dwm();
+#elif defined(__linux__)
+    amuseic_apply_linux_miniplayer_blur();
 #endif
     amuseic_install_platform_swipe_filter();
 }

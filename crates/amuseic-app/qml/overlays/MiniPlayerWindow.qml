@@ -8,6 +8,8 @@ import com.amuseic.lyrics 1.0
 
 Window {
     id: miniWin
+    objectName: "amuseicMiniPlayerWindow"
+    readonly property bool amuseicDarkAppearance: Theme.isDark
     readonly property bool expanded: paneMode !== "compact"
     width: 344
     height: expanded ? 520 : 178
@@ -28,19 +30,27 @@ Window {
     property var downloadedIds: []
     property var downloadingIds: []
 
+    function syncNativeBackdrop() {
+        if (!visible || !appBridge || typeof appBridge.configure_window !== "function") return
+        appBridge.configure_window()
+        Qt.callLater(function() {
+            if (miniWin.visible && miniWin.appBridge && typeof miniWin.appBridge.configure_window === "function") {
+                miniWin.appBridge.configure_window()
+            }
+        })
+    }
+
     onVisibleChanged: {
-        if (visible && appBridge && typeof appBridge.configure_window === "function") {
-            appBridge.configure_window()
-        } else if (!visible) {
+        if (visible) {
+            syncNativeBackdrop()
+        } else {
             miniContextMenu.close()
             miniContextWindow.visible = false
         }
     }
-    onHeightChanged: {
-        if (visible && appBridge && typeof appBridge.configure_window === "function") {
-            appBridge.configure_window()
-        }
-    }
+    onHeightChanged: syncNativeBackdrop()
+    onFlagsChanged: syncNativeBackdrop()
+    onAmuseicDarkAppearanceChanged: syncNativeBackdrop()
     property string paneMode: "compact"
     property bool showVolumeBar: false
     property bool isScrubbing: false
@@ -117,7 +127,7 @@ Window {
     Rectangle {
         id: card
         anchors.fill: parent
-        anchors.margins: Qt.platform.os === "osx" ? 0 : 4
+        anchors.margins: 0
         // @style-prop MiniPlayerWindow borderRadius
         radius: 18
         clip: true
@@ -126,7 +136,7 @@ Window {
             ? (Theme.isDark ? "#18181c" : "#f5f5f7")
             : (Qt.platform.os === "osx"
                 ? (Theme.isDark ? "#6618181c" : "#78f7f7fa")
-                : (Theme.isDark ? "#cc1c1c20" : "#d9f5f5f7"))
+                : (Theme.isDark ? "#7818181c" : "#85f7f7fa"))
         // @style-prop MiniPlayerWindow borderWidth
         border.width: 1
         // @style-prop MiniPlayerWindow borderColor

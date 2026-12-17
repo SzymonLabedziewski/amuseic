@@ -381,7 +381,22 @@ static void amuseic_build_macos_menu_bar() {
     [NSApp setMainMenu:mainMenu];
 }
 
-static void amuseic_apply_miniplayer_vibrancy(NSWindow *nsWin, NSView *qtView) {
+static NSImage *amuseic_rounded_mask_image(CGFloat radius) {
+    const CGFloat edge = radius * 2.0 + 1.0;
+    NSImage *mask = [NSImage imageWithSize:NSMakeSize(edge, edge)
+                                   flipped:NO
+                            drawingHandler:^BOOL(NSRect dstRect) {
+        [[NSColor blackColor] setFill];
+        NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:dstRect xRadius:radius yRadius:radius];
+        [path fill];
+        return YES;
+    }];
+    mask.capInsets = NSEdgeInsetsMake(radius, radius, radius, radius);
+    mask.resizingMode = NSImageResizingModeStretch;
+    return mask;
+}
+
+static void amuseic_apply_miniplayer_vibrancy(NSWindow *nsWin, NSView *qtView, bool darkMode) {
     if (!nsWin || !qtView) {
         return;
     }
@@ -393,6 +408,10 @@ static void amuseic_apply_miniplayer_vibrancy(NSWindow *nsWin, NSView *qtView) {
     nsWin.collectionBehavior = (nsWin.collectionBehavior & ~NSWindowCollectionBehaviorMoveToActiveSpace)
                              | NSWindowCollectionBehaviorCanJoinAllSpaces
                              | NSWindowCollectionBehaviorFullScreenAuxiliary;
+
+    if (@available(macOS 10.14, *)) {
+        nsWin.appearance = [NSAppearance appearanceNamed:(darkMode ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua)];
+    }
 
     qtView.wantsLayer = YES;
     if (qtView.layer) {
@@ -415,7 +434,7 @@ static void amuseic_apply_miniplayer_vibrancy(NSWindow *nsWin, NSView *qtView) {
         }
     }
     if (!effectView) {
-        effectView = AMUSEIC_AUTORELEASE([[NSVisualEffectView alloc] initWithFrame:container.bounds]);
+        effectView = AMUSEIC_AUTORELEASE([[NSVisualEffectView alloc] initWithFrame:qtView.frame]);
         effectView.identifier = kAmuseicMiniVibrancyId;
         effectView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
         effectView.blendingMode = NSVisualEffectBlendingModeBehindWindow;
@@ -425,13 +444,18 @@ static void amuseic_apply_miniplayer_vibrancy(NSWindow *nsWin, NSView *qtView) {
         } else {
             effectView.material = NSVisualEffectMaterialSidebar;
         }
+        effectView.maskImage = amuseic_rounded_mask_image(18.0);
         effectView.wantsLayer = YES;
         effectView.layer.cornerRadius = 18.0;
         effectView.layer.masksToBounds = YES;
         [container addSubview:effectView positioned:NSWindowBelow relativeTo:qtView];
     } else {
-        effectView.frame = container.bounds;
+        effectView.frame = qtView.frame;
     }
+    if (@available(macOS 10.14, *)) {
+        effectView.appearance = [NSAppearance appearanceNamed:(darkMode ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua)];
+    }
+    [nsWin invalidateShadow];
 }
 #endif
 
@@ -633,12 +657,16 @@ void amuseic_configure_macos_windows() {
         if (!nsWin) {
             continue;
         }
-        const bool isAudioMiniPlayer = (win->title() == QStringLiteral("AMuseic MiniPlayer") || win->title() == QStringLiteral("Amuseic MiniPlayer"));
+        const bool isAudioMiniPlayer = (win->objectName() == QStringLiteral("amuseicMiniPlayerWindow")
+            || win->title() == QStringLiteral("AMuseic MiniPlayer")
+            || win->title() == QStringLiteral("Amuseic MiniPlayer"));
         const bool isFloatingFrameless = !isAudioMiniPlayer
             && (win->flags() & Qt::WindowStaysOnTopHint)
             && (win->flags() & Qt::FramelessWindowHint);
         if (isAudioMiniPlayer) {
-            amuseic_apply_miniplayer_vibrancy(nsWin, view);
+            const QVariant darkProp = win->property("amuseicDarkAppearance");
+            const bool darkMode = darkProp.isValid() ? darkProp.toBool() : true;
+            amuseic_apply_miniplayer_vibrancy(nsWin, view, darkMode);
             continue;
         }
         if (isFloatingFrameless) {
