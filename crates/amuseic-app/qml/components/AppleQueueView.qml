@@ -897,7 +897,7 @@ Item {
                             anchors.margins: -4
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: if (root.playerBridge) root.playerBridge.clear_up_next()
+                            onClicked: if (root.playerBridge) root.playerBridge.clear_queue()
                         }
                     }
                 }
