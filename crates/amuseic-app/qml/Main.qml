@@ -3824,8 +3824,9 @@ ApplicationWindow {
         const id = it.id || ""
         const kind = it.kind || "songs"
 
-        if (Array.isArray(it.selected_tracks) && it.selected_tracks.length > 1) {
-            handleSelectionAction(actionId, it.selected_tracks, extra)
+        const selectedTracks = it.selected_tracks ? Array.from(it.selected_tracks) : []
+        if (selectedTracks.length > 1) {
+            handleSelectionAction(actionId, selectedTracks, extra)
             return
         }
 
@@ -4092,6 +4093,25 @@ ApplicationWindow {
         }
         if (actionId === "add_library") {
             forEachIdBatch(tracks.filter(t => !t.in_library), (kind, ids) => authBridge.add_to_library(kind, ids))
+            return
+        }
+        if (actionId === "delete_library") {
+            const removable = tracks.filter(t => {
+                if (!t) return false
+                const k = String(t.kind || "").toLowerCase()
+                return !!t.in_library || k.indexOf("library-") === 0
+            })
+            for (let i = 0; i < removable.length; i++) {
+                const id = removable[i].id || ""
+                if (!id) continue
+                const kind = removable[i].kind || "songs"
+                if (id === pageModel.resource_id) pageModel.set_header_in_library(false)
+                else if (kind.indexOf("song") >= 0 && pageModel.route_kind === "album" && Router.currentPath.startsWith("/library/")) {
+                    const list = safeJsonArray(pageModel.tracks_json).filter(t => (t.id || "") !== id)
+                    pageModel.apply_playlist_tracks_json(JSON.stringify(list))
+                }
+            }
+            forEachIdBatch(removable, (kind, ids) => authBridge.delete_from_library(kind, ids))
             return
         }
         if (actionId === "add_to_playlist" && extra && extra.id) {

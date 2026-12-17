@@ -88,8 +88,9 @@ Item {
 
     function buildMenuItems() {
         const it = targetItem || ({})
-        if (Array.isArray(it.selected_tracks) && it.selected_tracks.length > 1) {
-            return buildSelectionMenuItems(it.selected_tracks)
+        const selectedTracks = it.selected_tracks ? Array.from(it.selected_tracks) : []
+        if (selectedTracks.length > 1) {
+            return buildSelectionMenuItems(selectedTracks)
         }
         const kind = (it.kind || "").toLowerCase()
         const isPinContext = !!it.is_pin_context
@@ -292,6 +293,10 @@ Item {
             const k = ((t && t.kind) || "").toLowerCase()
             return !(t && t.is_unavailable) && !(t && t.in_library) && k.indexOf("library-") !== 0
         })
+        const anyInLib = tracks.some(t => {
+            const k = ((t && t.kind) || "").toLowerCase()
+            return !!(t && t.in_library) || k.indexOf("library-") === 0
+        })
         const anyDownloadable = tracks.some(t => {
             const k = ((t && t.kind) || "").toLowerCase()
             return !(t && t.is_unavailable) && (k === "songs" || k === "library-songs")
@@ -305,6 +310,9 @@ Item {
         }
         if (anyNotInLib) {
             list.push({ id: "add_library", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.AddToLibrary"), icon: "qrc:/icons/add-to-library.svg" })
+        }
+        if (anyInLib) {
+            list.push({ id: "delete_library", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.DeleteFromLibrary"), icon: "qrc:/icons/trash.svg" })
         }
         list.push({
             id: "add_playlist",

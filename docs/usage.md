@@ -32,7 +32,9 @@ upcoming tracks. Context menus offer play-next and play-later actions for
 supported items. Autoplay can be toggled from the queue panel.
 
 In track lists, click to select a song, Shift+click to extend the selection,
-double-click to play, and drag the selected songs onto **Up Next** to queue them.
+Cmd/Ctrl+click to add or remove a song, double-click to play, and drag the
+selected songs onto **Up Next** to queue them. The context menu acts on every
+selected song, including removing them from your library.
 
 The visible playback history is session history; the queue implementation
 retains a bounded recent history rather than a permanent listening log.
