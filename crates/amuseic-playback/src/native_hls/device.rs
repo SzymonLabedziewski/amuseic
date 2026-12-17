@@ -1132,6 +1132,8 @@ impl AudioDeviceThread {
                 let mut last_retry = Instant::now() - Duration::from_secs(5);
                 let mut last_device_poll = Instant::now();
                 let mut was_playing = false;
+                let mut suspended = false;
+                let mut paused_since: Option<Instant> = None;
 
                 let open_default_stream = |req_sr: u32,
                                            reason: &str,
@@ -1168,7 +1170,7 @@ impl AudioDeviceThread {
                         &stream_errored,
                         &callback_ticks,
                     ) {
-                        if had_stream && actual_sr != *current_sr && !shared.headless_clock.load(Ordering::Relaxed) {
+                        if actual_sr != *current_sr && !shared.headless_clock.load(Ordering::Relaxed) {
                             let cur_ms = shared.current_clock_ms();
                             shared.reset_clock(cur_ms);
                         }
@@ -1208,11 +1210,21 @@ impl AudioDeviceThread {
                 let _ = tx.send((current_sr, true));
 
                 while !shared.shutdown.load(Ordering::Relaxed) {
-                    match cmd_rx.recv_timeout(Duration::from_millis(250)) {
+                    let recv_res = if suspended {
+                        match cmd_rx.recv() {
+                            Ok(cmd) => Ok(cmd),
+                            Err(_) => Err(std::sync::mpsc::RecvTimeoutError::Disconnected),
+                        }
+                    } else {
+                        cmd_rx.recv_timeout(Duration::from_millis(250))
+                    };
+                    match recv_res {
                         Ok(AudioThreadCmd::SetSampleRate {
                             desired_sr,
                             reply_tx,
                         }) => {
+                            suspended = false;
+                            paused_since = None;
                             desired_sr_pref = desired_sr;
                             let errored = stream_errored.swap(false, Ordering::AcqRel);
                             let dev_changed = match host.default_output_device() {
@@ -1256,6 +1268,8 @@ impl AudioDeviceThread {
                             let _ = reply_tx.send(current_sr);
                         }
                         Ok(AudioThreadCmd::EnsureActive { reply_tx }) => {
+                            suspended = false;
+                            paused_since = None;
                             let errored = stream_errored.swap(false, Ordering::AcqRel);
                             let mut need_rebuild = current_stream.is_none() || errored;
                             if !need_rebuild {
@@ -1297,6 +1311,39 @@ impl AudioDeviceThread {
                             let _ = reply_tx.send(current_sr);
                         }
                         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                            // Suspend the CoreAudio/OS output stream when paused or idle so
+                            // coreaudiod releases PreventUserIdleSystemSleep and this thread
+                            // stops waking up until playback resumes.
+                            let cur_state = u8_to_state(shared.state.load(Ordering::Relaxed));
+                            let is_paused_idle = shared.paused.load(Ordering::Relaxed)
+                                && cur_state != BackendState::Loading;
+                            if is_paused_idle {
+                                let since = *paused_since.get_or_insert_with(Instant::now);
+                                let grace = match cur_state {
+                                    BackendState::Stopped
+                                    | BackendState::Ended
+                                    | BackendState::Idle
+                                    | BackendState::Error => Duration::from_millis(150),
+                                    _ => Duration::from_millis(1500),
+                                };
+                                if since.elapsed() >= grace {
+                                    if current_stream.take().is_some() {
+                                        eprintln!(
+                                            "[amuseic-audio] output stream suspended (state={cur_state:?}); releasing audio device"
+                                        );
+                                    }
+                                    active_device_id = None;
+                                    active_default_rate = 0;
+                                    was_playing = false;
+                                    suspended = true;
+                                    paused_since = None;
+                                } else {
+                                    was_playing = false;
+                                }
+                                continue;
+                            }
+                            paused_since = None;
+
                             // Recover immediately if cpal reported a stream error.
                             if stream_errored.swap(false, Ordering::AcqRel) {
                                 eprintln!(

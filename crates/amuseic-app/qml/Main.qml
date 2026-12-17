@@ -343,6 +343,7 @@ ApplicationWindow {
             Theme.flushSaveNow()
             playerBridge.save_playback_state()
         }
+        bridge.set_keep_awake(false)
     }
     onVisibleChanged: if (visible) bridge.configure_window()
 
@@ -366,9 +367,29 @@ ApplicationWindow {
     readonly property bool fullscreenCoversMain: fullscreenPlayer.isOpen
         && fullscreenPlayer.opacity >= 0.999
         && fullscreenPlayer.slideOffsetY <= 0.5
-    readonly property bool lyricsUiOpen: playerBridge.lyrics_open
-        || (fullscreenPlayer.isOpen && fullscreenPlayer.rightPaneMode === "lyrics")
-    onLyricsUiOpenChanged: bridge.set_keep_awake(lyricsUiOpen)
+    readonly property bool appHidden: Qt.application.state === Qt.ApplicationHidden
+        || Qt.application.state === Qt.ApplicationSuspended
+    readonly property bool mainWindowVisibleOnScreen: root.visible
+        && root.visibility !== Window.Minimized
+        && root.visibility !== Window.Hidden
+        && !root.appHidden
+    readonly property bool mainLyricsVisible: mainWindowVisibleOnScreen && (
+        fullscreenPlayer.isOpen
+            ? (fullscreenPlayer.rightPaneMode === "lyrics")
+            : playerBridge.lyrics_open
+    )
+    readonly property bool miniLyricsVisible: !root.appHidden
+        && Boolean(root.miniPlayerWindow
+            && root.miniPlayerWindow.visible
+            && root.miniPlayerWindow.visibility !== Window.Minimized
+            && root.miniPlayerWindow.visibility !== Window.Hidden
+            && root.miniPlayerWindow.paneMode === "lyrics")
+    readonly property bool lyricsUiOpen: mainLyricsVisible || miniLyricsVisible
+    readonly property bool keepAwakeForLyrics: lyricsUiOpen
+        && playerBridge.has_track
+        && playerBridge.is_playing
+        && lyricsBridge.has_lyrics
+    onKeepAwakeForLyricsChanged: bridge.set_keep_awake(keepAwakeForLyrics)
 
     readonly property bool isMobileLayout: Theme.isXSmall(width)
     readonly property int sidebarWidth: Theme.sidebarWidthFor(width)
