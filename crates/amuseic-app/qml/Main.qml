@@ -3820,6 +3820,19 @@ ApplicationWindow {
     }
 
 
+    function removeTrackFromLibraryAlbums(trackId) {
+        const entries = scrollViewportContainer._backEntries.concat(scrollViewportContainer._forwardEntries)
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i]
+            if (!entry || !entry.model || entry.model.route_kind !== "album") continue
+            if (!entry.routePath.startsWith("/library/")) continue
+            const list = safeJsonArray(entry.model.tracks_json)
+            const next = list.filter(t => (t.id || "") !== trackId && (t.catalog_id || "") !== trackId)
+            if (next.length === list.length) continue
+            entry.model.apply_playlist_tracks_json(JSON.stringify(next))
+        }
+    }
+
     function handleContextAction(actionId, item, extra) {
         const it = item || ({})
         const id = it.id || ""
@@ -3996,10 +4009,7 @@ ApplicationWindow {
         }
         else if (actionId === "delete_library" && id) {
             if (id === pageModel.resource_id) pageModel.set_header_in_library(false)
-            else if (pageModel.route_kind === "album" && Router.currentPath.startsWith("/library/")) {
-                const list = safeJsonArray(pageModel.tracks_json).filter(t => (t.id || "") !== id)
-                pageModel.apply_playlist_tracks_json(JSON.stringify(list))
-            }
+            if (kind.indexOf("song") >= 0) removeTrackFromLibraryAlbums(id)
             authBridge.delete_from_library(kind, id)
             if (kind === "library-playlists" && pageModel.resource_id === id && Router.canGoBack) {
                 Router.goBack(0)

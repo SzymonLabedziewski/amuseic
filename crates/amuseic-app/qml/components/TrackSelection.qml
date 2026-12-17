@@ -27,6 +27,15 @@ Item {
     }
 
     function select(i, modifiers) {
+        if ((modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0) {
+            const out = root.indices.slice()
+            const at = out.indexOf(i)
+            if (at >= 0) out.splice(at, 1)
+            else out.push(i)
+            root.indices = out
+            root.anchor = i
+            return
+        }
         if ((modifiers & Qt.ShiftModifier) && root.anchor >= 0) {
             const lo = Math.min(root.anchor, i)
             const hi = Math.max(root.anchor, i)

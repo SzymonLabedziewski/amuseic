@@ -29,6 +29,11 @@ ColumnLayout {
     signal concertFilterChanged(string geoHash, string datePreset, string genreId)
     signal chartFilterChanged(string chartKind, string genreId)
 
+    TrackSelection {
+        id: tracksSelection
+        tracks: root.tracks
+    }
+
     readonly property var concertCities: [
         { hash: "", label: Strings.t("MusicUI.ConcertsHub.FacetItem.Location") },
         { hash: "dr5r", label: Strings.t("MusicUI.ConcertsHub.GlobalHub.CityName.NewYork") },
@@ -1069,6 +1074,7 @@ ColumnLayout {
                         TrackRow {
                             trackData: catalogTrackSlot.modelData
                             rowIndex: catalogTrackSlot.index
+                            selection: tracksSelection
                             showArtwork: true
                             onPlayRequested: (trackData, rowIndex) => root.playTrackListRequested(root.tracks, rowIndex)
                             onContextMenuRequested: (payload, gx, gy) => root.contextMenuRequested(payload, gx, gy)

@@ -23,6 +23,11 @@ ColumnLayout {
     visible: activeSeeAllShelf !== null
     spacing: 16
 
+    TrackSelection {
+        id: shelfSelection
+        tracks: seeAllCol.shelfTracks
+    }
+
     readonly property var shelfItems: (activeSeeAllShelf && activeSeeAllShelf.items) ? activeSeeAllShelf.items : []
     readonly property var shelfTracks: (activeSeeAllShelf && activeSeeAllShelf.tracks) ? activeSeeAllShelf.tracks : []
     readonly property bool isWideGrid: shelfItems.length > 0 && ((activeSeeAllShelf.kind || "") === "wide" || (shelfItems[0].aspect_ratio || "") === "wide")
@@ -131,6 +136,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 trackData: modelData
                 rowIndex: index
+                selection: shelfSelection
                 showNumber: true
                 showArtwork: true
                 hasAmbientBg: seeAllCol.effectiveBgHex.length > 0

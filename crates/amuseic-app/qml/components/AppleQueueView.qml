@@ -203,6 +203,15 @@ Item {
         root.selectedQueueIndices = queueIndex >= 0 ? [queueIndex] : []
     }
 
+    function toggleSelection(queueIndex) {
+        const out = root.selectedQueueIndices.slice()
+        const at = out.indexOf(queueIndex)
+        if (at >= 0) out.splice(at, 1)
+        else if (queueIndex >= 0) out.push(queueIndex)
+        root.selectedQueueIndices = out
+        root.selectionAnchor = queueIndex
+    }
+
     function extendSelectionTo(queueIndex) {
         const list = root.selectableQueueIndices()
         const anchorPos = list.indexOf(root.selectionAnchor)
@@ -545,7 +554,9 @@ Item {
                     return
                 }
                 if (rowRoot.queueIndex < 0) return
-                if (mouse.modifiers & Qt.ShiftModifier) {
+                if ((mouse.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0) {
+                    root.toggleSelection(rowRoot.queueIndex)
+                } else if (mouse.modifiers & Qt.ShiftModifier) {
                     root.extendSelectionTo(rowRoot.queueIndex)
                 } else {
                     root.selectSingle(rowRoot.queueIndex)
