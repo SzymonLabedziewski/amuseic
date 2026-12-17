@@ -1209,7 +1209,7 @@ async fn traverse_library_song_tracks(
     Ok(tracks)
 }
 
-async fn fetch_library_song_tracks(
+pub async fn fetch_library_song_tracks(
     client: &AmpClient,
     lang: &str,
     sort: Option<&str>,

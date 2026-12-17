@@ -3,7 +3,8 @@ use super::qobject;
 use super::state::{
     current_locale, is_local_cast_flag_enabled, load_persisted_playback_state, log_error,
     save_persisted_playback_state, settings_file_path, shared_cast_manager, shared_client,
-    shared_controller, shared_hls_backend, shared_runtime, wait_for_session_boot,
+    shared_controller, shared_hls_backend, shared_library_store, shared_runtime,
+    wait_for_session_boot,
 };
 use amuseic_api::endpoints;
 use amuseic_core::models::TrackItem;
@@ -14,6 +15,7 @@ use cxx_qt_lib::QString;
 use std::collections::HashMap;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, OnceLock, RwLock as StdRwLock};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 fn apple_store_2fa_sender() -> &'static Mutex<Option<std::sync::mpsc::Sender<String>>> {
     static TX: OnceLock<Mutex<Option<std::sync::mpsc::Sender<String>>>> = OnceLock::new();
@@ -1069,6 +1071,63 @@ impl qobject::PlayerBridge {
                     let _ = qt_thread
                         .queue(move |mut q| q.as_mut().set_playback_error(QString::from(&err)));
                 }
+            }
+        });
+    }
+
+    pub fn play_library_songs_shuffled(mut self: Pin<&mut Self>, context_title: &QString) {
+        self.as_mut().set_playback_error(QString::default());
+        let raw_title = context_title.to_string();
+        let qt_thread = self.qt_thread();
+        let client = Arc::clone(shared_client());
+        let ctrl = Arc::clone(shared_controller());
+        shared_runtime().spawn(async move {
+            wait_for_session_boot().await;
+            let (sf, lang) = current_locale();
+            ctrl.set_locale(&sf, &lang).await;
+            let cached = shared_library_store()
+                .songs_all()
+                .filter(|tracks| !tracks.iter().any(|t| t.id.starts_with("daap.")));
+            let mut tracks = match cached {
+                Some(tracks) => (*tracks).clone(),
+                None => match endpoints::fetch_library_song_tracks(&client, &lang, None).await {
+                    Ok(tracks) => {
+                        shared_library_store().save_songs_shared(Arc::clone(&tracks));
+                        (*tracks).clone()
+                    }
+                    Err(err) => {
+                        let msg = err.to_string();
+                        let _ = qt_thread.queue(move |mut q| {
+                            q.as_mut().set_playback_error(QString::from(&msg));
+                        });
+                        return;
+                    }
+                },
+            };
+            if !ctrl.allow_explicit_content() && tracks.iter().any(|t| !t.is_explicit) {
+                tracks.retain(|t| !t.is_explicit);
+            }
+            let start_index = if tracks.len() <= 1 {
+                0
+            } else {
+                let mut z = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos() as u64
+                    ^ 0x9e37_79b9_7f4a_7c15;
+                z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+                z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+                z ^= z >> 31;
+                (z as usize) % tracks.len()
+            };
+            let title = (!raw_title.trim().is_empty()).then_some(raw_title);
+            if let Err(err) = ctrl
+                .play_tracks_with_context(tracks, start_index, true, None, title)
+                .await
+            {
+                let msg = err.to_string();
+                let _ = qt_thread
+                    .queue(move |mut q| q.as_mut().set_playback_error(QString::from(&msg)));
             }
         });
     }

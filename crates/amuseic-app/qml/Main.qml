@@ -2352,6 +2352,7 @@ ApplicationWindow {
                                 onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
                                 onPlayShuffledRequested: (payload) => root.playPayloadGuarded(payload, true)
                                 onPlayTrackListRequested: (tracks, startIndex) => root.playTracksGuarded(tracks, startIndex, false, "", pageModel.title.length > 0 ? pageModel.title : root.routeTitleFor(entryHost.routePath))
+                                onShuffleSongsRequested: root.playLibrarySongsShuffled(pageModel.title.length > 0 ? pageModel.title : root.routeTitleFor(entryHost.routePath))
                                 onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
                                 onArtistClicked: (aid, aname) => root.navigateToArtist(aid, aname)
                                 onAlbumClicked: (albid, albname, tid, tkind) => root.navigateToAlbum(albid, albname, tid, tkind)
@@ -4140,6 +4141,12 @@ ApplicationWindow {
         root.explicitDialogMode = mode || "play"
         root._pendingExplicitAction = retryFn || null
         root.explicitDialogOpen = true
+    }
+
+    function playLibrarySongsShuffled(contextTitle) {
+        const retry = () => playerBridge.play_library_songs_shuffled(contextTitle || "")
+        root._lastPlayRetry = retry
+        retry()
     }
 
     function playPayloadGuarded(payload, shuffled) {

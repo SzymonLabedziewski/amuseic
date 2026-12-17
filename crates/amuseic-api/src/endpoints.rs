@@ -37,8 +37,8 @@ pub use library::{
     fetch_library_music_videos, fetch_library_playlist_detail,
     fetch_library_playlist_detail_for_storefront, fetch_library_playlist_fingerprints,
     fetch_library_playlist_folder, fetch_library_recently_added,
-    fetch_library_recently_added_top_ids, fetch_library_search, fetch_library_songs,
-    fetch_library_songs_page, fetch_library_songs_window,
+    fetch_library_recently_added_top_ids, fetch_library_search, fetch_library_song_tracks,
+    fetch_library_songs, fetch_library_songs_page, fetch_library_songs_window,
     fetch_library_songs_window_for_storefront, fetch_playlist_suggested_songs_shelf,
     library_song_snapshot_total_matches, set_favorite, set_rating, warm_library_song_snapshot,
 };

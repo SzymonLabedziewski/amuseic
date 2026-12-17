@@ -675,6 +675,9 @@ pub mod qobject {
         fn play_payload_json(self: Pin<&mut PlayerBridge>, payload_json: &QString, shuffled: bool);
 
         #[qinvokable]
+        fn play_library_songs_shuffled(self: Pin<&mut PlayerBridge>, context_title: &QString);
+
+        #[qinvokable]
         fn play_next_json(self: Pin<&mut PlayerBridge>, payload_json: &QString);
 
         #[qinvokable]

@@ -31,6 +31,7 @@ ColumnLayout {
     signal selectLibraryArtistRequested(string artistId)
     signal playShuffledRequested(var payload)
     signal loadMoreSongsRequested()
+    signal shuffleSongsRequested()
 
     property bool moreSongsAvailable: false
     property bool moreSongsLoading: false
@@ -52,6 +53,10 @@ ColumnLayout {
     }
 
     readonly property var rawPrimaryItems: (Array.isArray(shelves) && shelves.length > 0 && Array.isArray(shelves[0].items)) ? shelves[0].items : []
+
+    readonly property bool isAlbumsView: currentPath === "/library/albums" || currentPath === "/library/albums/"
+    readonly property bool isSongsView: currentPath === "/library/songs" || currentPath === "/library/songs/"
+    readonly property bool canShuffleLibrary: (isAlbumsView && rawPrimaryItems.length > 0) || (isSongsView && tracks.length > 0)
 
     readonly property var sortedArtistsList: {
         const copy = Array.isArray(rawPrimaryItems) ? rawPrimaryItems.slice() : []
@@ -76,6 +81,13 @@ ColumnLayout {
     readonly property var selectedArtistAlbums: {
         if (!parsedSelectedArtist || !Array.isArray(parsedSelectedArtist.shelves) || parsedSelectedArtist.shelves.length === 0) return []
         return Array.isArray(parsedSelectedArtist.shelves[0].items) ? parsedSelectedArtist.shelves[0].items : []
+    }
+
+    function shuffleRandomAlbum() {
+        const items = root.primaryItems
+        if (!Array.isArray(items) || items.length === 0) return
+        const pick = items[Math.floor(Math.random() * items.length)]
+        root.playRequested(pick)
     }
 
     function selectArtist(artistObj) {
@@ -684,7 +696,7 @@ ColumnLayout {
     }
 
     RowLayout {
-        visible: !root.isArtistsSplitView && (root.rawPrimaryItems.length > 1 || root.tracks.length > 1 || root.isAllPlaylistsPage)
+        visible: !root.isArtistsSplitView && (root.rawPrimaryItems.length > 1 || root.tracks.length > 1 || root.isAllPlaylistsPage || root.canShuffleLibrary)
         Layout.fillWidth: true
         Layout.leftMargin: root.gutter
         Layout.rightMargin: root.gutter
@@ -720,6 +732,48 @@ ColumnLayout {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.playlistTypeFilter = modelData.key
+                }
+            }
+        }
+
+        Rectangle {
+            visible: root.canShuffleLibrary
+            height: 26
+            width: shuffleContent.implicitWidth + 20
+            radius: 13
+            color: shuffleBtnMouse.containsMouse ? Theme.systemQuaternary : Theme.systemQuinary
+
+            RowLayout {
+                id: shuffleContent
+                anchors.centerIn: parent
+                spacing: 4
+
+                SvgIcon {
+                    width: 12
+                    height: 12
+                    iconWidth: 12
+                    iconHeight: 12
+                    source: "qrc:/icons/shuffle.svg"
+                    iconColor: Theme.systemPrimary
+                }
+
+                Text {
+                    text: Strings.t("ASE.Web.Music.Shuffle")
+                    font.family: Typography.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Normal
+                    color: Theme.systemPrimary
+                }
+            }
+
+            MouseArea {
+                id: shuffleBtnMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.isAlbumsView) root.shuffleRandomAlbum()
+                    else root.shuffleSongsRequested()
                 }
             }
         }
