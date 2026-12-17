@@ -673,6 +673,7 @@ impl qobject::AuthBridge {
             let (_, lang) = current_locale();
             match endpoints::add_to_library(&client, &lang, &kind_s, &id_s).await {
                 Ok(()) => {
+                    queue_library_toast(&qt_thread, "Amuseic.Library.Added");
                     queue_library_mutated(qt_thread, "Added to Library".into());
                     super::library_sync::spawn_library_sync_after_add();
                 }
@@ -696,6 +697,7 @@ impl qobject::AuthBridge {
                     if kind_s.contains("song") {
                         store.invalidate_details_of_kind(LibraryDetailKind::Album);
                     }
+                    queue_library_toast(&qt_thread, "Amuseic.Library.Removed");
                     queue_library_mutated(qt_thread, "Removed from Library".into());
                     super::library_sync::spawn_library_sync(false);
                 }
@@ -2144,6 +2146,12 @@ fn queue_auth_error(qt_thread: cxx_qt::CxxQtThread<qobject::AuthBridge>, msg: St
     let _ = qt_thread.queue(move |mut qobj| {
         qobj.as_mut().set_auth_busy(false);
         qobj.as_mut().set_auth_error(QString::from(&msg));
+    });
+}
+
+fn queue_library_toast(qt_thread: &cxx_qt::CxxQtThread<qobject::AuthBridge>, key: &'static str) {
+    let _ = qt_thread.queue(move |mut qobj| {
+        qobj.as_mut().library_toast(QString::from(key));
     });
 }
 

@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "अपनी लाइब्रेरी, व्यक्तिगत मिक्स, पिन और 'अभी सुनें' सुझावों तक पहुंचने के लिए साइन इन करें।"
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "लाइब्रेरी में जोड़ा गया"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "लाइब्रेरी से हटाया गया"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "सभी"

@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Prijavite se za dostop do knjižnice, osebnih miksov, pripetih vsebin in priporočil v razdelku Poslušaj zdaj."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Dodano v knjižnico"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Odstranjeno iz knjižnice"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Vse"

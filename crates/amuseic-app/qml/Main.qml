@@ -1012,6 +1012,7 @@ ApplicationWindow {
                 pageModel.load_route(Router.currentPath)
             }
         }
+        onLibrary_toast: (message_key) => libraryToast.show(Strings.t(message_key))
         onLibrary_revisionChanged: {
             if (!pageModel.loading && (
                 pageModel.route_kind === "library"
@@ -3036,6 +3037,45 @@ ApplicationWindow {
             downloadedIds: root.parsedOfflineStats.downloaded_ids || []
             downloadingIds: root.parsedOfflineStats.downloading_ids || []
             onActionTriggered: (actionId, item, extra) => handleContextAction(actionId, item, extra)
+        }
+
+        Rectangle {
+            id: libraryToast
+            property string message: ""
+            function show(text) {
+                message = text
+                libraryToastTimer.restart()
+            }
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 16 + (playerBar.visible && !root.topPlayerBarDocked ? parent.height - playerBar.y : 0)
+            anchors.horizontalCenter: playerBar.horizontalCenter
+            width: libraryToastLabel.implicitWidth + 32
+            height: 36
+            radius: height / 2
+            z: Theme.zContextualMenus
+            color: Theme.increasedContrast
+                ? Theme.glassMaterialBackground
+                : (Theme.isDark ? "#c428282a" : "#d8f8f8fa")
+            border.width: 1
+            border.color: Theme.glassMaterialInnerStroke
+            opacity: libraryToastTimer.running ? 1.0 : 0.0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+
+            Text {
+                id: libraryToastLabel
+                anchors.centerIn: parent
+                text: libraryToast.message
+                font.family: Typography.fontFamily
+                font.pixelSize: Typography.subheadSize
+                font.weight: Font.Medium
+                color: Theme.systemPrimary
+            }
+
+            Timer {
+                id: libraryToastTimer
+                interval: 2200
+            }
         }
 
         AuthOAuthModal {

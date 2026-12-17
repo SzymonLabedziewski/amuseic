@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "התחבר כדי לגשת לספרייה, למיקסים המותאמים אישית, להצמדות ולהמלצות 'האזן עכשיו'."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "נוסף לספרייה"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "הוסר מהספרייה"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "הכל"

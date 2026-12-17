@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "サインインしてライブラリ、パーソナルミックス、ピン留め、おすすめにアクセスします。"
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "ライブラリに追加しました"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "ライブラリから削除しました"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "すべて"

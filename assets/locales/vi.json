@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Đăng nhập để truy cập thư viện, bản phối cá nhân hóa, mục đã ghim và đề xuất Nghe ngay."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Đã thêm vào Thư viện"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Đã xóa khỏi Thư viện"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Tất cả"

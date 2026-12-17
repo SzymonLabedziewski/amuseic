@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "登入以取用你的資料庫、個人化合輯、釘選項目及「立即聆聽」推薦內容。"
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "已加至資料庫"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "已從資料庫移除"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "全部"

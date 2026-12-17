@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Autentifică-te pentru a accesa biblioteca, mixurile personalizate, elementele fixate și recomandările din Ascultă acum."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Adăugat în bibliotecă"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Eliminat din bibliotecă"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Toate"

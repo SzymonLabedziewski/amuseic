@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Συνδεθείτε για πρόσβαση στη βιβλιοθήκη, στις εξατομικευμένες μίξεις, στις καρφίτσες και στις προτάσεις «Ακρόαση τώρα»."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Προστέθηκε στη Βιβλιοθήκη"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Αφαιρέθηκε από τη Βιβλιοθήκη"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Όλα"

@@ -264,15 +264,18 @@ impl LibraryStore {
             .clone()
     }
 
-    /// Top recently-added ids from the last committed probe.
+    /// Top ids of the saved Recently Added list, the baseline an add is detected against.
     pub fn recent_top_ids(&self) -> Vec<String> {
         self.load_from_disk_if_needed();
         self.inner
             .read()
             .unwrap_or_else(|e| e.into_inner())
-            .meta
-            .recent_top_ids
-            .clone()
+            .recently_added
+            .iter()
+            .flatten()
+            .take(RECENTLY_ADDED_PROBE_LIMIT)
+            .map(|item| item.id.clone())
+            .collect()
     }
 
     pub fn set_progress(&self, progress: LibrarySyncProgress) {
@@ -1515,6 +1518,21 @@ mod tests {
         assert!(needed.contains(&LibraryCollection::Songs));
         assert!(needed.contains(&LibraryCollection::RecentlyAdded));
         assert!(!needed.contains(&LibraryCollection::Playlists));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn recent_top_ids_follow_the_saved_list_not_the_last_probe() {
+        let base = temp_base("recent-baseline");
+        let now = 1_750_000_000;
+        let (store, _) = seed_complete_store(&base, now);
+
+        store.save_recently_added(vec![
+            sample_lockup("l.new", "library-albums"),
+            sample_lockup("l.1", "library-albums"),
+        ]);
+        assert_eq!(store.recent_top_ids(), vec!["l.new", "l.1"]);
 
         let _ = std::fs::remove_dir_all(&base);
     }

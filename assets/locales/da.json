@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Log ind for at få adgang til dit bibliotek, personlige mix, fastgjorte emner og anbefalinger under Lyt nu."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Føjet til bibliotek"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Fjernet fra bibliotek"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Alle"

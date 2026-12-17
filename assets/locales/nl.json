@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Log in voor toegang tot je bibliotheek, persoonlijke mixen, vastgezette items en aanbevelingen in Luister nu."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "In bibliotheek gezet"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Uit bibliotheek verwijderd"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Alles"

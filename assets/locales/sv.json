@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Logga in för att komma åt ditt bibliotek, personliga mixar, fästa objekt och rekommendationer i Lyssna nu."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Tillagt i biblioteket"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Borttaget från biblioteket"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Alla"

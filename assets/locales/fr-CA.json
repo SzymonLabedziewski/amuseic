@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Connectez-vous pour accéder à votre bibliothèque, vos mix personnalisés, vos éléments épinglés et les recommandations Écouter."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Ajouté à la bibliothèque"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Supprimé de la bibliothèque"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Tout"

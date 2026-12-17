@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "로그인하여 보관함, 맞춤형 믹스, 고정 항목 및 지금 듣기 추천을 이용하세요."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "보관함에 추가됨"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "보관함에서 제거됨"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "전체"

@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Увійдіть, щоб отримати доступ до медіатеки, персональних міксів, закріплених елементів і рекомендацій «Слухати зараз»."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Додано до медіатеки"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Вилучено з медіатеки"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Усе"

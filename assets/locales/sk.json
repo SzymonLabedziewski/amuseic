@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Prihláste sa a získajte prístup k svojej knižnici, osobným mixom, pripnutým položkám a odporúčaniam v sekcii Pustiť teraz."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "Pridané do knižnice"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "Odstránené z knižnice"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Všetko"

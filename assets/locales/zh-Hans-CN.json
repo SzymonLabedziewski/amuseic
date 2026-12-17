@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "登录以访问你的资料库、个性化精选合辑、置顶项目和“现在就听”推荐。"
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "已添加到资料库"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "已从资料库中移除"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "全部"

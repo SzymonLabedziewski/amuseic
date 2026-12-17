@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "ลงชื่อเข้าใช้เพื่อเข้าถึงคลัง มิกซ์ส่วนตัว รายการที่ปักหมุด และคำแนะนำในฟังเลย"
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "เพิ่มไปยังคลังแล้ว"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "ลบออกจากคลังแล้ว"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "ทั้งหมด"

@@ -595,6 +595,14 @@
     "description": "Hero subtitle shown on the Home page encouraging signed-out users to sign in.",
     "value": "Inicia sessió per accedir a la biblioteca, les mescles personalitzades, els elements fixats i les recomanacions d’Escolta ara."
   },
+  "Amuseic.Library.Added": {
+    "description": "Toast confirming an item was added to the user's library.",
+    "value": "S’ha afegit a la biblioteca"
+  },
+  "Amuseic.Library.Removed": {
+    "description": "Toast confirming an item was removed from the user's library.",
+    "value": "S’ha eliminat de la biblioteca"
+  },
   "Amuseic.Library.FilterAll": {
     "description": "",
     "value": "Tot"

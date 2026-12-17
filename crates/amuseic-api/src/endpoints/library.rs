@@ -31,7 +31,10 @@ pub async fn fetch_library_recently_added(
         .param("fields[albums]", LIBRARY_ALBUM_FIELDS)
         .param("omit[resource]", "autos");
 
-    let body = client.get_json("/v1/me/library/recently-added", &q).await?;
+    // The store keeps this list; a cached response would save the pre-add list after an add.
+    let body = client
+        .get_json_no_cache("/v1/me/library/recently-added", &q)
+        .await?;
     let items =
         collect_paginated_library_items(client, "/v1/me/library/recently-added", &q, body, 4)
             .await?;

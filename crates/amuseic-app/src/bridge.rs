@@ -271,6 +271,10 @@ pub mod qobject {
         #[qinvokable]
         fn delete_from_library(self: Pin<&mut AuthBridge>, kind: &QString, id: &QString);
 
+        /// Carries a locale key confirming an add to or removal from the library.
+        #[qsignal]
+        fn library_toast(self: Pin<&mut AuthBridge>, message_key: QString);
+
         #[qinvokable]
         fn toggle_favorite(
             self: Pin<&mut AuthBridge>,
