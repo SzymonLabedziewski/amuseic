@@ -1700,6 +1700,7 @@ ApplicationWindow {
 
             Flickable {
                 id: pageFlickable
+                readonly property real quantizedScrollY: Math.floor(contentY / 160) * 160
                 anchors.fill: parent
                 anchors.topMargin: root.contentTopInset
                 anchors.bottomMargin: root.contentBottomInset
@@ -1945,7 +1946,7 @@ ApplicationWindow {
                                 shelves: entryHost.isHomeRoute ? entryHost.parsedShelves : []
                                 tracks: entryHost.isHomeRoute ? entryHost.parsedTracks : []
                                 gutter: Theme.bodyGutterFor(root.width)
-                                scrollY: pageFlickable.contentY
+                                scrollY: pageFlickable.quantizedScrollY
                                 viewportHeight: pageFlickable.height
                                 onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                                 onSignInRequested: authModal.open()
@@ -2011,7 +2012,7 @@ ApplicationWindow {
                                 shelves: entryHost.isCatalogRoute ? entryHost.parsedShelves : []
                                 tracks: entryHost.isCatalogRoute ? entryHost.parsedTracks : []
                                 gutter: Theme.bodyGutterFor(root.width)
-                                scrollY: pageFlickable.contentY
+                                scrollY: pageFlickable.quantizedScrollY
                                 viewportHeight: pageFlickable.height
                                 onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                                 onPlayRequested: (payload) => root.playPayloadGuarded(payload, false)
@@ -2161,7 +2162,7 @@ ApplicationWindow {
                         isPlaying: playerBridge.is_playing
                         isArtist: pageModel.route_kind === "artist"
                         gutter: Theme.bodyGutterFor(root.width)
-                        scrollY: pageFlickable.contentY
+                        scrollY: pageFlickable.quantizedScrollY
                         viewportHeight: pageFlickable.height
                         onItemActivated: (path) => Router.navigate(path, pageFlickable.contentY)
                         onContextMenuRequested: (payload, gx, gy) => contextMenu.openAt(payload, gx, gy)
@@ -2314,7 +2315,7 @@ ApplicationWindow {
                                 shelves: entryHost.isLibraryRoute ? entryHost.parsedShelves : []
                                 tracks: entryHost.isLibraryRoute ? entryHost.parsedTracks : []
                                 gutter: Theme.bodyGutterFor(root.width)
-                                scrollY: pageFlickable.contentY
+                                scrollY: pageFlickable.quantizedScrollY
                                 viewportHeight: pageFlickable.height
                                 activeTrackId: playerBridge.track_id
                                 highlightedTrackId: root.highlightedTrackId

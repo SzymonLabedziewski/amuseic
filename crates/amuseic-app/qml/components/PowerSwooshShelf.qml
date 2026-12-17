@@ -131,13 +131,15 @@ ColumnLayout {
             leftMargin: root.gutter + (Theme.sidebarBlurBleed ? Theme.dockedLeftInset : 0)
             rightMargin: root.gutter + (Theme.sidebarBlurBleed ? Theme.dockedRightInset : 0)
             clip: true
-            reuseItems: false
-            cacheBuffer: Math.max(600, Math.round(width * 0.75))
+            reuseItems: true
+            cacheBuffer: 280
             model: root.items
 
             delegate: Item {
-                visible: !ListView.view || ((x + width) >= (ListView.view.contentX - 240) && x <= (ListView.view.contentX + ListView.view.width + 240))
                 id: cardRoot
+                ListView.onReused: {
+                    if (!cardRoot.isTall) Qt.callLater(chinReflectionSource.scheduleUpdate)
+                }
                 required property var modelData
                 readonly property int cardW: listContainer.computedCardWidth
                 readonly property int cardH: Math.round(cardW * 4 / 3)
@@ -316,12 +318,12 @@ ColumnLayout {
                                 sourceItem: (!cardRoot.isTall && cardRoot.visible && !Theme.increasedContrast) ? chinSquareArt : null
                                 smooth: true
                                 mipmap: false
-                                live: !cardRoot.isTall && cardRoot.visible && !Theme.increasedContrast && (chinArt.shouldPlay || (!chinArt.imageReady && chinArt.nearViewport))
+                                live: !cardRoot.isTall && cardRoot.visible && !Theme.increasedContrast && chinArt.shouldPlay
                                 onSourceItemChanged: if (sourceItem && !live) scheduleUpdate()
                                 onWidthChanged: if (sourceItem && !live) scheduleUpdate()
                                 onHeightChanged: if (sourceItem && !live) scheduleUpdate()
                                 visible: false
-                                textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
+                                textureSize: Qt.size(Math.max(1, Math.round(width / 4)), Math.max(1, Math.round(height / 4)))
                                 sourceRect: Qt.rect(
                                     0,
                                     Math.max(0, cardRoot.cardW - cardRoot.chinH),
@@ -346,8 +348,8 @@ ColumnLayout {
                                     autoPaddingEnabled: false
                                     blurEnabled: true
                                     blur: 1.0
-                                    blurMax: 32
-                                    blurMultiplier: 0.5
+                                    blurMax: 16
+                                    blurMultiplier: 1.0
                                     saturation: 1.4
                                 }
                             }

@@ -646,8 +646,9 @@ ColumnLayout {
         delegate: Item {
             id: shelfSlot
             required property var modelData
+            required property int index
             property real measuredHeight: 0
-            property bool measured: false
+            property bool everLoaded: false
             Layout.fillWidth: true
             Layout.preferredHeight: shelfLoader.item
                 ? Math.max(1, shelfLoader.item.implicitHeight)
@@ -656,23 +657,30 @@ ColumnLayout {
                 if (root.viewportHeight <= 0 || height <= 0) return true
                 const top = root.yOffset + y
                 const bot = top + height
-                const pad = Math.max(360, root.viewportHeight * 0.5)
+                const pad = Math.max(480, root.viewportHeight * 0.75)
                 return bot >= (root.scrollY - pad) && top <= (root.scrollY + root.viewportHeight + pad)
+            }
+            onInRenderWindowChanged: if (root.pageActive && inRenderWindow && !everLoaded) everLoaded = true
+            Component.onCompleted: if (root.pageActive && inRenderWindow) everLoaded = true
+            Connections {
+                target: root
+                function onPageActiveChanged() {
+                    if (root.pageActive && shelfSlot.inRenderWindow && !shelfSlot.everLoaded) {
+                        shelfSlot.everLoaded = true
+                    }
+                }
             }
 
             Loader {
                 id: shelfLoader
                 anchors.left: parent.left
                 anchors.right: parent.right
-                // Build each shelf once so its height is exact, then unload it
-                // when it scrolls out of the render window. measuredHeight keeps
-                // the scroll extent stable while it is unloaded.
-                active: root.pageActive && (shelfSlot.inRenderWindow || !shelfSlot.measured)
-                visible: shelfSlot.inRenderWindow
+                asynchronous: shelfSlot.index > 1
+                active: shelfSlot.everLoaded
+                visible: root.pageActive && shelfSlot.inRenderWindow
                 onItemChanged: {
                     if (!item) return
                     shelfSlot.measuredHeight = Math.max(1, item.implicitHeight)
-                    shelfSlot.measured = true
                 }
                 sourceComponent: {
                 const k = modelData.kind || "lockup"
@@ -1023,7 +1031,7 @@ ColumnLayout {
                 required property var modelData
                 required property int index
                 property real measuredHeight: 0
-                property bool measured: false
+                property bool everLoaded: false
                 Layout.fillWidth: true
                 Layout.preferredHeight: catalogTrackLoader.item
                     ? Math.max(44, catalogTrackLoader.item.implicitHeight)
@@ -1032,20 +1040,30 @@ ColumnLayout {
                     if (root.viewportHeight <= 0 || height <= 0) return true
                     const top = root.yOffset + y
                     const bot = top + height
-                    const pad = Math.max(360, root.viewportHeight * 0.5)
+                    const pad = Math.max(480, root.viewportHeight * 0.75)
                     return bot >= (root.scrollY - pad) && top <= (root.scrollY + root.viewportHeight + pad)
+                }
+                onInRenderWindowChanged: if (root.pageActive && inRenderWindow && !everLoaded) everLoaded = true
+                Component.onCompleted: if (root.pageActive && inRenderWindow) everLoaded = true
+                Connections {
+                    target: root
+                    function onPageActiveChanged() {
+                        if (root.pageActive && catalogTrackSlot.inRenderWindow && !catalogTrackSlot.everLoaded) {
+                            catalogTrackSlot.everLoaded = true
+                        }
+                    }
                 }
 
                 Loader {
                     id: catalogTrackLoader
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    active: root.pageActive && (catalogTrackSlot.inRenderWindow || !catalogTrackSlot.measured)
-                    visible: catalogTrackSlot.inRenderWindow
+                    asynchronous: true
+                    active: catalogTrackSlot.everLoaded
+                    visible: root.pageActive && catalogTrackSlot.inRenderWindow
                     onItemChanged: {
                         if (!item) return
                         catalogTrackSlot.measuredHeight = Math.max(44, item.implicitHeight)
-                        catalogTrackSlot.measured = true
                     }
                     sourceComponent: Component {
                         TrackRow {
