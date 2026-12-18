@@ -164,6 +164,12 @@ impl SpscFrameRing {
     }
 
     #[inline]
+    pub(super) fn stream_start_flush_epoch(&self) -> u64 {
+        // Start behind the current epoch so the first pop applies any flush queued before this stream was built.
+        self.flush_epoch.load(Ordering::Acquire).wrapping_sub(1)
+    }
+
+    #[inline]
     pub(super) fn apply_flush(&self, local_flush_epoch: &mut u64) {
         let fe = self.flush_epoch.load(Ordering::Acquire);
         if fe != *local_flush_epoch {
@@ -340,6 +346,21 @@ mod tests {
             rx.recv_timeout(Duration::from_secs(1))
                 .expect("waiter returns within 1 s");
         });
+    }
+
+    #[test]
+    fn fresh_stream_skips_samples_flushed_before_it_was_built() {
+        let ring = SpscFrameRing::with_capacity(8192);
+        let old: Vec<f32> = (0..100).flat_map(|i| [i as f32, i as f32]).collect();
+        assert_eq!(ring.push_stereo_interleaved(&old), 100);
+        ring.clear();
+        let new: Vec<f32> = (100..200).flat_map(|i| [i as f32, i as f32]).collect();
+        assert_eq!(ring.push_stereo_interleaved(&new), 100);
+
+        let mut local_epoch = ring.stream_start_flush_epoch();
+        let mut buf = vec![StereoFrame::default(); 10];
+        assert_eq!(ring.pop_into(&mut buf, &mut local_epoch), 10);
+        assert_eq!(buf[0].inst_l, 100.0);
     }
 
     #[test]

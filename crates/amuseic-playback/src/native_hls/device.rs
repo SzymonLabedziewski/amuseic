@@ -173,8 +173,8 @@ fn build_output_stream_with_config(
     let mut local_frames: Vec<StereoFrame> = vec![StereoFrame::default(); RT_LOCAL_BUF_FRAMES];
     let mut local_next: Vec<StereoFrame> = vec![StereoFrame::default(); RT_LOCAL_BUF_FRAMES];
     let mut local_flush_epochs: [u64; 2] = [
-        shared.rings[0].flush_epoch.load(Ordering::Acquire),
-        shared.rings[1].flush_epoch.load(Ordering::Acquire),
+        shared.rings[0].stream_start_flush_epoch(),
+        shared.rings[1].stream_start_flush_epoch(),
     ];
     /// Maps a linear `[0.0, 1.0]` UI slider position to a logarithmic (dB) amplitude gain.
     #[inline]
