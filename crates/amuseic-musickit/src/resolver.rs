@@ -7,6 +7,8 @@ use amuseic_playback::{AudioFormat, AudioQuality};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use thiserror::Error;
 
 #[derive(Debug, Clone, Default)]
@@ -99,10 +101,93 @@ fn normalize_default_master_url(url: &str) -> String {
     url.to_owned()
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct ResolvedAssetKey {
+    item_id: String,
+    catalog_id: Option<String>,
+    is_library: bool,
+    preview_only: bool,
+    has_subscription: bool,
+    drm_available: bool,
+    hls_enhanced_asset: bool,
+    lang: String,
+}
+
+impl ResolvedAssetKey {
+    fn from_parts(item: &MediaItem, options: &ResolverOptions, lang: &str) -> Self {
+        Self {
+            item_id: item.id.clone(),
+            catalog_id: item.play_params.catalog_id.clone(),
+            is_library: item.is_library_item(),
+            preview_only: options.preview_only,
+            has_subscription: options.has_subscription,
+            drm_available: options.drm_available,
+            hls_enhanced_asset: options.hls_enhanced_asset,
+            lang: lang.to_owned(),
+        }
+    }
+}
+
+const RESOLVED_ASSET_TTL: Duration = Duration::from_secs(300);
+
 #[derive(Debug, Default, Clone)]
-pub struct MKPlayableAssetResolver;
+pub struct MKPlayableAssetResolver {
+    cache: Arc<Mutex<HashMap<ResolvedAssetKey, (Instant, ResolvedAsset)>>>,
+}
 
 impl MKPlayableAssetResolver {
+    fn cached(&self, key: &ResolvedAssetKey, now: Instant) -> Option<ResolvedAsset> {
+        let cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        let (stored_at, asset) = cache.get(key)?;
+        if now.duration_since(*stored_at) < RESOLVED_ASSET_TTL {
+            Some(asset.clone())
+        } else {
+            None
+        }
+    }
+
+    fn store(&self, key: &ResolvedAssetKey, asset: &ResolvedAsset, now: Instant) {
+        if asset.is_preview {
+            return;
+        }
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        if cache.len() >= 64 {
+            cache.retain(|_, (stored_at, _)| now.duration_since(*stored_at) < RESOLVED_ASSET_TTL);
+            if cache.len() >= 64 {
+                cache.clear();
+            }
+        }
+        cache.insert(key.clone(), (now, asset.clone()));
+    }
+
+    pub fn clear_cache(&self) {
+        self.cache.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    pub async fn resolve_asset_cached(
+        &self,
+        item: &MediaItem,
+        options: &ResolverOptions,
+        client: &AmpClient,
+        storekit: &StoreKit,
+        lang: &str,
+    ) -> Result<ResolvedAsset, ResolverError> {
+        if item.id.is_empty() {
+            return self
+                .resolve_asset(item, options, client, storekit, lang)
+                .await;
+        }
+        let key = ResolvedAssetKey::from_parts(item, options, lang);
+        if let Some(asset) = self.cached(&key, Instant::now()) {
+            return Ok(asset);
+        }
+        let asset = self
+            .resolve_asset(item, options, client, storekit, lang)
+            .await?;
+        self.store(&key, &asset, Instant::now());
+        Ok(asset)
+    }
+
     pub fn should_play_preview(item: &MediaItem, options: &ResolverOptions) -> bool {
         if item.is_live
             || !item.play_params.raw_asset_url.is_empty()
@@ -807,5 +892,116 @@ mod tests {
         };
         let p2 = MKPlayableAssetResolver::mzplay_web_asset_payload(&non_uli_item);
         assert!(p2.get("universalLibraryId").is_none());
+    }
+
+    fn test_item(id: &str) -> MediaItem {
+        MediaItem {
+            id: id.into(),
+            kind: "songs".into(),
+            play_params: PlayParams {
+                id: id.into(),
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    }
+
+    fn test_asset(is_preview: bool) -> ResolvedAsset {
+        ResolvedAsset {
+            url: format!("https://example.com/{is_preview}.m3u8"),
+            is_preview,
+            audio_format: AudioFormat::Aac,
+            requires_drm: false,
+            key_server_url: None,
+            fairplay_cert_url: None,
+            widevine_cert_url: None,
+            hls_session_data: HashMap::new(),
+            fallback_preview_url: None,
+            fallback_reason: None,
+            resolved_adam_id: None,
+            resolved_is_library: false,
+        }
+    }
+
+    #[test]
+    fn cache_returns_asset_before_ttl() {
+        let resolver = MKPlayableAssetResolver::default();
+        let item = test_item("123");
+        let opts = ResolverOptions::new_preview_or_stream(true, true);
+        let key = ResolvedAssetKey::from_parts(&item, &opts, "en-GB");
+        let t0 = Instant::now();
+        let asset = test_asset(false);
+        resolver.store(&key, &asset, t0);
+        assert_eq!(
+            resolver.cached(&key, t0 + Duration::from_secs(299)),
+            Some(asset)
+        );
+    }
+
+    #[test]
+    fn cache_expires_after_ttl() {
+        let resolver = MKPlayableAssetResolver::default();
+        let item = test_item("123");
+        let opts = ResolverOptions::new_preview_or_stream(true, true);
+        let key = ResolvedAssetKey::from_parts(&item, &opts, "en-GB");
+        let t0 = Instant::now();
+        resolver.store(&key, &test_asset(false), t0);
+        assert_eq!(resolver.cached(&key, t0 + Duration::from_secs(301)), None);
+    }
+
+    #[test]
+    fn cache_misses_for_different_key() {
+        let resolver = MKPlayableAssetResolver::default();
+        let item = test_item("123");
+        let opts = ResolverOptions::new_preview_or_stream(true, true);
+        let key = ResolvedAssetKey::from_parts(&item, &opts, "en-GB");
+        let t0 = Instant::now();
+        resolver.store(&key, &test_asset(false), t0);
+
+        let other_quality = ResolverOptions {
+            hls_enhanced_asset: !opts.hls_enhanced_asset,
+            ..opts.clone()
+        };
+        let quality_key = ResolvedAssetKey::from_parts(&item, &other_quality, "en-GB");
+        assert_eq!(
+            resolver.cached(&quality_key, t0 + Duration::from_secs(1)),
+            None
+        );
+
+        let other_sub = ResolverOptions {
+            has_subscription: !opts.has_subscription,
+            ..opts.clone()
+        };
+        let sub_key = ResolvedAssetKey::from_parts(&item, &other_sub, "en-GB");
+        assert_eq!(resolver.cached(&sub_key, t0 + Duration::from_secs(1)), None);
+    }
+
+    #[test]
+    fn store_skips_preview_assets() {
+        let resolver = MKPlayableAssetResolver::default();
+        let item = test_item("123");
+        let opts = ResolverOptions::new_preview_or_stream(true, true);
+        let key = ResolvedAssetKey::from_parts(&item, &opts, "en-GB");
+        let t0 = Instant::now();
+        resolver.store(&key, &test_asset(true), t0);
+        assert_eq!(resolver.cached(&key, t0 + Duration::from_secs(1)), None);
+    }
+
+    #[test]
+    fn cache_evicts_when_full() {
+        let resolver = MKPlayableAssetResolver::default();
+        let opts = ResolverOptions::default();
+        let t0 = Instant::now();
+        for i in 0..65 {
+            let item = test_item(&format!("{i}"));
+            let key = ResolvedAssetKey::from_parts(&item, &opts, "en-GB");
+            resolver.store(&key, &test_asset(false), t0);
+        }
+        let len = resolver
+            .cache
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .len();
+        assert!(len <= 64);
     }
 }
