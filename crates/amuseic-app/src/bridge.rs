@@ -310,7 +310,7 @@ pub mod qobject {
         fn remove_from_playlist(
             self: Pin<&mut AuthBridge>,
             playlist_id: &QString,
-            track_id: &QString,
+            track_ids: &QString,
         );
 
         #[qinvokable]

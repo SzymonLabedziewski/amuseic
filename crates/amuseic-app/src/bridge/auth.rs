@@ -877,28 +877,31 @@ impl qobject::AuthBridge {
         });
     }
 
-    pub fn remove_from_playlist(self: Pin<&mut Self>, playlist_id: &QString, track_id: &QString) {
+    pub fn remove_from_playlist(self: Pin<&mut Self>, playlist_id: &QString, track_ids: &QString) {
         let pid = playlist_id.to_string();
-        let tid = track_id.to_string();
-        if pid.is_empty() || tid.is_empty() {
+        let id_strings: Vec<String> = track_ids
+            .to_string()
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if pid.is_empty() || id_strings.is_empty() {
             return;
         }
-        let qt_thread = self.qt_thread();
         let client = Arc::clone(shared_client());
         shared_runtime().spawn(async move {
             let (_, lang) = current_locale();
+            let ids: Vec<&str> = id_strings.iter().map(String::as_str).collect();
             match amuseic_api::extended_endpoints::remove_library_playlist_tracks(
-                &client,
-                &lang,
-                &pid,
-                &[tid.as_str()],
+                &client, &lang, &pid, &ids,
             )
             .await
             {
                 Ok(()) => {
                     super::state::shared_library_store()
                         .invalidate_detail(LibraryDetailKind::Playlist, &pid);
-                    queue_library_mutated(qt_thread, "Removed track from playlist".into());
+                    log_info("library", "Removed track(s) from playlist");
                 }
                 Err(e) => log_error("library", &format!("Remove from playlist failed: {e}")),
             }

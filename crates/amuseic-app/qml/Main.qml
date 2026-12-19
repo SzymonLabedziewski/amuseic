@@ -3840,7 +3840,7 @@ ApplicationWindow {
 
         const selectedTracks = it.selected_tracks ? Array.from(it.selected_tracks) : []
         if (selectedTracks.length > 1) {
-            handleSelectionAction(actionId, selectedTracks, extra)
+            handleSelectionAction(actionId, selectedTracks, extra, it)
             return
         }
 
@@ -4085,7 +4085,7 @@ ApplicationWindow {
         }
     }
 
-    function handleSelectionAction(actionId, tracks, extra) {
+    function handleSelectionAction(actionId, tracks, extra, contextItem) {
         if (actionId === "play_next") {
             playerBridge.play_next_json(JSON.stringify(tracks))
             return
@@ -4100,6 +4100,18 @@ ApplicationWindow {
         }
         if (!authBridge.is_authenticated) {
             authModal.open()
+            return
+        }
+        if (actionId === "remove_from_playlist" && contextItem && contextItem.playlist_id) {
+            const pid = String(contextItem.playlist_id)
+            const removable = tracks.filter(t => t && t.id)
+            if (removable.length === 0) return
+            if (pageModel.resource_id === pid) {
+                const ids = new Set(removable.map(t => String(t.id)))
+                const list = safeJsonArray(pageModel.tracks_json).filter(t => !ids.has(String((t && t.id) || "")))
+                pageModel.apply_playlist_tracks_json(JSON.stringify(list))
+            }
+            forEachIdBatch(removable, (kind, ids) => authBridge.remove_from_playlist(pid, ids))
             return
         }
         if (actionId === "add_library") {

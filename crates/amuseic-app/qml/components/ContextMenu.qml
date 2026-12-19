@@ -90,7 +90,7 @@ Item {
         const it = targetItem || ({})
         const selectedTracks = it.selected_tracks ? Array.from(it.selected_tracks) : []
         if (selectedTracks.length > 1) {
-            return buildSelectionMenuItems(selectedTracks)
+            return buildSelectionMenuItems(selectedTracks, it)
         }
         const kind = (it.kind || "").toLowerCase()
         const isPinContext = !!it.is_pin_context
@@ -287,7 +287,7 @@ Item {
         return list
     }
 
-    function buildSelectionMenuItems(tracks) {
+    function buildSelectionMenuItems(tracks, contextItem) {
         const anyPlayable = tracks.some(t => !(t && t.is_unavailable))
         const anyNotInLib = tracks.some(t => {
             const k = ((t && t.kind) || "").toLowerCase()
@@ -301,6 +301,7 @@ Item {
             const k = ((t && t.kind) || "").toLowerCase()
             return !(t && t.is_unavailable) && (k === "songs" || k === "library-songs")
         })
+        const inPlaylist = !!contextItem && (contextItem.playlist_id || "").startsWith("p.")
         const allFavorited = tracks.every(t => !!(t && t.is_favorited))
         const list = []
         if (anyPlayable) {
@@ -313,6 +314,9 @@ Item {
         }
         if (anyInLib) {
             list.push({ id: "delete_library", label: Strings.t("ASE.Web.Music.Shared.ContextualMenu.DeleteFromLibrary"), icon: "qrc:/icons/trash.svg" })
+        }
+        if (inPlaylist) {
+            list.push({ id: "remove_from_playlist", label: Strings.t("ASE.Web.Music.ContextualMenu.RemoveFromPlaylist"), icon: "qrc:/icons/trash.svg" })
         }
         list.push({
             id: "add_playlist",
