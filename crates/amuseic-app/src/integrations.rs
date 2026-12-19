@@ -250,6 +250,56 @@ pub fn shared_integrations() -> &'static Arc<IntegrationManager> {
     })
 }
 
+/// Apple Music button for a catalog track. Library uploads (`i.` IDs) have no
+/// catalog page, so they get no button.
+fn discord_button_url(track: &TrackSnapshot) -> Option<String> {
+    let id = track.track_id.trim();
+    if id.is_empty() || id.starts_with("i.") {
+        return None;
+    }
+    let sf = if track.storefront.is_empty() {
+        "us"
+    } else {
+        track.storefront.as_str()
+    };
+    Some(format!("https://music.apple.com/{sf}/song/{id}"))
+}
+
+/// Artwork URL Discord accepts as `large_image`. Discord rejects the whole
+/// activity when the URL is over 300 characters, so longer URLs are dropped.
+fn discord_artwork_url(url: &str) -> Option<&str> {
+    (url.starts_with("http") && url.len() <= 300).then_some(url)
+}
+
+/// Returns the error payload when a Discord IPC reply body is an `ERROR` event.
+fn discord_reply_error(body: &[u8]) -> Option<String> {
+    let reply: Value = serde_json::from_slice(body).ok()?;
+    if reply.get("evt").and_then(Value::as_str) != Some("ERROR") {
+        return None;
+    }
+    let data = reply.get("data").cloned().unwrap_or(Value::Null);
+    Some(data.to_string())
+}
+
+/// Reads the single reply frame Discord sends after a command and logs any error.
+fn drain_reply<R: Read>(reader: &mut R) {
+    let mut hdr = [0u8; 8];
+    if reader.read_exact(&mut hdr).is_err() {
+        return;
+    }
+    let len = u32::from_le_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as usize;
+    if len == 0 || len >= 65_536 {
+        return;
+    }
+    let mut body = vec![0u8; len];
+    if reader.read_exact(&mut body).is_err() {
+        return;
+    }
+    if let Some(err) = discord_reply_error(&body) {
+        eprintln!("[amuseic-discord] Discord rejected activity: {err}");
+    }
+}
+
 fn unix_now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -372,14 +422,7 @@ impl DiscordState {
         if let Some(s) = self.stream.as_mut() {
             s.write_all(&buf)?;
             s.flush()?;
-            let mut hdr = [0u8; 8];
-            if s.read_exact(&mut hdr).is_ok() {
-                let len = u32::from_le_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as usize;
-                if len > 0 && len < 65_536 {
-                    let mut sink = vec![0u8; len];
-                    let _ = s.read_exact(&mut sink);
-                }
-            }
+            drain_reply(s);
             return Ok(());
         }
 
@@ -387,14 +430,7 @@ impl DiscordState {
         if let Some(p) = self.pipe.as_mut() {
             p.write_all(&buf)?;
             p.flush()?;
-            let mut hdr = [0u8; 8];
-            if p.read_exact(&mut hdr).is_ok() {
-                let len = u32::from_le_bytes([hdr[4], hdr[5], hdr[6], hdr[7]]) as usize;
-                if len > 0 && len < 65_536 {
-                    let mut sink = vec![0u8; len];
-                    let _ = p.read_exact(&mut sink);
-                }
-            }
+            drain_reply(p);
             return Ok(());
         }
 
@@ -646,21 +682,19 @@ impl IntegrationManager {
                 }),
             );
         }
-        if cfg.discord_show_artwork && track.artwork_url.starts_with("http") {
+        if cfg.discord_show_artwork
+            && let Some(artwork) = discord_artwork_url(&track.artwork_url)
+        {
             let mut assets = serde_json::Map::new();
-            assets.insert("large_image".into(), json!(track.artwork_url));
+            assets.insert("large_image".into(), json!(artwork));
             if !large_text.is_empty() {
                 assets.insert("large_text".into(), json!(large_text));
             }
             activity.insert("assets".into(), Value::Object(assets));
         }
-        if cfg.discord_show_button && !track.track_id.is_empty() {
-            let sf = if track.storefront.is_empty() {
-                "us"
-            } else {
-                track.storefront.as_str()
-            };
-            let url = format!("https://music.apple.com/{sf}/song/{}", track.track_id);
+        if cfg.discord_show_button
+            && let Some(url) = discord_button_url(track)
+        {
             activity.insert(
                 "buttons".into(),
                 json!([{
@@ -1220,6 +1254,52 @@ mod tests {
             assert_eq!(state, "LCD Soundsystem");
             assert_eq!(album, "x-ray eyes - Single");
         }
+    }
+
+    #[test]
+    fn discord_artwork_skips_urls_discord_rejects() {
+        let short = format!("https://example.com/{}", "a".repeat(200));
+        let long = format!("https://example.com/{}", "a".repeat(300));
+        assert_eq!(super::discord_artwork_url(&short), Some(short.as_str()));
+        assert_eq!(super::discord_artwork_url(&long), None);
+        assert_eq!(super::discord_artwork_url("ftp://x"), None);
+        assert_eq!(super::discord_artwork_url(""), None);
+    }
+
+    #[test]
+    fn discord_button_only_links_catalog_tracks() {
+        let catalog = super::TrackSnapshot {
+            track_id: "1506824657".into(),
+            storefront: "pl".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            super::discord_button_url(&catalog).as_deref(),
+            Some("https://music.apple.com/pl/song/1506824657")
+        );
+
+        let upload = super::TrackSnapshot {
+            track_id: "i.AbC123".into(),
+            ..Default::default()
+        };
+        assert_eq!(super::discord_button_url(&upload), None);
+
+        let unknown = super::TrackSnapshot::default();
+        assert_eq!(super::discord_button_url(&unknown), None);
+    }
+
+    #[test]
+    fn discord_reply_error_is_reported_only_for_error_events() {
+        let rejected =
+            br#"{"cmd":"SET_ACTIVITY","evt":"ERROR","data":{"code":4000,"message":"bad"}}"#;
+        assert_eq!(
+            super::discord_reply_error(rejected).as_deref(),
+            Some(r#"{"code":4000,"message":"bad"}"#)
+        );
+
+        let accepted = br#"{"cmd":"SET_ACTIVITY","evt":null,"data":{}}"#;
+        assert_eq!(super::discord_reply_error(accepted), None);
+        assert_eq!(super::discord_reply_error(b"not json"), None);
     }
 
     #[test]
