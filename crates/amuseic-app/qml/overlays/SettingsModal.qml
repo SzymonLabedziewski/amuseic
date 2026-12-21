@@ -502,7 +502,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "Restart Required"
+                    text: Strings.t("Amuseic.Settings.Appearance.UiScaleRestartTitle")
                     font.family: Typography.fontFamily
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
@@ -512,7 +512,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "You changed the UI scale to " + Math.round(Theme.uiScale * 100) + "%. Restart the application to apply it cleanly."
+                    text: Strings.t("Amuseic.Settings.Appearance.UiScaleRestartBody").replace("{scale}", Math.round(Theme.uiScale * 100))
                     font.family: Typography.fontFamily
                     font.pixelSize: 12
                     color: "#c8c8d0"
@@ -532,7 +532,7 @@ Item {
                         Text {
                             id: revertText
                             anchors.centerIn: parent
-                            text: "Revert"
+                            text: Strings.t("Amuseic.Settings.Appearance.UiScaleRevert")
                             font.family: Typography.fontFamily
                             font.pixelSize: 12
                             color: "#ffffff"
@@ -559,7 +559,7 @@ Item {
                         Text {
                             id: restartText
                             anchors.centerIn: parent
-                            text: "Restart Now"
+                            text: Strings.t("Amuseic.Settings.Appearance.UiScaleRestartNow")
                             font.family: Typography.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.DemiBold

@@ -1215,6 +1215,12 @@
     "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
     "value": "Pause animated artwork, dynamic backgrounds, and scrolling text in the fullscreen player."
   },
+  "Amuseic.Settings.Appearance.UiScale": "UI Scale",
+  "Amuseic.Settings.Appearance.UiScaleDesc": "75%–150% (5% step). Takes effect after restart. Shortcuts: Ctrl+ / Ctrl- / Ctrl+0.",
+  "Amuseic.Settings.Appearance.UiScaleRestartTitle": "Restart Required",
+  "Amuseic.Settings.Appearance.UiScaleRestartBody": "You changed the UI scale to {scale}%. Restart the application to apply it cleanly.",
+  "Amuseic.Settings.Appearance.UiScaleRevert": "Revert",
+  "Amuseic.Settings.Appearance.UiScaleRestartNow": "Restart Now",
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "Reload"

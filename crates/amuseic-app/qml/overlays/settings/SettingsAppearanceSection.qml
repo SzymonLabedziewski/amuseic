@@ -1019,7 +1019,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "UI Scale"
+                    text: Strings.t("Amuseic.Settings.Appearance.UiScale")
                     font.family: Typography.fontFamily
                     font.pixelSize: 13
                     color: Theme.systemPrimary
@@ -1027,7 +1027,7 @@ ColumnLayout {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "75%–150% (5% step). Takes effect after restart. Shortcuts: Ctrl+ / Ctrl- / Ctrl+0."
+                    text: Strings.t("Amuseic.Settings.Appearance.UiScaleDesc")
                     font.family: Typography.fontFamily
                     font.pixelSize: 11
                     color: Theme.systemSecondary

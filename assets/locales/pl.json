@@ -1215,6 +1215,12 @@
     "description": "Subtitle explaining the Reduce Player Motion toggle in Appearance settings.",
     "value": "Wstrzymuje animowane okładki, dynamiczne tła i przewijany tekst w odtwarzaczu pełnoekranowym."
   },
+  "Amuseic.Settings.Appearance.UiScale": "Skala interfejsu",
+  "Amuseic.Settings.Appearance.UiScaleDesc": "75%–150% (co 5%). Zmiana wchodzi w życie po restarcie aplikacji. Skróty: Ctrl+ / Ctrl- / Ctrl+0.",
+  "Amuseic.Settings.Appearance.UiScaleRestartTitle": "Wymagany restart aplikacji",
+  "Amuseic.Settings.Appearance.UiScaleRestartBody": "Zmieniłeś skalę interfejsu na {scale}%. Zrestartuj aplikację, aby bezpiecznie zastosować zmianę.",
+  "Amuseic.Settings.Appearance.UiScaleRevert": "Cofnij zmianę",
+  "Amuseic.Settings.Appearance.UiScaleRestartNow": "Zrestartuj teraz",
   "Amuseic.Settings.Appearance.ReloadThemes": {
     "description": "Button label in Appearance settings to reload themes from disk.",
     "value": "Odśwież"
