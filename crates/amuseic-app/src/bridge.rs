@@ -89,6 +89,9 @@ pub mod qobject {
         fn window_chrome_mode(self: &AppBridge) -> QString;
 
         #[qinvokable]
+        fn restart_app(self: &AppBridge);
+
+        #[qinvokable]
         fn update_macos_menu_state(self: &AppBridge, state_json: &QString);
 
         #[qsignal]

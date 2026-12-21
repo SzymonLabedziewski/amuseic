@@ -113,15 +113,29 @@ ColumnLayout {
     }
 
     onShelvesChanged: queueInitialArtistSelection()
-    Component.onCompleted: ensureInitialArtistSelected()
+    function applySavedSort() {
+        if (isAlbumsView) {
+            sortKey = (Theme.albumsSortKey && Theme.albumsSortKey !== "default") ? Theme.albumsSortKey : "title"
+            sortAsc = Theme.albumsSortAsc
+        } else if (isSongsView) {
+            sortKey = (Theme.songsSortKey && Theme.songsSortKey !== "default") ? Theme.songsSortKey : "title"
+            sortAsc = Theme.songsSortAsc
+        } else {
+            sortKey = "title"
+            sortAsc = true
+        }
+    }
+    Component.onCompleted: {
+        applySavedSort()
+        ensureInitialArtistSelected()
+    }
 
-    property string sortKey: "default"
+    property string sortKey: "title"
     property bool sortAsc: true
     property string playlistTypeFilter: "all"
     readonly property bool isAllPlaylistsPage: currentPath === "/library/all-playlists" || currentPath === "/library/all-playlists/"
     onCurrentPathChanged: {
-        sortKey = "default"
-        sortAsc = true
+        applySavedSort()
         playlistTypeFilter = "all"
         queueInitialArtistSelection()
     }
@@ -175,15 +189,17 @@ ColumnLayout {
 
     function toggleSort(key) {
         if (sortKey === key) {
-            if (sortAsc) {
-                sortAsc = false
-            } else {
-                sortKey = "default"
-                sortAsc = true
-            }
+            sortAsc = !sortAsc
         } else {
             sortKey = key
             sortAsc = true
+        }
+        if (isAlbumsView) {
+            Theme.albumsSortKey = sortKey
+            Theme.albumsSortAsc = sortAsc
+        } else if (isSongsView) {
+            Theme.songsSortKey = sortKey
+            Theme.songsSortAsc = sortAsc
         }
     }
 
@@ -782,7 +798,6 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { key: "default", label: Strings.t("ASE.Web.Music.Sorts.RecentlyAdded") },
                 { key: "title", label: Strings.t("ASE.Web.Music.Sorts.Title") },
                 { key: "artist", label: Strings.t("ASE.Web.Music.SongsListHeaders.artist") }
             ]

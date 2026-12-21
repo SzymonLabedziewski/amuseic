@@ -241,6 +241,14 @@ Item {
                     showSingBadge: root.showSingPill
                     singBgColor: root.fgQuaternary
                     singFgColor: root.fgSecondary
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: root.albumId.length > 0
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: root.albumClicked(root.albumId, root.albumName)
+                    }
                 }
 
                 Rectangle {

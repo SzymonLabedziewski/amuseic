@@ -631,10 +631,54 @@ public:
 
 protected:
     bool eventFilter(QObject *obj, QEvent *ev) override {
-        if (obj != m_window || ev->type() != QEvent::Wheel || !m_window) {
+        if (obj != m_window || !m_window) {
+            return false;
+        }
+        if (ev->type() == QEvent::MouseButtonPress) {
+            auto *me = static_cast<QMouseEvent *>(ev);
+            if (me->button() == Qt::BackButton || me->button() == Qt::ForwardButton) {
+                const int key = (me->button() == Qt::BackButton) ? Qt::Key_Left : Qt::Key_Right;
+                QKeyEvent press(QEvent::KeyPress, key, Qt::AltModifier);
+                QKeyEvent release(QEvent::KeyRelease, key, Qt::AltModifier);
+                QCoreApplication::sendEvent(m_window, &press);
+                QCoreApplication::sendEvent(m_window, &release);
+                me->accept();
+                return true;
+            }
+            return false;
+        }
+        if (ev->type() != QEvent::Wheel) {
+            return false;
+        }
+        if (m_resendingWheel) {
             return false;
         }
         auto *we = static_cast<QWheelEvent *>(ev);
+        if (we->pixelDelta().isNull() && we->angleDelta().y() != 0 && we->phase() == Qt::NoScrollPhase) {
+            const int lines = (QGuiApplication::styleHints() && QGuiApplication::styleHints()->wheelScrollLines() > 0)
+                ? QGuiApplication::styleHints()->wheelScrollLines()
+                : 3;
+            const int scaledY = we->angleDelta().y() * std::max(1, lines);
+            QPoint scaledAngle(we->angleDelta().x(), scaledY);
+            QWheelEvent scaled(
+                we->position(),
+                we->globalPosition(),
+                we->pixelDelta(),
+                scaledAngle,
+                we->buttons(),
+                we->modifiers(),
+                we->phase(),
+                we->inverted(),
+                we->source(),
+                we->pointingDevice()
+            );
+            scaled.setTimestamp(we->timestamp());
+            m_resendingWheel = true;
+            QCoreApplication::sendEvent(m_window, &scaled);
+            m_resendingWheel = false;
+            we->accept();
+            return true;
+        }
         const Qt::ScrollPhase phase = we->phase();
 
         if (phase == Qt::ScrollMomentum) {
@@ -771,6 +815,7 @@ private:
     qreal m_accumX = 0.0;
     qreal m_accumY = 0.0;
     qreal m_swipeOffset = 0.0;
+    bool m_resendingWheel = false;
 };
 
 static void amuseic_install_platform_swipe_filter() {

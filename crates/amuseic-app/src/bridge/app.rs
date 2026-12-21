@@ -164,6 +164,14 @@ impl qobject::AppBridge {
         QString::from(&route.canonical_path())
     }
 
+    pub fn restart_app(&self) {
+        if let Ok(exe) = std::env::current_exe() {
+            let args: Vec<_> = std::env::args_os().skip(1).collect();
+            let _ = std::process::Command::new(exe).args(args).env_remove("QT_SCALE_FACTOR").spawn();
+        }
+        std::process::exit(0);
+    }
+
     pub fn window_chrome_mode(&self) -> QString {
         #[cfg(target_os = "macos")]
         {

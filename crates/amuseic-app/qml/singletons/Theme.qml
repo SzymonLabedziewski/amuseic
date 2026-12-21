@@ -171,6 +171,11 @@ QtObject {
     property int windowY: -1
     property bool windowHasPosition: false
     property bool windowMaximized: false
+    property real uiScale: 1.0
+    property string albumsSortKey: "title"
+    property bool albumsSortAsc: true
+    property string songsSortKey: "title"
+    property bool songsSortAsc: true
     property string fullscreenRightPaneMode: "lyrics"
     property bool lyricsDrawerOpen: false
     property bool queueDrawerOpen: false
@@ -839,6 +844,13 @@ QtObject {
             if (typeof s.windowY === "number") windowY = Math.round(s.windowY)
             if (typeof s.windowHasPosition === "boolean") windowHasPosition = s.windowHasPosition
             if (typeof s.windowMaximized === "boolean") windowMaximized = s.windowMaximized
+            if (typeof s.uiScale === "number" && s.uiScale >= 0.75 && s.uiScale <= 1.50) {
+                uiScale = Math.round(s.uiScale * 20) / 20
+            }
+            if (typeof s.albumsSortKey === "string" && s.albumsSortKey !== "default") albumsSortKey = s.albumsSortKey
+            if (typeof s.albumsSortAsc === "boolean") albumsSortAsc = s.albumsSortAsc
+            if (typeof s.songsSortKey === "string" && s.songsSortKey !== "default") songsSortKey = s.songsSortKey
+            if (typeof s.songsSortAsc === "boolean") songsSortAsc = s.songsSortAsc
             if (s.fullscreenRightPaneMode === "lyrics" || s.fullscreenRightPaneMode === "queue" || s.fullscreenRightPaneMode === "clean") fullscreenRightPaneMode = s.fullscreenRightPaneMode
             if (typeof s.lyricsDrawerOpen === "boolean") lyricsDrawerOpen = s.lyricsDrawerOpen
             if (typeof s.queueDrawerOpen === "boolean") queueDrawerOpen = s.queueDrawerOpen
@@ -986,6 +998,11 @@ QtObject {
             windowY: windowY,
             windowHasPosition: windowHasPosition,
             windowMaximized: windowMaximized,
+            uiScale: uiScale,
+            albumsSortKey: albumsSortKey,
+            albumsSortAsc: albumsSortAsc,
+            songsSortKey: songsSortKey,
+            songsSortAsc: songsSortAsc,
             fullscreenRightPaneMode: fullscreenRightPaneMode,
             lyricsDrawerOpen: lyricsDrawerOpen,
             queueDrawerOpen: queueDrawerOpen,
@@ -1217,6 +1234,11 @@ QtObject {
     onWindowYChanged: saveSettings()
     onWindowHasPositionChanged: saveSettings()
     onWindowMaximizedChanged: saveSettings()
+    onUiScaleChanged: saveSettings()
+    onAlbumsSortKeyChanged: saveSettings()
+    onAlbumsSortAscChanged: saveSettings()
+    onSongsSortKeyChanged: saveSettings()
+    onSongsSortAscChanged: saveSettings()
     onFullscreenRightPaneModeChanged: saveSettings()
     onLyricsDrawerOpenChanged: saveSettings()
     onQueueDrawerOpenChanged: saveSettings()

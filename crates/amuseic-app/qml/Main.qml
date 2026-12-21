@@ -15,6 +15,26 @@ import "overlays"
 ApplicationWindow {
     id: root
     objectName: "amuseicMainWindow"
+    property real _baseUiScale: -1.0
+    readonly property real _previewUiScale: {
+        if (_baseUiScale <= 0) return 1.0
+        const ratio = Theme.uiScale / _baseUiScale
+        return Math.abs(ratio - 1.0) < 0.001 ? 1.0 : ratio
+    }
+    Connections {
+        target: Theme
+        function onSettingsLoadedChanged() {
+            if (Theme.settingsLoaded && root._baseUiScale <= 0) {
+                root._baseUiScale = Theme.uiScale
+            }
+        }
+    }
+    // UI scaling is applied natively via QT_SCALE_FACTOR on restart.
+    Component.onCompleted: {
+        if (Theme.settingsLoaded && root._baseUiScale <= 0) {
+            root._baseUiScale = Theme.uiScale
+        }
+    }
     width: 1280
     height: 800
     minimumWidth: 320
@@ -1000,6 +1020,21 @@ ApplicationWindow {
         sequence: "Ctrl+]"
         enabled: Router.canGoForward && !fullscreenPlayer.visible
         onActivated: Router.goForward(pageFlickable.contentY)
+    }
+    Shortcut {
+        sequences: ["Ctrl+=", "Ctrl++"]
+        context: Qt.ApplicationShortcut
+        onActivated: Theme.uiScale = Math.min(1.50, Math.round((Theme.uiScale + 0.05) * 20) / 20)
+    }
+    Shortcut {
+        sequence: "Ctrl+-"
+        context: Qt.ApplicationShortcut
+        onActivated: Theme.uiScale = Math.max(0.75, Math.round((Theme.uiScale - 0.05) * 20) / 20)
+    }
+    Shortcut {
+        sequence: "Ctrl+0"
+        context: Qt.ApplicationShortcut
+        onActivated: Theme.uiScale = 1.0
     }
 
     property bool _hasExplicitLaunchRoute: Qt.application.arguments.length > 1 && Qt.application.arguments[1].startsWith("/")
@@ -2987,8 +3022,13 @@ ApplicationWindow {
                 }
                 onContextActionTriggered: (actionId, item, extra) => handleContextAction(actionId, item, extra)
                 onRestoreMainRequested: {
-                    if (root.visibility === Window.Minimized) root.showNormal()
-                    else if (!root.visible) root.show()
+                    if (root.visibility === Window.Minimized) {
+                        if (Theme.windowMaximized) root.showMaximized()
+                        else root.showNormal()
+                    } else if (!root.visible) {
+                        if (Theme.windowMaximized) root.showMaximized()
+                        else root.show()
+                    }
                     root.raise()
                     root.requestActivate()
                 }
@@ -3119,9 +3159,22 @@ ApplicationWindow {
             onClearWvdRequested: playerBridge.clear_wvd()
         }
 
+        Timer {
+            id: appRestartTimer
+            interval: 150
+            repeat: false
+            onTriggered: bridge.restart_app()
+        }
+
         SettingsModal {
             id: settingsModal
             appBridge: bridge
+            scaleRestartRequired: root._baseUiScale > 0 && Math.abs(Theme.uiScale - root._baseUiScale) > 0.001
+            onRestartRequested: {
+                Theme.saveSettings()
+                appRestartTimer.start()
+            }
+            onRevertScaleRequested: Theme.uiScale = root._baseUiScale
             onNotificationSettingsChanged: (artistsAndShows, friends) => authBridge.update_notification_settings(artistsAndShows, friends)
             backdropSource: root.fullscreenCoversMain ? fullscreenPlayer : scrollViewportContainer
             currentStorefront: authBridge.storefront

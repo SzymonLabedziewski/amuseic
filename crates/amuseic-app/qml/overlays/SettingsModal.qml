@@ -58,7 +58,11 @@ Item {
     property bool showDeepLKey: false
     property string lyricsCacheFeedback: ""
 
+    property bool scaleRestartRequired: false
+    property bool restartDialogOpen: false
     signal closeRequested()
+    signal restartRequested()
+    signal revertScaleRequested()
     signal openLocaleRequested()
     signal notificationSettingsChanged(bool artistsAndShows, bool friends)
     signal openAccountRequested()
@@ -114,6 +118,11 @@ Item {
     }
 
     function close() {
+        if (scaleRestartRequired && !restartDialogOpen) {
+            restartDialogOpen = true
+            return
+        }
+        restartDialogOpen = false
         isOpen = false
         closeRequested()
     }
@@ -461,6 +470,114 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.activeSection = sectionId
+        }
+    }
+
+    Rectangle {
+        visible: root.restartDialogOpen
+        anchors.fill: parent
+        z: 100
+        color: "#aa000000"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
+        Rectangle {
+            width: Math.min(380, parent.width - 32)
+            height: dialogCol.implicitHeight + 36
+            anchors.centerIn: parent
+            radius: 14
+            color: "#1e1e22"
+            border.width: 1
+            border.color: "#3a3a42"
+
+            ColumnLayout {
+                id: dialogCol
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "Restart Required"
+                    font.family: Typography.fontFamily
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                    color: "#ffffff"
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "You changed the UI scale to " + Math.round(Theme.uiScale * 100) + "%. Restart the application to apply it cleanly."
+                    font.family: Typography.fontFamily
+                    font.pixelSize: 12
+                    color: "#c8c8d0"
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        height: 30
+                        width: revertText.implicitWidth + 20
+                        radius: 8
+                        color: revertMouse.containsMouse ? "#383840" : "#2c2c34"
+                        Text {
+                            id: revertText
+                            anchors.centerIn: parent
+                            text: "Revert"
+                            font.family: Typography.fontFamily
+                            font.pixelSize: 12
+                            color: "#ffffff"
+                        }
+                        MouseArea {
+                            id: revertMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.revertScaleRequested()
+                                root.restartDialogOpen = false
+                                root.isOpen = false
+                                root.closeRequested()
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 30
+                        width: restartText.implicitWidth + 20
+                        radius: 8
+                        color: restartMouse.containsMouse ? "#fa586a" : "#fa2d48"
+                        Text {
+                            id: restartText
+                            anchors.centerIn: parent
+                            text: "Restart Now"
+                            font.family: Typography.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            color: "#ffffff"
+                        }
+                        MouseArea {
+                            id: restartMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Theme.saveSettings()
+                                root.restartRequested()
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

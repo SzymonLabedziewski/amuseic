@@ -1003,6 +1003,62 @@ ColumnLayout {
             checked: Theme.reducePlayerMotion
             onToggled: (v) => Theme.reducePlayerMotion = v
         }
+        SettingsRowSep {}
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.topMargin: 10
+            Layout.bottomMargin: 10
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                spacing: 2
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "UI Scale"
+                    font.family: Typography.fontFamily
+                    font.pixelSize: 13
+                    color: Theme.systemPrimary
+                }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: "75%–150% (5% step). Takes effect after restart. Shortcuts: Ctrl+ / Ctrl- / Ctrl+0."
+                    font.family: Typography.fontFamily
+                    font.pixelSize: 11
+                    color: Theme.systemSecondary
+                }
+            }
+
+            ActionPillButton {
+                label: "−"
+                enabled: Theme.uiScale > 0.751
+                onClicked: Theme.uiScale = Math.max(0.75, Math.round((Theme.uiScale - 0.05) * 20) / 20)
+            }
+            Text {
+                text: Math.round(Theme.uiScale * 100) + "%"
+                Layout.minimumWidth: 42
+                horizontalAlignment: Text.AlignHCenter
+                font.family: Typography.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                color: Theme.systemPrimary
+            }
+            ActionPillButton {
+                label: "+"
+                enabled: Theme.uiScale < 1.499
+                onClicked: Theme.uiScale = Math.min(1.50, Math.round((Theme.uiScale + 0.05) * 20) / 20)
+            }
+            ActionPillButton {
+                label: "100%"
+                enabled: Math.abs(Theme.uiScale - 1.0) > 0.001
+                onClicked: Theme.uiScale = 1.0
+            }
+        }
     }
 
     component ActionPillButton: Rectangle {
