@@ -880,6 +880,55 @@ pub(super) fn fill_page_metadata_from_tracks(page: &mut PageData) {
     }
 }
 
+/// Appends the tracks Apple leaves out of an album's inline `relationships/tracks`
+/// by following its `next` cursor. Tracks get the same numbering as inline ones.
+/// Callers still apply their album/artist/popularity fallbacks to the full list.
+pub(super) async fn append_album_track_pages(
+    client: &AmpClient,
+    lang: &str,
+    album: &Value,
+    tracks: &mut Vec<TrackItem>,
+) -> Result<(), ApiError> {
+    const MAX_TRACK_PAGES: usize = 30;
+    let mut next = album
+        .pointer("/relationships/tracks/next")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|u| !u.is_empty())
+        .map(str::to_owned);
+    let mut pages = 0;
+    while let Some(href) = next.take() {
+        if pages == MAX_TRACK_PAGES {
+            return Err(ApiError::Http(format!(
+                "Album track pagination exceeded {MAX_TRACK_PAGES} pages; aborting to avoid a truncated track list"
+            )));
+        }
+        pages += 1;
+        let body = crate::extended_endpoints::fetch_next_cursor(
+            client,
+            crate::client::AmpHost::Default,
+            &href,
+            lang,
+        )
+        .await?;
+        let mapper = ResourceMapper::from_response(&body);
+        if let Some(arr) = body.get("data").and_then(Value::as_array) {
+            for item in arr {
+                let resolved = resolve_or_inline(&mapper, item);
+                let num = (tracks.len() + 1) as u32;
+                tracks.push(track_with_catalog_fallback(&mapper, resolved, num));
+            }
+        }
+        next = body
+            .get("next")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|u| !u.is_empty())
+            .map(str::to_owned);
+    }
+    Ok(())
+}
+
 pub(super) fn track_with_catalog_fallback(
     mapper: &ResourceMapper,
     v: &Value,

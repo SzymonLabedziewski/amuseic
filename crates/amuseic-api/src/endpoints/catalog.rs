@@ -92,26 +92,26 @@ pub async fn fetch_album(
         })
         .unwrap_or_default();
 
-    let tracks: Vec<TrackItem> = mapper
+    let mut tracks: Vec<TrackItem> = mapper
         .related(album, "tracks")
         .into_iter()
         .enumerate()
-        .map(|(i, v)| {
-            let mut t = track_with_catalog_fallback(&mapper, v, (i + 1) as u32);
-            if t.album_id.is_empty() {
-                t.album_id = id.to_owned();
-            }
-            if t.artist_id.is_empty() && !album_artist_id.is_empty() {
-                t.artist_id = album_artist_id.clone();
-            }
-            if !t.is_popular
-                && let Some(&pop) = popularity_by_id.get(t.id.as_str())
-            {
-                t.is_popular = pop >= 0.75;
-            }
-            t
-        })
+        .map(|(i, v)| track_with_catalog_fallback(&mapper, v, (i + 1) as u32))
         .collect();
+    super::mapping::append_album_track_pages(client, lang, album, &mut tracks).await?;
+    for t in &mut tracks {
+        if t.album_id.is_empty() {
+            t.album_id = id.to_owned();
+        }
+        if t.artist_id.is_empty() && !album_artist_id.is_empty() {
+            t.artist_id = album_artist_id.clone();
+        }
+        if !t.is_popular
+            && let Some(&pop) = popularity_by_id.get(t.id.as_str())
+        {
+            t.is_popular = pop >= 0.75;
+        }
+    }
 
     let mut shelves = Vec::new();
     for (view_key, title) in [

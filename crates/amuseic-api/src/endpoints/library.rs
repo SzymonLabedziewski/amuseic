@@ -285,21 +285,21 @@ pub async fn fetch_library_album_detail_for_storefront(
     let cat_album_id = cat_album
         .and_then(|c| c.get("id").and_then(Value::as_str))
         .unwrap_or(id);
-    let tracks: Vec<TrackItem> = mapper
+    let mut tracks: Vec<TrackItem> = mapper
         .related(album, "tracks")
         .into_iter()
         .enumerate()
-        .map(|(i, v)| {
-            let mut t = track_with_catalog_fallback(&mapper, v, (i + 1) as u32);
-            if t.album_id.is_empty() {
-                t.album_id = cat_album_id.to_owned();
-            }
-            if t.artist_id.is_empty() && !lib_artist_id.is_empty() {
-                t.artist_id = lib_artist_id.clone();
-            }
-            t
-        })
+        .map(|(i, v)| track_with_catalog_fallback(&mapper, v, (i + 1) as u32))
         .collect();
+    super::mapping::append_album_track_pages(client, lang, album, &mut tracks).await?;
+    for t in &mut tracks {
+        if t.album_id.is_empty() {
+            t.album_id = cat_album_id.to_owned();
+        }
+        if t.artist_id.is_empty() && !lib_artist_id.is_empty() {
+            t.artist_id = lib_artist_id.clone();
+        }
+    }
     let (bg_color, is_dark_ambient) = cat_album
         .map(bg_color_and_dark)
         .unwrap_or_else(|| bg_color_and_dark(album));

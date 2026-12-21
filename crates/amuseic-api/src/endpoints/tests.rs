@@ -589,6 +589,141 @@ async fn library_album_detail_falls_back_to_track_artist_and_artwork() {
     assert_eq!(page.artwork_url, track_art);
 }
 
+/// Serves `second` for any request whose line contains `offset=1` and `first` otherwise.
+async fn serve_album_track_pages(
+    first: serde_json::Value,
+    second: serde_json::Value,
+) -> crate::client::AmpClient {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let first = serde_json::to_vec(&first).unwrap();
+    let second = serde_json::to_vec(&second).unwrap();
+    tokio::spawn(async move {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        loop {
+            let Ok((mut sock, _)) = listener.accept().await else {
+                break;
+            };
+            let first = first.clone();
+            let second = second.clone();
+            tokio::spawn(async move {
+                let mut buf = [0u8; 4096];
+                let n = sock.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.contains("offset=1") {
+                    second
+                } else {
+                    first
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = sock.write_all(resp.as_bytes()).await;
+                let _ = sock.write_all(&body).await;
+            });
+        }
+    });
+    let client = crate::client::AmpClient::with_base_url(format!("http://{addr}")).unwrap();
+    client.set_developer_token(Some("dev-tok".into())).await;
+    client
+}
+
+#[tokio::test]
+async fn fetch_album_follows_track_pagination_cursor() {
+    let first = serde_json::json!({
+        "data": [{ "id": "1", "type": "albums" }],
+        "resources": {
+            "albums": {
+                "1": {
+                    "id": "1",
+                    "type": "albums",
+                    "attributes": { "name": "Long Album", "artistName": "Artist" },
+                    "relationships": {
+                        "tracks": {
+                            "data": [{ "id": "t1", "type": "songs" }],
+                            "next": "/v1/catalog/us/albums/alb-1/tracks?offset=1"
+                        }
+                    }
+                }
+            },
+            "songs": {
+                "t1": {
+                    "id": "t1",
+                    "type": "songs",
+                    "attributes": { "name": "Track 1", "artistName": "Artist", "trackNumber": 1, "discNumber": 1 }
+                }
+            }
+        }
+    });
+    let second = serde_json::json!({
+        "data": [{ "id": "t2", "type": "songs" }],
+        "resources": {
+            "songs": {
+                "t2": {
+                    "id": "t2",
+                    "type": "songs",
+                    "attributes": { "name": "Track 2", "artistName": "Artist", "trackNumber": 2, "discNumber": 1 }
+                }
+            }
+        }
+    });
+    let client = serve_album_track_pages(first, second).await;
+    let page = fetch_album(&client, "us", "en-us", "alb-1").await.unwrap();
+    let ids: Vec<&str> = page.tracks.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, ["t1", "t2"]);
+    assert_eq!(page.tracks[1].album_id, "alb-1");
+    assert_eq!(page.tracks[1].artist_id, "");
+}
+
+#[tokio::test]
+async fn library_album_detail_follows_track_pagination_cursor() {
+    let first = serde_json::json!({
+        "data": [{ "id": "l.1", "type": "library-albums" }],
+        "resources": {
+            "library-albums": {
+                "l.1": {
+                    "id": "l.1",
+                    "type": "library-albums",
+                    "attributes": { "name": "Long Album", "artistName": "Artist" },
+                    "relationships": {
+                        "tracks": {
+                            "data": [{ "id": "i.1", "type": "library-songs" }],
+                            "next": "/v1/me/library/albums/l.1/tracks?offset=1"
+                        }
+                    }
+                }
+            },
+            "library-songs": {
+                "i.1": {
+                    "id": "i.1",
+                    "type": "library-songs",
+                    "attributes": { "name": "Track 1", "artistName": "Artist", "trackNumber": 1, "discNumber": 1 }
+                }
+            }
+        }
+    });
+    let second = serde_json::json!({
+        "data": [{ "id": "i.2", "type": "library-songs" }],
+        "resources": {
+            "library-songs": {
+                "i.2": {
+                    "id": "i.2",
+                    "type": "library-songs",
+                    "attributes": { "name": "Track 2", "artistName": "Artist", "trackNumber": 2, "discNumber": 1 }
+                }
+            }
+        }
+    });
+    let client = serve_album_track_pages(first, second).await;
+    let page = fetch_library_album_detail_for_storefront(&client, "us", "en-us", "l.1")
+        .await
+        .unwrap();
+    let ids: Vec<&str> = page.tracks.iter().map(|t| t.id.as_str()).collect();
+    assert_eq!(ids, ["i.1", "i.2"]);
+    assert_eq!(page.tracks[1].album_id, "l.1");
+}
+
 #[tokio::test]
 async fn fetch_album_hydrates_all_requested_views_and_params() {
     let album_body = serde_json::json!({
