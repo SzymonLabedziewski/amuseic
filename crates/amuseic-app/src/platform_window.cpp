@@ -30,6 +30,9 @@
 #include <QtDBus/QDBusUnixFileDescriptor>
 #if __has_include(<qpa/qplatformnativeinterface.h>)
 #include <qpa/qplatformnativeinterface.h>
+#include <QKeyEvent>
+#include <QMouseEvent>
+#include <QStyleHints>
 #define AMUSEIC_HAS_QPA_NATIVE_INTERFACE 1
 #else
 #define AMUSEIC_HAS_QPA_NATIVE_INTERFACE 0
@@ -658,7 +661,7 @@ protected:
             const int lines = (QGuiApplication::styleHints() && QGuiApplication::styleHints()->wheelScrollLines() > 0)
                 ? QGuiApplication::styleHints()->wheelScrollLines()
                 : 3;
-            const int scaledY = we->angleDelta().y() * std::max(1, lines);
+            const int scaledY = we->angleDelta().y() * lines;
             QPoint scaledAngle(we->angleDelta().x(), scaledY);
             QWheelEvent scaled(
                 we->position(),
